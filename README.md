@@ -1,4 +1,4 @@
-# Subterrâneo
+# Metropolitano
 
 Every Lisbon metro train on a 3D map. Trains are placed from Metro de Lisboa's live arrival times. If those are missing, the map falls back to the official timetable (GTFS).
 

@@ -8,12 +8,11 @@ const CODE = { A: 'Az', B: 'Am', C: 'Vd', D: 'Vm' };
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: 'Subterrâneo: every Lisbon metro train on a 3D map', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português', language: 'Language / Idioma',
+    code: 'en', dec: '.', title: 'Metropolitano: every Lisbon metro train on a 3D map', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
     map: '3D map of the Lisbon metro', canvas: 'Map', attrib: 'Toggle attribution', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
-    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map', nearest: 'Nearest station', nearMe: 'Near me',
+    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map', nearest: 'Nearest station', nearMe: 'Near me', hint: 'Tap a train to ride along, or a station for its trains.', ago: s => `Live · ${s} s ago`,
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
-    pill: (l, n, alert) => `${l} line, ${plural(n, 'train', 'trains')}${alert ? ', service alert' : ''}`,
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
     firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', saved: 'Saved', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
@@ -24,21 +23,20 @@ const TXT = {
     noGeo: 'Location isn’t available in this browser.', geoFail: 'Couldn’t get your location. Check the browser’s location permission.',
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
-    about: 'About', tag: 'Every Lisbon metro train, on a 3D map.', how: 'How it works',
-    howText: 'Train positions are estimated from Metro de Lisboa’s live arrival times, updated about every 10 seconds. Between stations, trains move along the real track to match those times. When live data is missing, the map falls back to the published timetable, which doesn’t show delays or disruptions. This is not GPS tracking.',
-    feed: (v, from, to) => `Timetable version ${v}, valid ${from} – ${to}.`, expired: 'It has expired: the timetable fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
-    privacy: 'Privacy', privacyText: 'Your location is only used on this device, to find the nearest station. Saved stations are stored only in this browser. No cookies, no analytics, no accounts.',
-    data: 'Data', dataText: (osm, ofm, omt) => `Live arrivals: Metropolitano de Lisboa, EstadoServicoML API (CC BY 4.0). Metropolitano de Lisboa timetable (GTFS, via Mobility Database). © ${osm} contributors for track geometry and the map. Tiles by ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
-    author: 'Author', madeBy: n => `Made by ${n}.`, source: 'Source code', keysTitle: 'Keys',
+    about: 'About', tag: 'Every Lisbon metro train, live.',
+    howText: 'Trains come from Metropolitano de Lisboa’s live arrival times, updated about every 10 seconds. Between stations their positions are estimates, not GPS. The dot in the bar turns amber when the data is over 45 seconds old, and if live data stops the map uses the published timetable.',
+    expired: 'The published timetable has expired: the fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
+    privacyText: 'Your location stays on this device. No cookies, no tracking, no accounts.',
+    dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
+    madeBy: n => `Made by ${n}.`, source: 'Source code',
     keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: 'Subterrâneo: os comboios do metro de Lisboa num mapa 3D', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English', language: 'Language / Idioma',
+    code: 'pt-PT', dec: ',', title: 'Metropolitano: os comboios do metro de Lisboa num mapa 3D', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
     map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', attrib: 'Mostrar ou esconder os créditos', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
-    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa', nearest: 'Estação mais próxima', nearMe: 'Perto de mim',
+    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', hint: 'Toca num comboio para o seguir, ou numa estação para ver os próximos.', ago: s => `Em direto · há ${s} s`,
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
-    pill: (l, n, alert) => `Linha ${l}, ${plural(n, 'comboio', 'comboios')}${alert ? ', aviso de serviço' : ''}`,
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
     firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', saved: 'Guardadas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
@@ -49,12 +47,12 @@ const TXT = {
     noGeo: 'A localização não está disponível neste navegador.', geoFail: 'Não foi possível obter a tua localização. Verifica a permissão de localização no navegador.',
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
     days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
-    about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, num mapa 3D.', how: 'Como funciona',
-    howText: 'As posições dos comboios são estimadas a partir dos tempos de chegada em direto do Metro de Lisboa, atualizados mais ou menos de 10 em 10 segundos. Entre estações, os comboios avançam pela via real de forma a cumprir esses tempos. Quando faltam dados em direto, o mapa passa a usar o horário publicado, que não mostra atrasos nem perturbações. Isto não é localização por GPS.',
-    feed: (v, from, to) => `Horário na versão ${v}, válido de ${from} a ${to}.`, expired: 'Já expirou: o horário de reserva continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
-    privacy: 'Privacidade', privacyText: 'A tua localização só é usada neste dispositivo, para encontrar a estação mais próxima. As estações guardadas ficam só neste navegador. Sem cookies, sem estatísticas, sem contas.',
-    data: 'Dados', dataText: (osm, ofm, omt) => `Chegadas em direto: Metropolitano de Lisboa, API EstadoServicoML (CC BY 4.0). Horário do Metropolitano de Lisboa (GTFS, via Mobility Database). Traçado das linhas e mapa © contribuidores do ${osm}. Mosaicos do mapa: ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    author: 'Autor', madeBy: n => `Feito por ${n}.`, source: 'Código-fonte', keysTitle: 'Teclas',
+    about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
+    howText: 'Os comboios seguem os tempos de chegada em direto do Metropolitano de Lisboa, atualizados mais ou menos de 10 em 10 segundos. Entre estações, as posições são estimativas, não GPS. O ponto na barra fica amarelo quando os dados têm mais de 45 segundos e, se os dados em direto falharem, o mapa usa o horário publicado.',
+    expired: 'O horário publicado já expirou: o mapa continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
+    privacyText: 'A tua localização fica neste dispositivo. Sem cookies, sem rastreio, sem contas.',
+    dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
+    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
     keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
   }
 };
@@ -64,6 +62,7 @@ try { lang = localStorage.getItem('lang'); } catch {}
 if (lang !== 'pt' && lang !== 'en') lang = /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
 let tr = TXT[lang];
 const km = m => (m / 1000).toFixed(1).replace('.', tr.dec) + ' km';
+const narrow = () => innerWidth <= 600;
 
 // ---------- geometry ----------
 // distances along a line use the timetable build's metric (KX, KY); positions are metres in the renderer's Mercator frame
@@ -115,7 +114,7 @@ const ST = Object.fromEntries(M.stations.map(s => [s.id, s]));
 // put each station on the drawn track; interchanges whose platforms are far apart get a second dot (alt)
 for (const s of M.stations) {
   const [a, b] = s.lines.sort().map(l => toLL(at(G[l], M.lines[l].m[s.id])));
-  const near = b && distM(a, b) <= 40;
+  const near = b && distM(a, b) <= 12;
   [s.lon, s.lat] = near ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
   if (b && !near) s.alt = b;
 }
@@ -254,8 +253,11 @@ let srcHtml = '';
 function paintSrc() {
   const age = isLive ? Math.round((srv() - feed.at) / 1000) : 0, old = age > 45;
   const [wide, small] = !isLive ? tr.srcTt : old ? tr.srcOld(age) : tr.srcLive;
-  const h = (isLive ? `<span class="dot${old ? ' old' : ''}"></span>` : '') + `<span class="d">${wide}</span><span class="m">${small}</span>`;
-  if (h !== srcHtml) document.querySelector('.bar .src').innerHTML = srcHtml = h;
+  const h = (isLive ? `<span class="dot${old ? ' old' : ''}"></span>` : '') + `<span class="d">${wide}</span><span class="m">${narrow() && isLive ? tr.ago(Math.max(0, age)) : small}</span>`;
+  if (h === srcHtml) return;
+  const el = document.querySelector('.bar .src');
+  el.innerHTML = srcHtml = h;
+  if (narrow() && isLive && el.scrollWidth > el.clientWidth) el.querySelector('.m').textContent = tr.srcLive[1];
 }
 function receive(j) {
   if (!Array.isArray(j.trains)) return;
@@ -303,7 +305,7 @@ function applyStatic() {
   const $ = s => document.querySelector(s), label = (s, v) => $(s).setAttribute('aria-label', v);
   document.documentElement.lang = tr.code;
   document.title = tr.title;
-  label('#map', tr.map); label('#handle', tr.panel); label('#q', tr.search); label('#sclose', tr.closeSearch); label('#sbtn', tr.search);
+  label('#map', tr.map); label('#handle', tr.panel); label('#q', tr.search); label('#sclose', tr.closeSearch);
   label('#ride', tr.following); label('#compass', tr.north); label('#infoBtn', tr.aboutBtn);
   $('#q').placeholder = tr.placeholder;
   $('#near .d').textContent = tr.nearest; $('#near .m').textContent = tr.nearMe;
@@ -324,6 +326,20 @@ const map = new maplibregl.Map({
   center: [ST.CG.lon, ST.CG.lat], zoom: 15, pitch: 50, bearing: -20, maxPitch: 75,
   maxBounds: [[-9.40, 38.62], [-8.95, 38.86]], minZoom: 10.5, keyboard: false,
   hash: 'c', attributionControl: { compact: true }
+});
+// MapLibre opens compact credits once they arrive, unless the control is compact already: its ⓘ button still opens them
+mapEl.querySelector('.maplibregl-ctrl-attrib').classList.add('maplibregl-compact');
+// a tile that fails once stays blank: ask for it again after 2, 5 and 15 s
+map.on('error', e => {
+  console.error(e.error); // listening replaces MapLibre's own log
+  const t = e.tile, wait = t && [2000, 5000, 15000][t.retries || 0];
+  if (!wait) return;
+  t.retries = (t.retries || 0) + 1;
+  setTimeout(() => {
+    const cache = map.style.sourceCaches[e.sourceId];
+    // 'expired' makes the vendored source fetch it afresh; a tile dropped meanwhile is left alone
+    if (cache?._tiles[t.tileID.key] === t && t.state === 'errored') cache._reloadTile(t.tileID.key, 'expired');
+  }, wait);
 });
 
 // start view: Campo Grande, or the user's spot if location is already granted (never prompts)
@@ -559,14 +575,12 @@ const chev = '<span class="chev" aria-hidden="true">›</span>';
 const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
-const cnt = document.getElementById('cnt');
 const ride = document.getElementById('ride');
 const bar = document.querySelector('.bar');
 const handle = document.getElementById('handle');
-const narrow = () => innerWidth <= 600;
 let expanded = false, peekH = 0;
 const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: peekH || innerHeight * 0.35, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 0 };
-const clearQ = () => { S.q = ''; q.value = ''; panel.classList.remove('sopen'); };
+const clearQ = () => { S.q = ''; q.value = ''; q.blur(); panel.classList.remove('sopen'); };
 function openSearch() { panel.classList.add('sopen'); q.focus(); setExpanded(true); }
 function closeSearch() { clearQ(); render(); setExpanded(false); }
 
@@ -599,8 +613,6 @@ function patchHtml(el, h) { const t = document.createElement('template'); t.inne
 
 let lastHtml = '', lastRide = '', drag = null;
 function render() {
-  const n = live.length, ct = tr.running(n);
-  if (cnt.textContent !== ct) cnt.textContent = ct;
   const v = S.q ? 'search' : S.view;
   const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
   const fresh = body.dataset.vk !== key;
@@ -638,12 +650,15 @@ function viewHome() {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
-  return '<div class="home">' + (S.msg ? `<p class="muted">${esc(tr[S.msg])}</p>` : '') +
-    `<div class="pills">${LINE_IDS.map(l => `<button class="lp ${l}${alertOf(l) ? ' al' : ''}" data-line="${l}" aria-label="${esc(tr.pill(M.lines[l].name, per[l], alertOf(l)))}">${esc(M.lines[l].name)} ${per[l]}</button>`).join('')}</div>` +
+  const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
+  return '<div class="home">' +
+    // phones: what the closed sheet ends on
+    `<div class="peek">${(notes.length ? notes : [tr.hint]).map(x => `<p class="muted">${x}</p>`).join('')}</div>` +
+    (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
     `<div class="live"><span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span></div>` +
-    (first ? `<p class="muted">${esc(first)}</p>` : '') +
+    (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
-      <span class="grow"><span class="name">${esc(M.lines[l].name)}</span><br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
+      <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
       <span class="muted">${tr.trains(per[l])}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
     (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
     '</div>';
@@ -795,34 +810,25 @@ function renderLine(fresh) {
 const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −', '?']; // labels in TXT, same order
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
-  const feedTxt = tr.feed(M.feed.version, fmtD(M.feed.start), fmtD(M.feed.end)) + (expired ? ' ' + tr.expired : '');
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><p class="muted sub">Subterrâneo</p>
+  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><p class="muted sub">Metropolitano</p>
     <p class="tag">${tr.tag}</p>
-    <h3>${tr.language}</h3>
-    <div class="acts">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
-    <h3>${tr.how}</h3>
     <p>${tr.howText}</p>
-    <p class="muted">${esc(feedTxt)}</p>
-    <h3>${tr.privacy}</h3>
+    ${expired ? `<p>${tr.expired}</p>` : ''}
     <p>${tr.privacyText}</p>
-    <h3>${tr.data}</h3>
     <p>${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
-    <h3>${tr.author}</h3>
-    <p>${tr.madeBy(link('https://github.com/Jose-Maria-Martins', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
-    <h3>${tr.keysTitle}</h3>
+    <p>${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
+    <div class="acts">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
     <div class="keys">${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join(' ')}</span>${tr.keys[i]}</div>`).join('')}</div></div>`;
 }
 
 // ---------- mobile bottom sheet ----------
 // peek shows everything down to this element; the rest sits below the screen
 function peekEl() {
-  const all = s => body.querySelectorAll(s);
   switch (body.dataset.vk.split(':')[0]) {
-    case 'home': return body.querySelector('.pills');
-    case 'train': return body.querySelector('.slider');
-    case 'station': return all('.dep')[2] || [...all('.dep')].pop() || body.lastElementChild;
-    case 'line': return all('.stn')[1];
+    case 'home': return body.querySelector('.peek');
+    case 'train': return body.querySelector(S.follow ? '.slider' : '.acts');
+    case 'station': case 'line': return body.lastElementChild; // as tall as it is, up to half the screen
     default: return body.querySelector('.vh, button, p');
   }
 }
@@ -830,6 +836,7 @@ const sheetY = () => expanded ? 0 : Math.max(0, panel.offsetHeight - peekH);
 function layout() {
   handle.setAttribute('aria-expanded', expanded);
   panel.classList.toggle('exp', expanded);
+  panel.classList.toggle('riding', S.follow);
   if (!narrow()) { panel.style.transform = ''; return; }
   const el = peekEl(), was = peekH;
   if (el) {
@@ -874,7 +881,7 @@ addEventListener('pointerup', endSheet); addEventListener('pointercancel', endSh
 handle.addEventListener('click', () => { if (!dragged) setExpanded(!expanded); });
 // keyboard focus moving below the fold opens the sheet
 panel.addEventListener('focusin', e => { if (narrow() && !expanded && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) setExpanded(true); });
-addEventListener('resize', render);
+addEventListener('resize', () => { srcHtml = ''; paintSrc(); render(); });
 
 // ---------- URL ----------
 // our own "s" parameter next to MapLibre's "c", which is left alone
@@ -989,6 +996,7 @@ body.addEventListener('pointermove', e => { if (drag) drag.sl.scrollLeft = drag.
 const endDrag = () => { if (drag) { drag.sl.style.scrollSnapType = ''; drag.sl.style.cursor = ''; drag = null; } };
 body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', endDrag);
 q.addEventListener('input', () => { S.q = q.value.trim(); render(); });
+q.addEventListener('focus', () => { if (narrow() && !panel.classList.contains('sopen')) openSearch(); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Enter') { body.querySelector('.results button')?.click(); q.blur(); }
   if (e.key === 'Escape') { e.stopPropagation(); q.blur(); closeSearch(); }
@@ -1022,13 +1030,11 @@ document.getElementById('near').addEventListener('click', () => {
     openStation(best.id, true);
   }, () => { S.msg = 'geoFail'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
 });
-document.getElementById('sbtn').addEventListener('click', openSearch);
 document.getElementById('sclose').addEventListener('click', closeSearch);
 document.getElementById('compass').addEventListener('click', () => map.easeTo(mo({ bearing: 0, duration: 600 })));
 document.getElementById('infoBtn').addEventListener('click', () => { if (S.view === 'about') closeAbout(); else openAbout(); });
 
 // clock + feed note
-function fmtD(s) { return `${+s.slice(6)} ${tr.months[+s.slice(4, 6) - 1]} ${s.slice(0, 4)}`; }
 function tick() {
   const { day, sec } = now();
   document.getElementById('clock').textContent = hhmm(sec - 30);
