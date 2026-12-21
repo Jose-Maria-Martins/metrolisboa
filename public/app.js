@@ -157,25 +157,41 @@ function findTrain(key) {
 
 // ---------- map ----------
 const mapEl = document.getElementById('map');
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const mo = o => RM.matches ? { ...o, duration: 0 } : o;
+const hasCam = /[#&]c=/.test(location.hash);
 const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/positron',
-  center: [-9.1405, 38.7195], zoom: 14.4, pitch: 58, bearing: -28, maxPitch: 75,
+  center: [ST.CG.lon, ST.CG.lat], zoom: 15, pitch: 50, bearing: -20, maxPitch: 75,
   maxBounds: [[-9.40, 38.62], [-8.95, 38.86]], minZoom: 10.5, keyboard: false,
   hash: 'c', attributionControl: { compact: true }
 });
 
-const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, q: '', userPos: null, msg: '' };
+// start view: Campo Grande, or the user's spot if location is already granted (never prompts)
+if (!hasCam) {
+  let moved = false;
+  map.once('dragstart', () => { moved = true; });
+  navigator.permissions?.query({ name: 'geolocation' }).then(r => {
+    if (r.state !== 'granted') return;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const u = [pos.coords.longitude, pos.coords.latitude];
+      if (!moved && map.getMaxBounds().contains(u)) map.jumpTo({ center: u, zoom: 15, pitch: 50 });
+    }, () => {}, { timeout: 8000 });
+  }).catch(() => {});
+}
+
+const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '' };
 
 map.on('load', () => {
   const layers = map.getStyle().layers;
   const firstSym = layers.find(l => l.type === 'symbol')?.id;
   const bsrc = layers.find(l => l['source-layer'] === 'building')?.source || 'openmaptiles';
   map.addLayer({
-    id: 'b3d', type: 'fill-extrusion', source: bsrc, 'source-layer': 'building', minzoom: 13,
+    id: 'b3d', type: 'fill-extrusion', source: bsrc, 'source-layer': 'building', minzoom: 14,
     paint: {
       'fill-extrusion-color': '#e4e6e9',
-      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['coalesce', ['get', 'render_height'], 8]],
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['coalesce', ['get', 'render_height'], 8]],
       'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
       'fill-extrusion-opacity': 0.8
     }
@@ -234,35 +250,53 @@ compass.style.transform = `rotate(${-map.getBearing()}deg)`;
 
 // ---------- frame loop ----------
 let live = activeTrains();
-let lastT = performance.now();
+let lastT = performance.now(), lastUp = 0, polysOn = false, carsOn = false;
+const EMPTY = { type: 'FeatureCollection', features: [] };
 function frame() {
-  const nowT = performance.now(), dt = Math.min(nowT - lastT, 250); lastT = nowT;
+  requestAnimationFrame(frame);
+  const nowT = performance.now();
+  if (document.hidden) { lastT = nowT; return; }
+  const z = map.getZoom(), following = S.follow && S.train;
+  // throttle: ~30 fps while following, ~10 fps at overview zooms where motion is sub-pixel
+  if (nowT - lastUp < (following ? 30 : z < 14.5 ? 90 : 45)) return;
+  lastUp = nowT;
+  const dt = Math.min(nowT - lastT, 250); lastT = nowT;
   const ex = tau => 1 - Math.exp(-dt / tau);
   live = activeTrains();
-  const polys = [], noses = [], cars = [], detail = map.getZoom() >= 15.9;
+  const polys = [], noses = [], cars = [], detail = z >= 15.9, shapes = z < 16.05;
+  const bb = detail ? map.getBounds() : null;
   const cl = (a, b, k) => a + (b - a) * k;
   for (const t of live) {
-    const { poly, nose } = trainShape(t.p.line, t.m, t.p.dir);
-    const props = { key: t.key, color: COLOR[t.p.line], sel: t.key === S.train };
-    polys.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: poly } });
-    noses.push({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: nose } });
-    if (detail) cars.push(...carFeatures(t, COLOR[t.p.line]));
-    if (S.follow && t.key === S.train) {
+    const color = COLOR[t.p.line];
+    if (shapes) {
+      const { poly, nose } = trainShape(t.p.line, t.m, t.p.dir);
+      const props = { key: t.key, color, sel: t.key === S.train };
+      polys.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: poly } });
+      noses.push({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: nose } });
+    }
+    if (detail) {
+      const c = toLL(at(G[t.p.line], t.m));
+      if (t.key === S.train || (c[0] > bb.getWest() - .003 && c[0] < bb.getEast() + .003 && c[1] > bb.getSouth() - .003 && c[1] < bb.getNorth() + .003)) cars.push(...carFeatures(t, color));
+    }
+    if (following && t.key === S.train) {
       const { center, bearing } = trainPose(t), c = map.getCenter();
-      const k = S.settle > 0 ? ex(160) : 1, b = map.getBearing();
+      const k = S.settle > 0 && !RM.matches ? ex(160) : 1, b = map.getBearing();
       const o = { center: [cl(c.lng, center[0], k), cl(c.lat, center[1], k)], bearing: b + (((bearing - b + 540) % 360) - 180) * ex(280) };
       if (S.settle > 0) {
         S.settle -= dt;
-        if (S.tz != null) o.zoom = cl(map.getZoom(), S.tz, ex(300));
-        if (S.tp != null) o.pitch = cl(map.getPitch(), S.tp, ex(300));
+        const kz = RM.matches ? 1 : ex(300);
+        if (S.tz != null) o.zoom = cl(map.getZoom(), S.tz, kz);
+        if (S.tp != null) o.pitch = cl(map.getPitch(), S.tp, kz);
       }
       map.jumpTo(o);
     }
   }
-  map.getSource('cars').setData({ type: 'FeatureCollection', features: cars });
-  map.getSource('trains').setData({ type: 'FeatureCollection', features: polys });
-  map.getSource('noses').setData({ type: 'FeatureCollection', features: noses });
-  requestAnimationFrame(frame);
+  if (detail || carsOn) { map.getSource('cars').setData(detail ? { type: 'FeatureCollection', features: cars } : EMPTY); carsOn = detail; }
+  if (shapes || polysOn) {
+    map.getSource('trains').setData(shapes ? { type: 'FeatureCollection', features: polys } : EMPTY);
+    map.getSource('noses').setData(shapes ? { type: 'FeatureCollection', features: noses } : EMPTY);
+    polysOn = shapes;
+  }
 }
 
 // ---------- panel ----------
@@ -274,11 +308,21 @@ const pill = (l, txt = '') => `<span class="pill ${l}">${esc(txt)}</span>`;
 const pad4 = () => innerWidth <= 600 ? { top: 0, bottom: innerHeight * 0.45, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 0 };
 const minsTxt = s => s < 45 ? 'now' : Math.round(s / 60) + ' min';
 
+const panel = document.getElementById('panel');
+const cnt = document.getElementById('cnt');
+const clearQ = () => { S.q = ''; q.value = ''; panel.classList.remove('sopen'); };
+function openSearch() { panel.classList.add('sopen'); q.focus(); }
+let lastHtml = '';
 function render() {
+  const n = live.length, ct = n + (n === 1 ? ' train' : ' trains');
+  if (cnt.textContent !== ct) cnt.textContent = ct;
   const v = S.q ? 'search' : S.view;
-  body.innerHTML = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'about' ? viewAbout() : viewHome();
+  if (v === 'train') return renderTrain();
+  if (v === 'line') return renderLine();
+  const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'about' ? viewAbout() : viewHome();
+  if (h !== lastHtml) body.innerHTML = lastHtml = h; // skip identical rewrites (keeps focus, scroll, taps)
 }
-setInterval(() => { if (document.activeElement?.closest?.('#body')) return; render(); }, 1000);
+setInterval(() => { if (document.activeElement?.closest?.('#body') && S.view !== 'train' && S.view !== 'line') return; render(); }, 1000);
 
 function viewHome() {
   const n = live.length;
@@ -289,13 +333,14 @@ function viewHome() {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? `First trains from ${hhmm(next[1])}.` : 'Service resumes in the morning.';
   }
-  return (S.msg ? `<p class="muted">${esc(S.msg)}</p>` : '') +
+  return '<div class="home">' + (S.msg ? `<p class="muted">${esc(S.msg)}</p>` : '') +
     `<div class="live"><span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span><b>${n}</b> trains running now</span></div>` +
     (first ? `<p class="muted">${esc(first)}</p>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}" aria-pressed="${S.line === l}">
       <span class="sw ${l}"></span>
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span><br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
-      <span class="muted">${per[l]} trains</span></button>`).join('');
+      <span class="muted">${per[l]} trains</span></button>`).join('') +
+    `<div class="pills">${LINE_IDS.map(l => `<button class="lp ${l}" data-line="${l}" aria-label="${esc(M.lines[l].name)} line, ${per[l]} trains">${esc(M.lines[l].name)} ${per[l]}</button>`).join('')}</div></div>`;
 }
 
 function viewSearch() {
@@ -346,27 +391,61 @@ function viewStation() {
   return html;
 }
 
-function viewTrain() {
-  const t = findTrain(S.train);
-  const p = t.p;
-  const T = p.times;
-  const back = S.prev ? `← ${esc(ST[S.prev].name)}` : '← All lines';
+function renderTrain() {
+  const t = findTrain(S.train), p = t.p, T = p.times;
+  const back = S.prev ? `← ${ST[S.prev].name}` : S.pl ? `← ${M.lines[S.line].name}` : '← All lines';
   let status;
-  if (t.rel < 0) status = `Leaves ${esc(ST[p.st[0]].name)} at ${hhmm(t.t0 + (t.d - now().day) * 86400)}`;
-  else if (t.done) status = `Arrived at ${esc(ST[p.st[p.st.length - 1]].name)}`;
-  else if (t.dwell) status = `Stopped at ${esc(ST[p.st[t.i]].name)}`;
-  else status = `Next: ${esc(ST[p.st[t.i]].name)} · ${minsTxt(T[2 * t.i] - t.rel)}`;
-  const base = t.t0 + (t.d - now().day) * 86400;
-  const from = t.done ? p.st.length - 1 : t.i;
-  const stops = p.st.map((sid, i) => i < from ? '' : `<li class="${i === t.i && !t.done ? 'next' : ''}"><span>${esc(ST[sid].name)}</span><time>${hhmm(base + T[2 * i])}</time></li>`).join('');
-  const first = t.done ? p.st.length : t.dwell ? t.i + 1 : t.i;
-  const strip = p.st.slice(first, first + 3).map((sid, k) => `<li><b>${esc(ST[sid].name)}</b><span>${minsTxt(T[2 * (first + k)] - t.rel)}</span></li>`).join('');
-  return `<button class="back" data-back>${back}</button>
+  if (t.rel < 0) status = `Leaves ${ST[p.st[0]].name} at ${hhmm(t.t0 + (t.d - now().day) * 86400)}`;
+  else if (t.done) status = `Arrived at ${ST[p.st[p.st.length - 1]].name}`;
+  else if (t.dwell) status = `Stopped at ${ST[p.st[t.i]].name}`;
+  else status = `Next: ${ST[p.st[t.i]].name} · ${minsTxt(T[2 * t.i] - t.rel)}`;
+  const from = t.done ? p.st.length - 1 : t.i, stopped = t.dwell && !t.done;
+  const fol = S.follow ? 'Following this train' : 'Follow this train';
+  const sig = [S.train, from, stopped ? 1 : 0, t.done ? 1 : 0, t.rel < 0 ? 1 : 0, back].join('|');
+  const root = body.firstElementChild;
+  if (root?.dataset.sig === sig) { // same stop list: update labels in place, so the slider keeps its scroll
+    const set = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+    set(root.querySelector('[data-status]'), status);
+    set(root.querySelector('[data-follow]'), fol);
+    for (const el of root.querySelectorAll('[data-m]')) set(el, minsTxt(T[2 * el.dataset.m] - t.rel));
+    return;
+  }
+  const keep = root?.dataset.key === S.train ? { left: body.querySelector('.slider')?.scrollLeft || 0, from: +root.dataset.from } : null;
+  const items = p.st.map((sid, i) => i < from ? '' : `<li${i === from ? ' class="cur"' : ''}><b>${esc(ST[sid].name)}</b><span data-m="${i}">${minsTxt(T[2 * i] - t.rel)}</span></li>`).join('');
+  body.innerHTML = `<div data-sig="${esc(sig)}" data-key="${esc(S.train)}" data-from="${from}"><button class="back" data-back>${esc(back)}</button>
     <div class="tline">${pill(p.line, M.lines[p.line].name)}<h2>to ${esc(p.head)}</h2></div>
-    <p class="muted" style="margin:6px 0 0">${status}</p>
-    ${strip ? `<ul class="strip" style="--c:${COLOR[p.line]}">${strip}</ul>` : ''}
-    <p style="margin:10px 0 0"><button class="row" style="border:0;padding:6px 0;min-height:36px;color:#14509e;font-weight:600" data-follow>${S.follow ? 'Following this train' : 'Follow this train'}</button></p>
-    <ul class="stops" style="--c:${COLOR[p.line]}">${stops}</ul>`;
+    <p class="muted" style="margin:6px 0 0" data-status>${esc(status)}</p>
+    <div class="slider${stopped ? ' stopped' : ''}" style="--c:${COLOR[p.line]}"><ol>${items}</ol></div>
+    <p style="margin:10px 0 0"><button class="row" style="border:0;padding:6px 0;min-height:36px;color:#14509e;font-weight:600" data-follow>${fol}</button></p></div>`;
+  lastHtml = '';
+  if (keep) { const sl = body.querySelector('.slider'), li = sl.querySelector('li'); if (li) sl.scrollLeft = Math.max(0, keep.left - (from - keep.from) * li.offsetWidth); }
+}
+
+const LO = {};
+for (const l of LINE_IDS) LO[l] = Object.entries(M.lines[l].m).sort((a, b) => a[1] - b[1]);
+function renderLine() {
+  const l = S.line, ord = LO[l], trains = live.filter(t => t.p.line === l), n = trains.length;
+  let root = body.firstElementChild;
+  if (root?.dataset.lv !== l) {
+    body.innerHTML = `<div data-lv="${l}"><button class="back" data-back>← All lines</button>
+      <div class="lhead"><span class="sw ${l}"></span><div><h2>${esc(M.lines[l].name)}</h2><p class="muted" style="margin:0">${esc(ends[l][0])} – ${esc(ends[l][1])} · <span data-n></span></p></div></div>
+      <div class="diag" style="--c:${COLOR[l]}"><ol>${ord.map(([id]) => `<li><button class="stn" data-station="${esc(id)}"><b>${esc(ST[id].name)}</b>${ST[id].lines.filter(x => x !== l).map(x => pill(x, M.lines[x].name)).join('')}</button></li>`).join('')}</ol><div data-mk></div></div></div>`;
+    lastHtml = ''; root = body.firstElementChild;
+  }
+  const nEl = root.querySelector('[data-n]'), nt = `${n} train${n === 1 ? '' : 's'} running`;
+  if (nEl.textContent !== nt) nEl.textContent = nt;
+  const mk = root.querySelector('[data-mk]'), have = new Map([...mk.children].map(e => [e.dataset.train, e]));
+  for (const t of trains) {
+    let e = have.get(t.key);
+    if (e) have.delete(t.key); else { e = document.createElement('button'); e.dataset.train = t.key; mk.appendChild(e); }
+    let k = 0; while (k < ord.length - 2 && ord[k + 1][1] <= t.m) k++;
+    const f = Math.max(0, Math.min(1, (t.m - ord[k][1]) / ((ord[k + 1][1] - ord[k][1]) || 1)));
+    const cls = `mk ${l}${t.p.dir > 0 ? ' dn' : ''}`, top = ((k + f) * 44 + 22) + 'px', lab = `Train to ${t.p.head}`;
+    if (e.className !== cls) e.className = cls;
+    if (e.style.top !== top) e.style.top = top;
+    if (e.ariaLabel !== lab) e.ariaLabel = lab;
+  }
+  for (const e of have.values()) e.remove();
 }
 
 const KEYS = [['N', 'Nearest station'], ['F', 'Follow selected train'], ['/', 'Search'], ['Esc', 'Back'], ['← → ↑ ↓', 'Move'], ['+ −', 'Zoom'], ['?', 'About']];
@@ -392,20 +471,21 @@ function viewAbout() {
 
 // ---------- actions ----------
 function openStation(id, fly) {
-  S.q = ''; q.value = ''; S.view = 'station'; S.station = id; S.follow = false; S.train = null;
+  S.ret = S.view === 'line' ? S.line : S.view === 'train' ? S.ret : null;
+  clearQ(); S.view = 'station'; S.station = id; S.follow = false; S.train = null;
   for (const [k, el] of Object.entries(markers)) el.classList.toggle('sel', k === id);
-  if (fly) { const s = ST[id]; map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true }); }
+  if (fly) { const s = ST[id]; map.flyTo(mo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true })); }
   render();
 }
 function openTrain(key, follow) {
-  S.prev = S.view === 'station' ? S.station : null;
-  S.q = ''; q.value = ''; S.view = 'train'; S.train = key; S.follow = !!follow;
+  if (S.view !== 'train') { S.prev = S.view === 'station' ? S.station : null; S.pl = S.view === 'line'; }
+  clearQ(); S.view = 'train'; S.train = key; S.follow = !!follow;
   if (follow) { map.setPadding(pad4()); S.settle = 1800; S.tz = 17.6; S.tp = 62; }
   render();
 }
-function openAbout() { if (S.view !== 'about') S.under = S.view; S.q = ''; q.value = ''; S.view = 'about'; render(); }
+function openAbout() { if (S.view !== 'about') S.under = S.view; clearQ(); S.view = 'about'; render(); }
 function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
-function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; for (const el of Object.values(markers)) el.classList.remove('sel'); render(); }
+function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const el of Object.values(markers)) el.classList.remove('sel'); render(); }
 function applyLine() {
   mapEl.classList.toggle('dimmed', !!S.line);
   for (const s of M.stations) markers[s.id].classList.toggle('on', !!S.line && s.lines.includes(S.line));
@@ -415,16 +495,15 @@ function applyLine() {
   map.setPaintProperty('track-case', 'line-opacity', S.line ? ['case', ['==', ['get', 'id'], S.line], 0.9, 0.3] : 0.9);
 }
 function pickLine(l) {
-  S.q = ''; q.value = '';
-  S.line = S.line === l ? null : l;
+  clearQ();
+  S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
+  for (const el of Object.values(markers)) el.classList.remove('sel');
   applyLine();
-  if (S.line) {
-    const b = new maplibregl.LngLatBounds();
-    for (const pt of M.lines[l].pts) b.extend(pt);
-    const narrow = innerWidth <= 600;
-    map.fitBounds(b, { padding: narrow ? { top: 40, bottom: innerHeight * 0.5, left: 30, right: 30 } : { top: 60, bottom: 100, left: 380, right: 60 }, pitch: 45, duration: 900 });
-  }
-  S.view = 'home'; render();
+  const b = new maplibregl.LngLatBounds();
+  for (const pt of M.lines[l].pts) b.extend(pt);
+  const narrow = innerWidth <= 600;
+  map.fitBounds(b, mo({ padding: narrow ? { top: 40, bottom: innerHeight * 0.5, left: 30, right: 30 } : { top: 60, bottom: 100, left: 380, right: 60 }, pitch: 45, duration: 900 }));
+  S.view = 'line'; body.scrollTop = 0; render();
 }
 function distM(a, b) { return Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY); }
 
@@ -434,23 +513,37 @@ body.addEventListener('click', e => {
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) { S.follow = !S.follow; if (S.follow) openTrain(S.train, true); else render(); }
-  else if ('back' in b.dataset) { if (S.view === 'about') closeAbout(); else if (S.view === 'train' && S.prev) openStation(S.prev, false); else goHome(); }
+  else if ('back' in b.dataset) {
+    if (S.view === 'about') closeAbout();
+    else if (S.view === 'train' && S.prev) openStation(S.prev, false);
+    else if ((S.view === 'train' && S.pl) || (S.view === 'station' && S.ret)) pickLine(S.view === 'train' ? S.line : S.ret);
+    else goHome();
+  }
 });
+// mouse drag-to-scroll for the stops slider (touch and trackpad scroll natively)
+let drag = null;
+body.addEventListener('pointerdown', e => {
+  const sl = e.pointerType === 'mouse' && !e.button && e.target.closest('.slider'); if (!sl) return;
+  drag = { sl, x: e.clientX, l: sl.scrollLeft }; sl.style.scrollSnapType = 'none'; sl.style.cursor = 'grabbing'; sl.setPointerCapture(e.pointerId);
+});
+body.addEventListener('pointermove', e => { if (drag) drag.sl.scrollLeft = drag.l - (e.clientX - drag.x); });
+const endDrag = () => { if (drag) { drag.sl.style.scrollSnapType = ''; drag.sl.style.cursor = ''; drag = null; } };
+body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', endDrag);
 q.addEventListener('input', () => { S.q = q.value.trim(); render(); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Enter') { body.querySelector('.results button')?.click(); q.blur(); }
-  if (e.key === 'Escape') { q.value = ''; S.q = ''; q.blur(); render(); }
+  if (e.key === 'Escape') { clearQ(); q.blur(); render(); }
 });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const k = e.key, pan = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] }[k];
-  if (k === '/') { e.preventDefault(); q.focus(); }
-  else if (k === 'Escape') { if (S.view === 'about') closeAbout(); else if (S.view !== 'home') goHome(); else if (S.line) pickLine(S.line); }
+  if (k === '/') { e.preventDefault(); openSearch(); }
+  else if (k === 'Escape') { if (S.view === 'about') closeAbout(); else if (S.view !== 'home') goHome(); }
   else if (k === 'n' || k === 'N') document.getElementById('near').click();
   else if (k === 'f' || k === 'F') { if (S.train) { S.follow = !S.follow; if (S.follow) S.settle = 1000; render(); } }
-  else if (pan) { e.preventDefault(); S.follow = false; map.panBy(pan, { duration: 300 }); }
+  else if (pan) { e.preventDefault(); S.follow = false; map.panBy(pan, mo({ duration: 300 })); }
   else if (k === '+' || k === '=') map.zoomIn();
   else if (k === '-' || k === '_') map.zoomOut();
   else if (k === '?') openAbout();
@@ -466,7 +559,9 @@ document.getElementById('near').addEventListener('click', () => {
     openStation(best.id, true);
   }, () => { S.msg = 'Couldn’t get your location. Check the browser’s location permission.'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
 });
-document.getElementById('compass').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 600 }));
+document.getElementById('sbtn').addEventListener('click', openSearch);
+document.getElementById('sclose').addEventListener('click', () => { clearQ(); render(); });
+document.getElementById('compass').addEventListener('click', () => map.easeTo(mo({ bearing: 0, duration: 600 })));
 document.getElementById('infoBtn').addEventListener('click', () => { if (S.view === 'about') closeAbout(); else openAbout(); });
 
 // clock + feed note
