@@ -51,6 +51,39 @@ function trainShape(line, head, dir) {
   return { poly: [[...L, ...R.reverse(), L[0]]], nose };
 }
 
+// detailed model: 6 cars following the track, each as body / window band / roof
+const CAR = 16.5, GAP = 0.9, NCARS = 6;
+const PARTS = [[1.4, 0.4, 2.7, null], [1.36, 2.7, 3.5, '#2b3440'], [1.2, 3.5, 3.9, '#e9ecef']];
+function ribbon(c, half) {
+  const L = [], R = [];
+  for (let k = 0; k < c.length; k++) {
+    const a = c[Math.max(0, k - 1)], b = c[Math.min(c.length - 1, k + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+    const rx = dy, ry = -dx;
+    L.push(toLL([c[k][0] + rx * (OFF - half), c[k][1] + ry * (OFF - half)]));
+    R.push(toLL([c[k][0] + rx * (OFF + half), c[k][1] + ry * (OFF + half)]));
+  }
+  return [[...L, ...R.reverse(), L[0]]];
+}
+function clampHead(line, head, dir) { const g = G[line]; return dir > 0 ? Math.max(head, TRAIN_LEN) : Math.min(head, g.len - TRAIN_LEN); }
+function carFeatures(t, color) {
+  const g = G[t.p.line], dir = t.p.dir, head = clampHead(t.p.line, t.m, dir), out = [];
+  for (let k = 0; k < NCARS; k++) {
+    const s0 = k * (CAR + GAP), c = sample(g, head - dir * (s0 + CAR), head - dir * s0);
+    if (c.length < 2) continue;
+    for (const [half, b, h, col] of PARTS)
+      out.push({ type: 'Feature', properties: { key: t.key, c: col || color, b, h }, geometry: { type: 'Polygon', coordinates: ribbon(c, half) } });
+  }
+  return out;
+}
+// centre and direction of travel (degrees clockwise from north) of a train
+function trainPose(t) {
+  const g = G[t.p.line], dir = t.p.dir, mid = clampHead(t.p.line, t.m, dir) - dir * TRAIN_LEN / 2;
+  const a = at(g, mid - 5), b = at(g, mid + 5), c = at(g, mid);
+  return { center: toLL(c), bearing: Math.atan2((b[0] - a[0]) * dir, (b[1] - a[1]) * dir) * 180 / Math.PI };
+}
+
 // ---------- stations & patterns ----------
 const ST = Object.fromEntries(M.stations.map(s => [s.id, s]));
 const P = M.patterns.map(([line, st, times]) => {
@@ -128,10 +161,11 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/positron',
   center: [-9.1405, 38.7195], zoom: 14.4, pitch: 58, bearing: -28, maxPitch: 75,
+  maxBounds: [[-9.40, 38.62], [-8.95, 38.86]], minZoom: 10.5, keyboard: false,
   hash: 'c', attributionControl: { compact: true }
 });
 
-const S = { view: 'home', station: null, train: null, follow: false, line: null, prev: null, q: '', userPos: null, msg: '' };
+const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, q: '', userPos: null, msg: '' };
 
 map.on('load', () => {
   const layers = map.getStyle().layers;
@@ -156,9 +190,12 @@ map.on('load', () => {
 
   map.addSource('trains', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addSource('noses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({ id: 'trains-3d', type: 'fill-extrusion', source: 'trains', minzoom: 13.5,
+  map.addSource('cars', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'trains-3d', type: 'fill-extrusion', source: 'trains', minzoom: 13.5, maxzoom: 16,
     paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': 9, 'fill-extrusion-base': 1, 'fill-extrusion-opacity': 0.95 } });
-  map.addLayer({ id: 'noses', type: 'circle', source: 'noses',
+  map.addLayer({ id: 'cars-3d', type: 'fill-extrusion', source: 'cars', minzoom: 16,
+    paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false } });
+  map.addLayer({ id: 'noses', type: 'circle', source: 'noses', maxzoom: 16,
     paint: {
       'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff',
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 6, 17, 8],
@@ -166,7 +203,7 @@ map.on('load', () => {
       'circle-pitch-alignment': 'viewport'
     } });
 
-  for (const id of ['trains-3d', 'noses']) {
+  for (const id of ['trains-3d', 'cars-3d', 'noses']) {
     map.on('click', id, e => { const k = e.features[0]?.properties.key; if (k) openTrain(k, true); });
     map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
@@ -190,22 +227,39 @@ for (const s of M.stations) {
 const zoomCls = () => mapEl.classList.toggle('zoomed-out', map.getZoom() < 13.2);
 map.on('zoom', zoomCls); zoomCls();
 map.on('dragstart', () => { S.follow = false; });
+map.on('rotatestart', e => { if (e.originalEvent) S.follow = false; });
 const compass = document.querySelector('#compass svg');
 map.on('rotate', () => { compass.style.transform = `rotate(${-map.getBearing()}deg)`; });
 compass.style.transform = `rotate(${-map.getBearing()}deg)`;
 
 // ---------- frame loop ----------
 let live = activeTrains();
+let lastT = performance.now();
 function frame() {
+  const nowT = performance.now(), dt = Math.min(nowT - lastT, 250); lastT = nowT;
+  const ex = tau => 1 - Math.exp(-dt / tau);
   live = activeTrains();
-  const polys = [], noses = [];
+  const polys = [], noses = [], cars = [], detail = map.getZoom() >= 15.9;
+  const cl = (a, b, k) => a + (b - a) * k;
   for (const t of live) {
     const { poly, nose } = trainShape(t.p.line, t.m, t.p.dir);
     const props = { key: t.key, color: COLOR[t.p.line], sel: t.key === S.train };
     polys.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: poly } });
     noses.push({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: nose } });
-    if (S.follow && t.key === S.train) map.setCenter(nose);
+    if (detail) cars.push(...carFeatures(t, COLOR[t.p.line]));
+    if (S.follow && t.key === S.train) {
+      const { center, bearing } = trainPose(t), c = map.getCenter();
+      const k = S.settle > 0 ? ex(160) : 1, b = map.getBearing();
+      const o = { center: [cl(c.lng, center[0], k), cl(c.lat, center[1], k)], bearing: b + (((bearing - b + 540) % 360) - 180) * ex(280) };
+      if (S.settle > 0) {
+        S.settle -= dt;
+        if (S.tz != null) o.zoom = cl(map.getZoom(), S.tz, ex(300));
+        if (S.tp != null) o.pitch = cl(map.getPitch(), S.tp, ex(300));
+      }
+      map.jumpTo(o);
+    }
   }
+  map.getSource('cars').setData({ type: 'FeatureCollection', features: cars });
   map.getSource('trains').setData({ type: 'FeatureCollection', features: polys });
   map.getSource('noses').setData({ type: 'FeatureCollection', features: noses });
   requestAnimationFrame(frame);
@@ -222,7 +276,7 @@ const minsTxt = s => s < 45 ? 'now' : Math.round(s / 60) + ' min';
 
 function render() {
   const v = S.q ? 'search' : S.view;
-  body.innerHTML = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : viewHome();
+  body.innerHTML = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'about' ? viewAbout() : viewHome();
 }
 setInterval(() => { if (document.activeElement?.closest?.('#body')) return; render(); }, 1000);
 
@@ -300,17 +354,40 @@ function viewTrain() {
   let status;
   if (t.rel < 0) status = `Leaves ${esc(ST[p.st[0]].name)} at ${hhmm(t.t0 + (t.d - now().day) * 86400)}`;
   else if (t.done) status = `Arrived at ${esc(ST[p.st[p.st.length - 1]].name)}`;
-  else if (t.dwell) status = `At ${esc(ST[p.st[t.i]].name)}`;
+  else if (t.dwell) status = `Stopped at ${esc(ST[p.st[t.i]].name)}`;
   else status = `Next: ${esc(ST[p.st[t.i]].name)} · ${minsTxt(T[2 * t.i] - t.rel)}`;
   const base = t.t0 + (t.d - now().day) * 86400;
   const from = t.done ? p.st.length - 1 : t.i;
   const stops = p.st.map((sid, i) => i < from ? '' : `<li class="${i === t.i && !t.done ? 'next' : ''}"><span>${esc(ST[sid].name)}</span><time>${hhmm(base + T[2 * i])}</time></li>`).join('');
+  const first = t.done ? p.st.length : t.dwell ? t.i + 1 : t.i;
+  const strip = p.st.slice(first, first + 3).map((sid, k) => `<li><b>${esc(ST[sid].name)}</b><span>${minsTxt(T[2 * (first + k)] - t.rel)}</span></li>`).join('');
   return `<button class="back" data-back>${back}</button>
-    <div>${pill(p.line, M.lines[p.line].name)}</div>
-    <h2>to ${esc(p.head)}</h2>
-    <p class="muted" style="margin:0">${status}</p>
-    <p style="margin:10px 0 0"><button class="row" style="border:0;padding:6px 0;min-height:36px;color:#1a5fb4;font-weight:600" data-follow>${S.follow ? 'Following this train' : 'Follow this train'}</button></p>
+    <div class="tline">${pill(p.line, M.lines[p.line].name)}<h2>to ${esc(p.head)}</h2></div>
+    <p class="muted" style="margin:6px 0 0">${status}</p>
+    ${strip ? `<ul class="strip" style="--c:${COLOR[p.line]}">${strip}</ul>` : ''}
+    <p style="margin:10px 0 0"><button class="row" style="border:0;padding:6px 0;min-height:36px;color:#14509e;font-weight:600" data-follow>${S.follow ? 'Following this train' : 'Follow this train'}</button></p>
     <ul class="stops" style="--c:${COLOR[p.line]}">${stops}</ul>`;
+}
+
+const KEYS = [['N', 'Nearest station'], ['F', 'Follow selected train'], ['/', 'Search'], ['Esc', 'Back'], ['← → ↑ ↓', 'Move'], ['+ −', 'Zoom'], ['?', 'About']];
+function viewAbout() {
+  const day = now().day, expired = ymd(day) > M.feed.end;
+  const feed = `Timetable version ${M.feed.version}, valid ${fmtD(M.feed.start)} – ${fmtD(M.feed.end)}.` + (expired ? ' It has expired: trains still follow its weekday and weekend pattern, so the data needs a refresh.' : '');
+  const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return `<div class="about"><button class="back" data-back>← Back</button>
+    <h2>About</h2><p class="muted sub">Subterrâneo</p>
+    <p class="tag">Every Lisbon metro train, on a 3D map.</p>
+    <h3>How it works</h3>
+    <p>Train positions currently come from Metro de Lisboa’s published timetable, not live tracking. Between stations, trains move along the real track on their scheduled times, so delays and disruptions don’t show. Live data is being worked on.</p>
+    <p class="muted">${esc(feed)}</p>
+    <h3>Privacy</h3>
+    <p>Your location is only used on this device, to find the nearest station. No cookies, no analytics, no accounts.</p>
+    <h3>Data</h3>
+    <p>Metropolitano de Lisboa timetable (GTFS, via Mobility Database). © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors for track geometry and the map. Tiles by ${link('https://openfreemap.org', 'OpenFreeMap')}. Not affiliated with Metropolitano de Lisboa.</p>
+    <h3>Author</h3>
+    <p>Made by ${link('https://github.com/Jose-Maria-Martins', 'José Maria Martins')}. ${link('https://github.com/Jose-Maria-Martins/metrolisboa', 'Source code')}</p>
+    <h3>Keys</h3>
+    <div class="keys">${KEYS.map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div></div>`;
 }
 
 // ---------- actions ----------
@@ -323,13 +400,11 @@ function openStation(id, fly) {
 function openTrain(key, follow) {
   S.prev = S.view === 'station' ? S.station : null;
   S.q = ''; q.value = ''; S.view = 'train'; S.train = key; S.follow = !!follow;
-  const t = findTrain(key);
-  if (follow && !t.done && t.rel >= 0) {
-    const { nose } = trainShape(t.p.line, t.m, t.p.dir);
-    map.easeTo({ center: nose, zoom: Math.max(map.getZoom(), 15.5), padding: pad4(), duration: 700 });
-  }
+  if (follow) { map.setPadding(pad4()); S.settle = 1800; S.tz = 17.6; S.tp = 62; }
   render();
 }
+function openAbout() { if (S.view !== 'about') S.under = S.view; S.q = ''; q.value = ''; S.view = 'about'; render(); }
+function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
 function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; for (const el of Object.values(markers)) el.classList.remove('sel'); render(); }
 function applyLine() {
   mapEl.classList.toggle('dimmed', !!S.line);
@@ -359,7 +434,7 @@ body.addEventListener('click', e => {
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) { S.follow = !S.follow; if (S.follow) openTrain(S.train, true); else render(); }
-  else if ('back' in b.dataset) { if (S.view === 'train' && S.prev) openStation(S.prev, false); else goHome(); }
+  else if ('back' in b.dataset) { if (S.view === 'about') closeAbout(); else if (S.view === 'train' && S.prev) openStation(S.prev, false); else goHome(); }
 });
 q.addEventListener('input', () => { S.q = q.value.trim(); render(); });
 q.addEventListener('keydown', e => {
@@ -367,8 +442,18 @@ q.addEventListener('keydown', e => {
   if (e.key === 'Escape') { q.value = ''; S.q = ''; q.blur(); render(); }
 });
 addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); }
-  else if (e.key === 'Escape' && document.activeElement !== q) { if (S.view !== 'home') goHome(); else if (S.line) pickLine(S.line); info.hidden = true; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const k = e.key, pan = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] }[k];
+  if (k === '/') { e.preventDefault(); q.focus(); }
+  else if (k === 'Escape') { if (S.view === 'about') closeAbout(); else if (S.view !== 'home') goHome(); else if (S.line) pickLine(S.line); }
+  else if (k === 'n' || k === 'N') document.getElementById('near').click();
+  else if (k === 'f' || k === 'F') { if (S.train) { S.follow = !S.follow; if (S.follow) S.settle = 1000; render(); } }
+  else if (pan) { e.preventDefault(); S.follow = false; map.panBy(pan, { duration: 300 }); }
+  else if (k === '+' || k === '=') map.zoomIn();
+  else if (k === '-' || k === '_') map.zoomOut();
+  else if (k === '?') openAbout();
 });
 
 document.getElementById('near').addEventListener('click', () => {
@@ -382,8 +467,7 @@ document.getElementById('near').addEventListener('click', () => {
   }, () => { S.msg = 'Couldn’t get your location. Check the browser’s location permission.'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
 });
 document.getElementById('compass').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 600 }));
-const info = document.getElementById('info'), infoBtn = document.getElementById('infoBtn');
-infoBtn.addEventListener('click', () => { info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); });
+document.getElementById('infoBtn').addEventListener('click', () => { if (S.view === 'about') closeAbout(); else openAbout(); });
 
 // clock + feed note
 const fmtD = s => `${+s.slice(6)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+s.slice(4, 6) - 1]} ${s.slice(0, 4)}`;
@@ -392,8 +476,6 @@ function tick() {
   document.getElementById('clock').textContent = hhmm(sec - 30);
   const d = new Date(day * 864e5);
   document.getElementById('date').textContent = '· ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' · Lisbon';
-  const expired = ymd(day) > M.feed.end;
-  document.getElementById('feedInfo').textContent = `Timetable version ${M.feed.version}, valid ${fmtD(M.feed.start)} – ${fmtD(M.feed.end)}.` + (expired ? ' It has expired: trains still follow its weekday and weekend pattern, so refresh the data.' : '');
 }
 tick(); setInterval(tick, 5000);
 render();

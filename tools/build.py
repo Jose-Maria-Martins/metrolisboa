@@ -1,5 +1,5 @@
 """Build compact data.js for the Lisbon metro map from the GTFS feed and OSM relations.
-usage: python -I build.py <gtfs_dir> <osm.json> <out.js>
+usage: python -I build.py <gtfs_dir> <osm.json> public/data.js
 """
 import csv, json, math, sys, unicodedata, re
 from collections import defaultdict
