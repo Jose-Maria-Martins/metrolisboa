@@ -12,6 +12,14 @@ python -m http.server 8765 --directory public
 
 The map needs internet access (tiles from OpenFreeMap). MapLibre is self-hosted in `public/vendor/`. Deploys as static assets via `wrangler.jsonc` (Cloudflare Workers).
 
+## Files
+
+- `public/app.js`: map, timetable positions, ride camera and panels.
+- `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer.
+- `public/style.json`: a trimmed OpenFreeMap style. To rebuild it, download https://tiles.openfreemap.org/styles/positron and run `node tools/style.js positron.json public/style.json`.
+
+Every push to `main` deploys to Cloudflare.
+
 ## Refresh the data
 
 The timetable in `public/data.js` is valid to 31 Dec 2026. To rebuild it:
