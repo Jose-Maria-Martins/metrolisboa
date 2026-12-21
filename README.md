@@ -1,6 +1,6 @@
 # Subterrâneo
 
-Every Lisbon metro train on a 3D map. Trains are placed by the official timetable (GTFS), not live tracking.
+Every Lisbon metro train on a 3D map. Trains are placed from Metro de Lisboa's live arrival times. If those are missing, the map falls back to the official timetable (GTFS).
 
 ## Run
 
@@ -10,15 +10,21 @@ Serve the `public/` folder:
 python -m http.server 8765 --directory public
 ```
 
-The map needs internet access (tiles from OpenFreeMap). MapLibre is self-hosted in `public/vendor/`. Deploys as static assets via `wrangler.jsonc` (Cloudflare Workers).
+The map needs internet access (tiles from OpenFreeMap). MapLibre is self-hosted in `public/vendor/`. A plain file server has no live data, so the map runs on the timetable.
 
 ## Files
 
-- `public/app.js`: map, timetable positions, ride camera and panels.
+- `src/worker.js`: serves `/api/live`. One Durable Object calls Metro about every 10 seconds while someone is watching, however many people that is.
+- `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Test it with `node --test`.
+- `public/app.js`: map, train positions, ride camera and panels.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer.
 - `public/style.json`: a trimmed OpenFreeMap style. To rebuild it, download https://tiles.openfreemap.org/styles/positron and run `node tools/style.js positron.json public/style.json`.
 
 Every push to `main` deploys to Cloudflare.
+
+## Live data
+
+Uses the [EstadoServicoML API](https://api.metrolisboa.pt/store/) (CC BY 4.0). The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`.
 
 ## Refresh the data
 
