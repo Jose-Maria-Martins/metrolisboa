@@ -38,6 +38,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #1a73e8;outline-offse
 .muted{color:var(--mute);font-size:13px}
 .dot.sm{display:inline-block;width:8px;height:8px;margin-right:7px}
 .dot.old{background:#e8940c;box-shadow:0 0 0 3px rgba(232,148,12,.22)}
+html:not(.ready) .panel,html:not(.ready) .bar{visibility:hidden}
+.acts button[aria-pressed=true]{background:var(--ink);color:#fff}
 .alert{margin:0 0 8px;padding:7px 10px;border-radius:8px;background:#fff1d1;color:#6b4700;font-size:13px;overflow-wrap:anywhere}
 .row .name{font-weight:600}
 .chev{color:var(--mute);font-size:20px;line-height:1}
@@ -58,6 +60,7 @@ h4{font-size:13px;font-weight:600;margin:10px 0 2px}
 .count{margin:6px 0 0}
 .status{display:flex;align-items:center;gap:10px;margin:6px 0 0;padding-left:3px}
 .status .dot{box-shadow:none}
+.status .m{display:none}
 .dep{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;border-top:1px solid var(--line);text-align:left}
 .dep .to{flex:1;font-weight:600}
 .dep .t{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
@@ -100,7 +103,10 @@ h4{font-size:13px;font-weight:600;margin:10px 0 2px}
 .bar .ib:hover{background:rgba(0,0,0,.06)}
 .bar .src .dot{display:inline-block;margin:0 8px 0 3px}
 #compass svg{transition:transform .1s}
+.bar .lng{font-size:13px;font-weight:700}
 .bar .m{display:none}
+@media(max-width:899px){.bar .src .d{display:none}.bar .src .m{display:inline}}
+@media(max-width:759px){#date{display:none}}
 
 .about p{margin:0 0 10px;font-size:14px}
 .about a{color:#14509e}
@@ -176,7 +182,9 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
   .top{display:flex;align-items:center;gap:10px;height:44px;margin-bottom:4px}
   .panel:not(.ishome) .top{display:none}
   .sbtn{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.06);display:grid;place-items:center;flex:none}
-  .cnt{font-weight:600}
+  .cnt{font-weight:600;white-space:nowrap}
+  .top .lng{margin-left:auto;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.06);font-size:13px;font-weight:700;flex:none}
+  .bar .lng{display:none}
   .panel:not(.sopen) .search{display:none}
   .panel.sopen .top{display:none}
   .sclose{display:grid;position:absolute;right:0;top:0;width:46px;height:46px;place-items:center;color:var(--mute);font-size:22px}
@@ -191,7 +199,11 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
   .bar .m{display:inline}
   .bar .clock{padding:0 4px}
   .bar .src{padding:0 2px}
-  .bar .near{padding:0 10px;flex:1;justify-content:center}
+  .bar .near{padding:0 6px;flex:1;justify-content:center;font-size:14px}
+  .bar .near svg{display:none}
+  .status .d{display:none}
+  .status .m{display:inline}
+  .bar .ib{width:34px}
   .maplibregl-ctrl-bottom-right{bottom:var(--peek,0px)}
 }
 @media(prefers-reduced-motion:reduce){*,.panel.anim{transition:none!important}.slider.stopped li.cur::after{animation:none}}
@@ -210,7 +222,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
       <kbd>/</kbd>
       <button type="button" class="sclose" id="sclose" aria-label="Close search">×</button>
     </label>
-    <div class="top"><button class="sbtn" id="sbtn" aria-label="Search stations and lines"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><span class="cnt" id="cnt"></span></div>
+    <div class="top"><button class="sbtn" id="sbtn" aria-label="Search stations and lines"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><span class="cnt" id="cnt"></span><button class="lng"></button></div>
   </header>
   <div class="body" id="body"></div>
 </aside>
@@ -222,6 +234,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
   <div class="clock"><b id="clock">--:--</b> <span class="muted" id="date"></span></div>
   <div class="sep"></div>
   <span class="src"><span class="d">Timetable positions, not live GPS</span><span class="m">Timetable</span></span>
+  <button class="ib lng"></button>
   <button class="ib" id="compass" aria-label="Reset north"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#9aa0a6" stroke-width="1.5"/><path d="M12 4l3 8h-6z" fill="#d93025"/><path d="M12 20l-3-8h6z" fill="#9aa0a6"/></svg></button>
   <button class="ib" id="infoBtn" aria-label="About this map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
 </div>

@@ -4,6 +4,67 @@ const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
 const LINE_IDS = ['A', 'B', 'C', 'D'];
 const CODE = { A: 'Az', B: 'Am', C: 'Vd', D: 'Vm' };
 
+// ---------- language ----------
+const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
+const TXT = {
+  en: {
+    code: 'en', dec: '.', title: 'Subterrâneo: every Lisbon metro train on a 3D map', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português', language: 'Language / Idioma',
+    map: '3D map of the Lisbon metro', canvas: 'Map', attrib: 'Toggle attribution', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
+    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map', nearest: 'Nearest station', nearMe: 'Near me',
+    line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
+    trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
+    pill: (l, n, alert) => `${l} line, ${plural(n, 'train', 'trains')}${alert ? ', service alert' : ''}`,
+    trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', saved: 'Saved', noMatch: 'No station or line matches that.',
+    fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
+    to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
+    movingShort: 'Moving', waitingShort: 'Waiting', waiting: (s, d) => `Waiting · next stop ${s} · ${d}`, moving: (s, d, t) => `Moving · next stop ${s} · ${d} · ${t}`, next: s => `Next ${s}`,
+    stop: 'Stop', follow: 'Follow', stopFollow: 'Stop following', wholeLine: 'Whole line', nextStops: 'Next stops', more: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`,
+    footLive: 'Live arrival times from Metro. Positions between stations are estimated.', footTt: 'From the timetable. Positions between stations are estimated.', stations: 'Stations',
+    noGeo: 'Location isn’t available in this browser.', geoFail: 'Couldn’t get your location. Check the browser’s location permission.',
+    srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
+    days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
+    about: 'About', tag: 'Every Lisbon metro train, on a 3D map.', how: 'How it works',
+    howText: 'Train positions are estimated from Metro de Lisboa’s live arrival times, updated about every 10 seconds. Between stations, trains move along the real track to match those times. When live data is missing, the map falls back to the published timetable, which doesn’t show delays or disruptions. This is not GPS tracking.',
+    feed: (v, from, to) => `Timetable version ${v}, valid ${from} – ${to}.`, expired: 'It has expired: the timetable fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
+    privacy: 'Privacy', privacyText: 'Your location is only used on this device, to find the nearest station. Saved stations are stored only in this browser. No cookies, no analytics, no accounts.',
+    data: 'Data', dataText: (osm, ofm, omt) => `Live arrivals: Metropolitano de Lisboa, EstadoServicoML API (CC BY 4.0). Metropolitano de Lisboa timetable (GTFS, via Mobility Database). © ${osm} contributors for track geometry and the map. Tiles by ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
+    author: 'Author', madeBy: n => `Made by ${n}.`, source: 'Source code', keysTitle: 'Keys',
+    keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
+  },
+  pt: {
+    code: 'pt-PT', dec: ',', title: 'Subterrâneo: os comboios do metro de Lisboa num mapa 3D', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English', language: 'Language / Idioma',
+    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', attrib: 'Mostrar ou esconder os créditos', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
+    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa', nearest: 'Estação mais próxima', nearMe: 'Perto de mim',
+    line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
+    trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
+    pill: (l, n, alert) => `Linha ${l}, ${plural(n, 'comboio', 'comboios')}${alert ? ', aviso de serviço' : ''}`,
+    trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', saved: 'Guardadas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
+    to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
+    movingShort: 'Em andamento', waitingShort: 'À espera', waiting: (s, d) => `À espera · próxima: ${s} · ${d}`, moving: (s, d, t) => `Em andamento · próxima: ${s} · ${d} · ${t}`, next: s => `Próxima: ${s}`,
+    stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Linha completa', nextStops: 'Próximas estações', more: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`,
+    footLive: 'Tempos de chegada em direto do Metro. As posições entre estações são estimadas.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
+    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'Não foi possível obter a tua localização. Verifica a permissão de localização no navegador.',
+    srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
+    days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
+    about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, num mapa 3D.', how: 'Como funciona',
+    howText: 'As posições dos comboios são estimadas a partir dos tempos de chegada em direto do Metro de Lisboa, atualizados mais ou menos de 10 em 10 segundos. Entre estações, os comboios avançam pela via real de forma a cumprir esses tempos. Quando faltam dados em direto, o mapa passa a usar o horário publicado, que não mostra atrasos nem perturbações. Isto não é localização por GPS.',
+    feed: (v, from, to) => `Horário na versão ${v}, válido de ${from} a ${to}.`, expired: 'Já expirou: o horário de reserva continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
+    privacy: 'Privacidade', privacyText: 'A tua localização só é usada neste dispositivo, para encontrar a estação mais próxima. As estações guardadas ficam só neste navegador. Sem cookies, sem estatísticas, sem contas.',
+    data: 'Dados', dataText: (osm, ofm, omt) => `Chegadas em direto: Metropolitano de Lisboa, API EstadoServicoML (CC BY 4.0). Horário do Metropolitano de Lisboa (GTFS, via Mobility Database). Traçado das linhas e mapa © contribuidores do ${osm}. Mosaicos do mapa: ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
+    author: 'Autor', madeBy: n => `Feito por ${n}.`, source: 'Código-fonte', keysTitle: 'Teclas',
+    keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
+  }
+};
+// the saved choice, else whichever of Portuguese or English the browser lists first
+let lang;
+try { lang = localStorage.getItem('lang'); } catch {}
+if (lang !== 'pt' && lang !== 'en') lang = /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
+let tr = TXT[lang];
+const km = m => (m / 1000).toFixed(1).replace('.', tr.dec) + ' km';
+
 // ---------- geometry ----------
 // distances along a line use the timetable build's metric (KX, KY); positions are metres in the renderer's Mercator frame
 const LAT0 = 38.73, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
@@ -121,7 +182,7 @@ function activeTrains() {
 }
 // ---------- live trains ----------
 // each live train becomes a short pattern of its own, with times in unix seconds, so posOf drives it like a timetable one
-const DW = 22;
+const DW = 22, VMAX = 25; // seconds at a stop; fastest a train is shown moving, m/s
 const RUN = { A: {}, B: {}, C: {}, D: {} }; // seconds from leaving a stop to reaching the next
 for (const [l, st, times] of M.patterns) for (let i = 1; i < st.length; i++) RUN[l][st[i - 1] + '>' + st[i]] = times[2 * i] - times[2 * i - 1];
 const run = (l, a, b) => RUN[l][a + '>' + b] || 80;
@@ -132,20 +193,23 @@ function pattern(line, rows, dir, head) { // rows: [stop, arrival, departure]
   const st = rows.map(r => r[0]);
   return { line, st, times: rows.flatMap(r => [r[1], r[2]]), head, ms: st.map(s => M.lines[line].m[s]), idx: Object.fromEntries(st.map((s, i) => [s, i])), dur: rows[rows.length - 1][2], dir };
 }
-function liveTrip(tr) {
-  const l = tr.line, m = M.lines[l].m, [first, t0, dir, dest] = tr.s[0], leg = [[first, t0]];
+function liveTrip(train) {
+  const l = train.line, m = M.lines[l].m, [first, t0, dir, dest] = train.s[0], leg = [[first, t0]];
   let j = 1;
-  for (; j < tr.s.length && tr.s[j][2] === dir; j++) if ((m[tr.s[j][0]] - m[leg[leg.length - 1][0]]) * dir > 0) leg.push(tr.s[j]);
+  for (; j < train.s.length && train.s[j][2] === dir; j++) if ((m[train.s[j][0]] - m[leg[leg.length - 1][0]]) * dir > 0) leg.push(train.s[j]);
   // most termini list only the departure: estimate the arrival there
-  const [end, endAt] = leg[leg.length - 1], turn = tr.s[j]?.[0];
+  const [end, endAt] = leg[leg.length - 1], turn = train.s[j]?.[0];
   if (turn && turn !== end && nb(l, end, dir) === turn) leg.push([turn, endAt + DW + run(l, end, turn)]);
   const back = nb(l, first, -dir), ahead = nb(l, first, dir);
   if (!back && leg.length < 2) leg.push([ahead, t0 + run(l, first, ahead)]);
   const rows = leg.map(([s, a], i) => [s, a, !i && !back ? a : a + Math.min(DW, 0.3 * ((leg[i + 1]?.[1] ?? Infinity) - a))]);
-  if (back) { const d = t0 - run(l, back, first); rows.unshift([back, d, d]); }
+  const q = train.p;
+  if (back) { // leaves the stop behind when it really did, if known, and otherwise at the usual running time
+    const r = run(l, back, first), d = q && q[0] === back && q[2] === dir ? Math.min(t0 - 0.8 * r, Math.max(t0 - 1.8 * r, q[1] + DW)) : t0 - r;
+    rows.unshift([back, d, d]);
+  }
   // about to start from a terminus it may still be rolling into: show that last stretch first
   let roll = null;
-  const q = tr.p;
   if (!back && q && q[2] === -dir && q[0] === ahead) {
     const a = q[1] + DW + run(l, ahead, first);
     roll = { until: a + 5, p: pattern(l, [[ahead, q[1], q[1] + DW], [first, a, a]], q[2], ST[first].name) };
@@ -158,8 +222,9 @@ function step(t) {
   let { m, i, dwell } = pos, held = false;
   const gap = t.p ? (m - t.m) * p.dir : 0;
   if (t.p && t.p.dir === p.dir && Math.abs(gap) <= 800) {
-    held = gap < -1;
-    m = gap < 0 && gap > -150 ? t.m : t.m + (m - t.m) * (1 - Math.exp(-(T - t.T) / (gap < 0 ? 3000 : 1500)));
+    held = gap < -20;
+    const dt = T - t.T;
+    m = gap >= 0 ? t.m + p.dir * Math.min(gap * (1 - Math.exp(-dt / 1500)), VMAX * dt / 1000) : gap > -150 ? t.m : t.m + (m - t.m) * (1 - Math.exp(-dt / 3000));
   }
   if (Math.abs(m - pos.m) > 1) { // next stop as seen from the shown position
     i = 0; while (i < p.st.length - 1 && (p.ms[i] - m) * p.dir < -2) i++;
@@ -188,7 +253,7 @@ function refresh() {
 let srcHtml = '';
 function paintSrc() {
   const age = isLive ? Math.round((srv() - feed.at) / 1000) : 0, old = age > 45;
-  const [wide, small] = !isLive ? ['Timetable positions, not live GPS', 'Timetable'] : old ? [`Live, ${age} s old`, `${age} s old`] : ['Live arrivals from Metro de Lisboa', 'Live'];
+  const [wide, small] = !isLive ? tr.srcTt : old ? tr.srcOld(age) : tr.srcLive;
   const h = (isLive ? `<span class="dot${old ? ' old' : ''}"></span>` : '') + `<span class="d">${wide}</span><span class="m">${small}</span>`;
   if (h !== srcHtml) document.querySelector('.bar .src').innerHTML = srcHtml = h;
 }
@@ -196,11 +261,11 @@ function receive(j) {
   if (!Array.isArray(j.trains)) return;
   skew = j.now - Date.now(); feed = j;
   for (const t of LT.values()) t.here = false;
-  for (const tr of j.trains) {
-    const key = 'L' + tr.id;
+  for (const train of j.trains) {
+    const key = 'L' + train.id;
     let t = LT.get(key);
     if (!t) LT.set(key, t = { key, live: true });
-    Object.assign(t, liveTrip(tr), { here: true, gone: false, seen: Date.now() });
+    Object.assign(t, liveTrip(train), { here: true, gone: false, seen: Date.now() });
     step(t);
   }
   refresh(); render();
@@ -231,6 +296,22 @@ function findTrain(key) {
   const rel = sec + (day - d) * 86400 - t0;
   return { key, d, pi, t0, p, rel, done: rel > p.dur, ...posOf(p, Math.min(rel, p.dur)) };
 }
+
+// ---------- static text ----------
+// what index.html holds; runs before the first paint of the panel and again on a language switch
+function applyStatic() {
+  const $ = s => document.querySelector(s), label = (s, v) => $(s).setAttribute('aria-label', v);
+  document.documentElement.lang = tr.code;
+  document.title = tr.title;
+  label('#map', tr.map); label('#handle', tr.panel); label('#q', tr.search); label('#sclose', tr.closeSearch); label('#sbtn', tr.search);
+  label('#ride', tr.following); label('#compass', tr.north); label('#infoBtn', tr.aboutBtn);
+  $('#q').placeholder = tr.placeholder;
+  $('#near .d').textContent = tr.nearest; $('#near .m').textContent = tr.nearMe;
+  for (const b of document.querySelectorAll('.lng')) { b.textContent = tr.other; b.lang = tr.otherCode; b.setAttribute('aria-label', tr.switchLabel); }
+  srcHtml = ''; paintSrc();
+  document.documentElement.classList.add('ready');
+}
+applyStatic();
 
 // ---------- map ----------
 const mapEl = document.getElementById('map');
@@ -307,10 +388,17 @@ function addDot(s, lngLat, html) {
 }
 for (const s of M.stations) {
   const el = markers[s.id] = addDot(s, [s.lon, s.lat], '<i></i><div><b></b><span class="chip">' + s.lines.map(l => `<span class="bdg ${l}">${CODE[l]}</span>`).join('') + '</span></div>');
-  el.setAttribute('aria-label', s.name + ' station');
   el.querySelector('b').textContent = s.name;
-  if (s.alt) { const twin = addDot(s, s.alt, '<i></i>'); twin.setAttribute('aria-hidden', 'true'); twin.tabIndex = -1; }
+  if (s.alt) { const twin = addDot(s, s.alt, '<i></i>'); twin.setAttribute('aria-hidden', 'true'); twin.tabIndex = -1; twin.removeAttribute('aria-label'); }
 }
+// the labels MapLibre's own elements and the station markers carry
+function mapLang() {
+  map.getCanvas().setAttribute('aria-label', tr.canvas);
+  const b = mapEl.querySelector('.maplibregl-ctrl-attrib-button');
+  if (b) { b.title = tr.attrib; b.setAttribute('aria-label', tr.attrib); }
+  for (const s of M.stations) markers[s.id].setAttribute('aria-label', tr.station(s.name));
+}
+mapLang();
 const zoomCls = () => mapEl.classList.toggle('zoomed-out', map.getZoom() < 13.2);
 map.on('zoom', zoomCls); zoomCls();
 map.on('dragstart', e => { if (!(e.originalEvent?.touches?.length > 1)) S.follow = false; });
@@ -399,7 +487,7 @@ function frame() {
 // ---------- train badges: direction pin plus "next stop · distance" ----------
 const tb = document.createElement('div'); tb.className = 'tbs'; mapEl.appendChild(tb);
 const badges = new Map(); let lastLab = 0;
-const mTxt = m => m < 995 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km';
+const mTxt = m => m < 995 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : km(m);
 const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 function placeBadges() {
   const T = performance.now(), z = map.getZoom(), s = trainScale(z), up = 3.6 * s, relabel = T - lastLab > 300, seen = new Set();
@@ -424,10 +512,10 @@ function placeBadges() {
     B.el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
     if (q) B.pin.style.transform = `rotate(${(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI + 45).toFixed(0)}deg)`;
     if (!relabel) continue;
-    const next = ST[t.p.st[t.i]].name, txt = t.dwell ? 'At ' + next : next + ' · ' + mTxt(Math.abs(t.p.ms[t.i] - t.m));
+    const next = ST[t.p.st[t.i]].name, txt = t.dwell ? tr.atStation(next) : next + ' · ' + mTxt(Math.abs(t.p.ms[t.i] - t.m));
     if (txt !== B.txt) {
       B.txt = txt; const [n, d] = txt.split(' · '); B.lab.textContent = n; if (d) { const e = document.createElement('em'); e.textContent = ' · ' + d; B.lab.append(e); }
-      B.el.setAttribute('aria-label', `${M.lines[t.p.line].name} train to ${t.p.head}: ${txt}`); B.w = B.lab.offsetWidth;
+      B.el.setAttribute('aria-label', tr.trainAria(M.lines[t.p.line].name, t.p.head, txt)); B.w = B.lab.offsetWidth;
     }
     const sel = t.key === S.train, dim = S.line && S.line !== t.p.line, w = B.w / 2 + 4;
     B.box = [p[0] - w, p[1] - 50, p[0] + w, p[1] - 14];
@@ -458,7 +546,7 @@ const body = document.getElementById('body');
 const q = document.getElementById('q');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(M.lines[l].name)} line">${CODE[l]}</span>`;
+const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(tr.line(M.lines[l].name))}">${CODE[l]}</span>`;
 const svg = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
   back: svg('<path d="m15 5-7 7 7 7"/>'),
@@ -466,9 +554,9 @@ const ICON = {
   follow: svg('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),
   star: svg('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>')
 };
-const backBtn = '<button class="ibtn" data-back aria-label="Back">' + ICON.back + '</button>';
+const backBtn = () => `<button class="ibtn" data-back aria-label="${tr.back}">${ICON.back}</button>`;
 const chev = '<span class="chev" aria-hidden="true">›</span>';
-const minsTxt = s => s < 45 ? 'now' : Math.round(s / 60) + ' min';
+const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
 const cnt = document.getElementById('cnt');
@@ -511,7 +599,7 @@ function patchHtml(el, h) { const t = document.createElement('template'); t.inne
 
 let lastHtml = '', lastRide = '', drag = null;
 function render() {
-  const n = live.length, ct = n + (n === 1 ? ' train' : ' trains');
+  const n = live.length, ct = tr.running(n);
   if (cnt.textContent !== ct) cnt.textContent = ct;
   const v = S.q ? 'search' : S.view;
   const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
@@ -548,26 +636,26 @@ function viewHome() {
   if (!n && !(isLive && activeTrains().length)) {
     const { day, sec } = now();
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
-    first = next ? `First trains from ${hhmm(next[1])}.` : 'Service resumes in the morning.';
+    first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
-  return '<div class="home">' + (S.msg ? `<p class="muted">${esc(S.msg)}</p>` : '') +
-    `<div class="pills">${LINE_IDS.map(l => `<button class="lp ${l}${alertOf(l) ? ' al' : ''}" data-line="${l}" aria-label="${esc(M.lines[l].name)} line, ${per[l]} trains${alertOf(l) ? ', service alert' : ''}">${esc(M.lines[l].name)} ${per[l]}</button>`).join('')}</div>` +
-    `<div class="live"><span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span><b>${n}</b> trains running now</span></div>` +
+  return '<div class="home">' + (S.msg ? `<p class="muted">${esc(tr[S.msg])}</p>` : '') +
+    `<div class="pills">${LINE_IDS.map(l => `<button class="lp ${l}${alertOf(l) ? ' al' : ''}" data-line="${l}" aria-label="${esc(tr.pill(M.lines[l].name, per[l], alertOf(l)))}">${esc(M.lines[l].name)} ${per[l]}</button>`).join('')}</div>` +
+    `<div class="live"><span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span></div>` +
     (first ? `<p class="muted">${esc(first)}</p>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span><br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
-      <span class="muted">${per[l]} trains</span>${chev}</button>` + (alertOf(l) ? `<div class="alert">${esc(alertOf(l))}</div>` : '')).join('') +
-    (savedIds.length ? '<div class="sec"><h3>Saved</h3></div>' + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
+      <span class="muted">${tr.trains(per[l])}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
+    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
     '</div>';
 }
 
 function viewSearch() {
   const k = norm(S.q);
-  const lines = LINE_IDS.filter(l => norm(M.lines[l].name).includes(k) || norm('linha ' + M.lines[l].name).includes(k));
+  const lines = LINE_IDS.filter(l => [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
   const sts = M.stations.filter(s => norm(s.name).includes(k)).sort((a, b) => norm(a.name).indexOf(k) - norm(b.name).indexOf(k));
-  if (!lines.length && !sts.length) return '<p class="muted" style="padding:12px 0">No station or line matches that.</p>';
+  if (!lines.length && !sts.length) return `<p class="muted" style="padding:12px 0">${tr.noMatch}</p>`;
   return '<div class="results">' +
-    lines.map(l => `<button data-line="${l}">${badge(l)}${esc(M.lines[l].name)} line</button>`).join('') +
+    lines.map(l => `<button data-line="${l}">${badge(l)}${esc(tr.line(M.lines[l].name))}</button>`).join('') +
     sts.map(s => `<button data-station="${esc(s.id)}"><span class="grow">${esc(s.name)}</span>${s.lines.map(badge).join('')}</button>`).join('') +
     '</div>';
 }
@@ -589,11 +677,11 @@ function departures(sid) {
 
 function liveDepartures(sid) {
   const rel = srv() / 1000, out = [], seen = new Set();
-  for (const tr of feed.trains) for (const [stop, arr, dir, dest] of tr.s) {
-    const key = 'L' + tr.id;
-    if (stop !== sid || arr <= rel - 20 || !nb(tr.line, sid, dir) || seen.has(key + dir)) continue; // no station beyond: it ends here
+  for (const train of feed.trains) for (const [stop, arr, dir, dest] of train.s) {
+    const key = 'L' + train.id;
+    if (stop !== sid || arr <= rel - 20 || !nb(train.line, sid, dir) || seen.has(key + dir)) continue; // no station beyond: it ends here
     seen.add(key + dir);
-    out.push({ line: tr.line, head: ST[dest].name, dir, dep: arr, key, wait: arr - rel, startsHere: !nb(tr.line, sid, -dir) });
+    out.push({ line: train.line, head: ST[dest].name, dir, dep: arr, key, wait: arr - rel, startsHere: !nb(train.line, sid, -dir) });
   }
   return out.sort((a, b) => a.dep - b.dep);
 }
@@ -602,18 +690,18 @@ function viewStation() {
   const s = ST[S.station];
   const deps = departures(s.id);
   const dist = S.userPos ? Math.round(distM(S.userPos, [s.lon, s.lat])) : null;
-  let html = `<div class="vh">${backBtn}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="Save station">${ICON.star}</button></div>
-    <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="Show the ${esc(M.lines[l].name)} line">${badge(l)}</button>`).join('')}</div>` +
-    (dist != null && S.near === s.id ? `<p class="muted">${dist < 1000 ? dist + ' m' : (dist / 1000).toFixed(1) + ' km'} from you</p>` : '') +
-    `<div class="sec"><h3>Arrivals</h3><span class="muted">${isLive ? '<span class="dot sm"></span>live' : 'timetable'}</span></div>`;
+  let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
+    <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
+    (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
+    `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${isLive ? '<span class="dot sm"></span>' + tr.liveTag : tr.ttTag}</span></div>`;
   for (const l of s.lines) {
     const groups = {};
     for (const d of deps) if (d.line === l) (groups[d.head] ||= []).push(d);
     const gs = Object.entries(groups).sort((a, b) => a[1][0].dir - b[1][0].dir || a[0].localeCompare(b[0]));
-    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${isLive ? 'No trains listed right now.' : 'No more trains tonight.'}</p>`; continue; }
+    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${isLive ? tr.noTrains : tr.noMore}</p>`; continue; }
     for (const [head, list] of gs) {
       // arrows match the line diagram: direction 1 runs down it
-      html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} to ${esc(head)}</h4>` + list.slice(0, 3).map(d => {
+      html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} ${esc(tr.to(head))}</h4>` + list.slice(0, 3).map(d => {
         const m = minsTxt(d.wait).split(' ');
         return `<button class="dep" data-train="${esc(d.key)}">${badge(l)}<span class="to">${esc(head)}</span><span class="t"><b>${m[0]}</b>${m[1] ? ` <span>${m[1]}</span>` : ''}</span></button>`;
       }).join('');
@@ -626,21 +714,23 @@ function viewStation() {
 function trainInfo(t) {
   const p = t.p, n = p.st.length, name = i => ST[p.st[i]].name;
   const metres = i => Math.abs(p.ms[i] - t.m);
-  const dist = i => { const r = Math.round(metres(i) / 10) * 10; return r < 1000 ? r + ' m' : (metres(i) / 1000).toFixed(1) + ' km'; };
+  const dist = i => { const r = Math.round(metres(i) / 10) * 10; return r < 1000 ? r + ' m' : km(metres(i)); };
   const eta = i => t.gone ? '–' : minsTxt(p.times[2 * i] - t.rel);
   const moving = !t.done && !t.gone && !t.dwell && !t.held && t.rel >= 0;
   let a, f = 0; // progress bar: from stop a to stop a + 1
   if (t.done) { a = n - 2; f = 1; }
   else if (t.dwell) { a = Math.min(t.i, n - 2); if (t.i === n - 1) f = 1; }
   else { a = Math.max(0, t.i - 1); f = Math.max(0, Math.min(1, (t.m - p.ms[a]) / ((p.ms[a + 1] - p.ms[a]) || 1))); }
-  const status = t.gone ? 'No longer reporting'
-    : t.rel < 0 ? `Leaves ${name(0)} at ${hhmm(t.t0 + (t.d - now().day) * 86400)}`
-    : t.done ? `Arrived at ${name(n - 1)}`
-    : t.dwell ? `Stopped at ${name(t.i)}`
-    : t.held ? `Waiting · next stop ${name(t.i)} · ${dist(t.i)}`
-    : `Moving · next stop ${name(t.i)} · ${dist(t.i)} · ${eta(t.i)}`;
+  const status = t.gone ? tr.gone
+    : t.rel < 0 ? tr.leaves(name(0), hhmm(t.t0 + (t.d - now().day) * 86400))
+    : t.done ? tr.arrived(name(n - 1))
+    : t.dwell ? tr.stopped(name(t.i))
+    : t.held ? tr.waiting(name(t.i), dist(t.i))
+    : tr.moving(name(t.i), dist(t.i), eta(t.i));
+  // phones show just this: the slider right below already says which stop, how far and when
+  const short = t.gone || t.rel < 0 || t.done || t.dwell ? '' : t.held ? tr.waitingShort : tr.movingShort;
   const prog = `<div class="prog" style="--c:${COLOR[p.line]}"><div class="trk"><i style="transform:scaleX(${f.toFixed(3)})"></i></div><div class="ends"><span>${esc(name(a))}</span><span>${esc(name(a + 1))}</span></div></div>`;
-  return { n, name, metres, dist, eta, moving, status, prog, from: t.done ? n - 1 : t.i };
+  return { n, name, metres, dist, eta, moving, status, short, prog, from: t.done ? n - 1 : t.i };
 }
 
 function viewTrain() {
@@ -649,15 +739,15 @@ function viewTrain() {
   for (let i = x.from; i < x.n; i++) rest.push(i);
   const slider = rest.map((i, k) => `<li${k ? '' : ' class="cur"'}><b>${esc(x.name(i))}</b><span>${x.eta(i)}${!k && x.metres(i) >= 5 ? ' · ' + x.dist(i) : ''}</span></li>`).join('');
   const shown = S.more ? rest : rest.slice(0, 6), hidden = rest.length - shown.length;
-  return `<div class="vh">${backBtn}<button class="ibtn" data-line="${l}" aria-label="Show the ${esc(M.lines[l].name)} line">${badge(l)}</button><h2 class="grow">to ${esc(p.head)}</h2><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="Follow train">${ICON.follow}</button></div>
-    <p class="status"><span class="dot" style="background:${COLOR[l]}"></span><span>${esc(x.status)}</span></p>
+  return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(tr.to(p.head))}</h2><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="${tr.followTrain}">${ICON.follow}</button></div>
+    <p class="status"><span class="dot" style="background:${COLOR[l]}"></span>${x.short ? `<span class="d">${esc(x.status)}</span><span class="m">${x.short}</span>` : `<span>${esc(x.status)}</span>`}</p>
     <div class="slider${stopped ? ' stopped' : ''}" data-from="${t.live ? rank(l, p.st[x.from]) * p.dir : x.from}" style="--c:${COLOR[l]}"><ol>${slider}</ol></div>
     ${x.prog}
-    <div class="acts"><button class="primary" data-follow>${S.follow ? 'Stop following' : 'Follow'}</button><button data-line="${l}">Whole line</button></div>
-    <div class="sec"><h3>Next stops</h3></div>
+    <div class="acts"><button class="primary" data-follow>${S.follow ? tr.stopFollow : tr.follow}</button><button data-line="${l}">${tr.wholeLine}</button></div>
+    <div class="sec"><h3>${tr.nextStops}</h3></div>
     <ol class="next" style="--c:${COLOR[l]}">${shown.map(i => `<li><button data-station="${esc(p.st[i])}"><span class="grow">${esc(x.name(i))}</span><span class="muted">${x.eta(i)}</span></button></li>`).join('')}</ol>
-    ${hidden ? `<button class="more" data-more>${hidden} more stop${hidden === 1 ? '' : 's'} to ${esc(p.head)}</button>` : ''}
-    <p class="muted foot">${t.live ? 'Live arrival times from Metro.' : 'From the timetable.'} Positions between stations are estimated.</p>`;
+    ${hidden ? `<button class="more" data-more>${esc(tr.more(hidden, p.head))}</button>` : ''}
+    <p class="muted foot">${t.live ? tr.footLive : tr.footTt}</p>`;
 }
 
 // card at the top right while following (CSS shows it on wide screens only)
@@ -666,18 +756,18 @@ function renderRide() {
   ride.hidden = !on;
   if (!on) return;
   const t = findTrain(S.train), p = t.p, x = trainInfo(t);
-  const next = x.moving ? `Next <b>${esc(x.name(t.i))}</b> · ${x.dist(t.i)} · ${x.eta(t.i)}` : esc(x.status);
-  const h = `<div class="vh">${badge(p.line)}<h2 class="grow">to ${esc(p.head)}</h2><button class="stop" data-stop>Stop</button></div><p>${next}</p>${x.prog}`;
+  const next = x.moving ? `${tr.next(`<b>${esc(x.name(t.i))}</b>`)} · ${x.dist(t.i)} · ${x.eta(t.i)}` : esc(x.status);
+  const h = `<div class="vh">${badge(p.line)}<h2 class="grow">${esc(tr.to(p.head))}</h2><button class="stop" data-stop>${tr.stop}</button></div><p>${next}</p>${x.prog}`;
   if (h !== lastRide) patchHtml(ride, lastRide = h);
 }
 
 function renderLine(fresh) {
   const l = S.line, ord = LO[l], trains = live.filter(t => t.p.line === l), n = trains.length;
   if (fresh) {
-    body.innerHTML = `<div class="vh">${backBtn}${badge(l)}<div class="grow"><h2>${esc(M.lines[l].name)} line</h2><p class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</p></div><button class="ibtn" data-fit aria-label="Show whole line">${ICON.fit}</button></div>
-      <div class="alert" data-al></div>
-      <p class="count"><b data-n></b> <span data-nt></span></p>
-      <div class="sec"><h3>Stations</h3><span class="muted">${ord.length} stops</span></div>
+    body.innerHTML = `<div class="vh">${backBtn()}${badge(l)}<div class="grow"><h2>${esc(tr.line(M.lines[l].name))}</h2><p class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</p></div><button class="ibtn" data-fit aria-label="${tr.showWhole}">${ICON.fit}</button></div>
+      <div class="alert" lang="pt" data-al></div>
+      <p class="count" data-n></p>
+      <div class="sec"><h3>${tr.stations}</h3><span class="muted">${tr.stops(ord.length)}</span></div>
       <div class="diag" style="--c:${COLOR[l]}"><ol>${ord.map(([id]) => {
         const other = ST[id].lines.filter(x => x !== l);
         return `<li><button class="stn${other.length ? ' x' : ''}" data-station="${esc(id)}"><b class="grow">${esc(ST[id].name)}</b>${other.map(badge).join('')}</button></li>`;
@@ -686,15 +776,15 @@ function renderLine(fresh) {
   const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const al = body.querySelector('[data-al]');
   set(al, alertOf(l)); al.hidden = !al.textContent;
-  set(body.querySelector('[data-n]'), String(n));
-  set(body.querySelector('[data-nt]'), `train${n === 1 ? '' : 's'} running now`);
+  const count = body.querySelector('[data-n]'), ct = tr.running(n, `<b>${n}</b>`);
+  if (count.innerHTML !== ct) count.innerHTML = ct;
   const mk = body.querySelector('[data-mk]'), have = new Map([...mk.children].map(e => [e.dataset.train, e]));
   for (const t of trains) {
     let e = have.get(t.key);
     if (e) have.delete(t.key); else { e = document.createElement('button'); e.dataset.train = t.key; mk.appendChild(e); }
     let k = 0; while (k < ord.length - 2 && ord[k + 1][1] <= t.m) k++;
     const f = Math.max(0, Math.min(1, (t.m - ord[k][1]) / ((ord[k + 1][1] - ord[k][1]) || 1)));
-    const cls = `mk ${l}${t.p.dir > 0 ? ' dn' : ''}`, top = ((k + f) * 44 + 22) + 'px', lab = `Train to ${t.p.head}`;
+    const cls = `mk ${l}${t.p.dir > 0 ? ' dn' : ''}`, top = ((k + f) * 44 + 22) + 'px', lab = tr.trainTo(t.p.head);
     if (e.className !== cls) e.className = cls;
     if (e.style.top !== top) e.style.top = top;
     if (e.ariaLabel !== lab) e.ariaLabel = lab;
@@ -702,24 +792,26 @@ function renderLine(fresh) {
   for (const e of have.values()) e.remove();
 }
 
-const KEYS = [['N', 'Nearest station'], ['F', 'Follow selected train'], ['/', 'Search'], ['Esc', 'Stop following, back'], ['← → ↑ ↓', 'Move'], ['+ −', 'Zoom'], ['?', 'About']];
+const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −', '?']; // labels in TXT, same order
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
-  const feed = `Timetable version ${M.feed.version}, valid ${fmtD(M.feed.start)} – ${fmtD(M.feed.end)}.` + (expired ? ' It has expired: the timetable fallback still follows its weekday and weekend pattern, so the data needs a refresh.' : '');
+  const feedTxt = tr.feed(M.feed.version, fmtD(M.feed.start), fmtD(M.feed.end)) + (expired ? ' ' + tr.expired : '');
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  return `<div class="about"><div class="vh">${backBtn}<h2 class="grow">About</h2></div><p class="muted sub">Subterrâneo</p>
-    <p class="tag">Every Lisbon metro train, on a 3D map.</p>
-    <h3>How it works</h3>
-    <p>Train positions are estimated from Metro de Lisboa’s live arrival times, updated about every 10 seconds. Between stations, trains move along the real track to match those times. When live data is missing, the map falls back to the published timetable, which doesn’t show delays or disruptions. This is not GPS tracking.</p>
-    <p class="muted">${esc(feed)}</p>
-    <h3>Privacy</h3>
-    <p>Your location is only used on this device, to find the nearest station. Saved stations are stored only in this browser. No cookies, no analytics, no accounts.</p>
-    <h3>Data</h3>
-    <p>Live arrivals: Metropolitano de Lisboa, EstadoServicoML API (CC BY 4.0). Metropolitano de Lisboa timetable (GTFS, via Mobility Database). © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors for track geometry and the map. Tiles by ${link('https://openfreemap.org', 'OpenFreeMap')}, © ${link('https://openmaptiles.org/', 'OpenMapTiles')}. Not affiliated with Metropolitano de Lisboa.</p>
-    <h3>Author</h3>
-    <p>Made by ${link('https://github.com/Jose-Maria-Martins', 'José Maria Martins')}. ${link('https://github.com/Jose-Maria-Martins/metrolisboa', 'Source code')}</p>
-    <h3>Keys</h3>
-    <div class="keys">${KEYS.map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div></div>`;
+  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><p class="muted sub">Subterrâneo</p>
+    <p class="tag">${tr.tag}</p>
+    <h3>${tr.language}</h3>
+    <div class="acts">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
+    <h3>${tr.how}</h3>
+    <p>${tr.howText}</p>
+    <p class="muted">${esc(feedTxt)}</p>
+    <h3>${tr.privacy}</h3>
+    <p>${tr.privacyText}</p>
+    <h3>${tr.data}</h3>
+    <p>${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
+    <h3>${tr.author}</h3>
+    <p>${tr.madeBy(link('https://github.com/Jose-Maria-Martins', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
+    <h3>${tr.keysTitle}</h3>
+    <div class="keys">${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join(' ')}</span>${tr.keys[i]}</div>`).join('')}</div></div>`;
 }
 
 // ---------- mobile bottom sheet ----------
@@ -882,6 +974,7 @@ body.addEventListener('click', e => {
     if (!e.detail) body.querySelectorAll('.next button')[6]?.focus({ preventScroll: true }); // keyboard: the button is gone
   }
   else if ('back' in b.dataset) goBack();
+  else if (b.dataset.lang) setLang(b.dataset.lang);
 });
 ride.addEventListener('click', e => { if (e.target.closest('[data-stop]')) { S.follow = false; render(); } });
 // dragging or rotating the map stops following (handled above): show it at once
@@ -920,14 +1013,14 @@ addEventListener('keydown', e => {
 });
 
 document.getElementById('near').addEventListener('click', () => {
-  if (!navigator.geolocation) { S.msg = 'Location isn’t available in this browser.'; goHome(); return; }
+  if (!navigator.geolocation) { S.msg = 'noGeo'; goHome(); return; }
   navigator.geolocation.getCurrentPosition(pos => {
     const u = [pos.coords.longitude, pos.coords.latitude];
     S.userPos = u;
     const best = M.stations.reduce((a, s) => distM(u, [s.lon, s.lat]) < distM(u, [a.lon, a.lat]) ? s : a);
     S.near = best.id; S.msg = '';
     openStation(best.id, true);
-  }, () => { S.msg = 'Couldn’t get your location. Check the browser’s location permission.'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
+  }, () => { S.msg = 'geoFail'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
 });
 document.getElementById('sbtn').addEventListener('click', openSearch);
 document.getElementById('sclose').addEventListener('click', closeSearch);
@@ -935,14 +1028,29 @@ document.getElementById('compass').addEventListener('click', () => map.easeTo(mo
 document.getElementById('infoBtn').addEventListener('click', () => { if (S.view === 'about') closeAbout(); else openAbout(); });
 
 // clock + feed note
-const fmtD = s => `${+s.slice(6)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+s.slice(4, 6) - 1]} ${s.slice(0, 4)}`;
+function fmtD(s) { return `${+s.slice(6)} ${tr.months[+s.slice(4, 6) - 1]} ${s.slice(0, 4)}`; }
 function tick() {
   const { day, sec } = now();
   document.getElementById('clock').textContent = hhmm(sec - 30);
   const d = new Date(day * 864e5);
-  document.getElementById('date').textContent = '· ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' · Lisbon';
+  document.getElementById('date').textContent = tr.date(tr.days[d.getUTCDay()], d.getUTCDate(), tr.months[d.getUTCMonth()]);
 }
 tick(); setInterval(tick, 5000);
+
+// switch in place: view, train, camera and follow stay; whatever was cached is redrawn
+function setLang(l) {
+  if (l === lang) return;
+  lang = l; tr = TXT[l];
+  try { localStorage.setItem('lang', l); } catch {}
+  applyStatic(); mapLang(); tick();
+  for (const B of badges.values()) B.el.remove();
+  badges.clear(); lastLab = 0;
+  lastHtml = lastRide = '';
+  if (body.dataset.vk.startsWith('line:')) { const y = body.scrollTop; renderLine(true); body.scrollTop = y; } // built once, so build it again
+  render();
+  map.triggerRepaint();
+}
+for (const b of document.querySelectorAll('.lng')) b.addEventListener('click', () => setLang(lang === 'pt' ? 'en' : 'pt'));
 const first = poll();
 restore();
 }
