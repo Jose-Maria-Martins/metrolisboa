@@ -877,8 +877,11 @@ function setExpanded(v) {
   layout();
 }
 let sheet = null, dragged = false;
+// the title drags the sheet; until it is fully open its content can't scroll, so that drags it too
 panel.addEventListener('pointerdown', e => {
-  if (!narrow() || e.button || !e.target.closest('header, .vh') || e.target.closest('input, label, button:not(.handle)')) return;
+  if (!narrow() || e.button || e.target.closest('input, label')) return;
+  const top = e.target.closest('header, .vh');
+  if (top ? e.target.closest('button:not(.handle)') : expanded || drag) return;
   sheet = { y: e.clientY, from: sheetY(), moved: false };
 });
 // on window: a quick mouse drag leaves the panel before the first move arrives
@@ -899,7 +902,8 @@ function endSheet(e) {
   setExpanded(e.type === 'pointercancel' || Math.abs(dy) < 30 ? expanded : dy < 0);
 }
 addEventListener('pointerup', endSheet); addEventListener('pointercancel', endSheet);
-handle.addEventListener('click', () => { if (!dragged) setExpanded(!expanded); });
+panel.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+handle.addEventListener('click', () => setExpanded(!expanded));
 // keyboard focus moving below the fold opens the sheet
 panel.addEventListener('focusin', e => { if (narrow() && !expanded && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) setExpanded(true); });
 addEventListener('resize', () => { srcHtml = ''; paintSrc(); render(); });
