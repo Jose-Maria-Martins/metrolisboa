@@ -50,4 +50,4 @@ Every merge to `main` goes live, so I look at each pull request before merging.
 - Keep the map light. It has to run well on an ordinary phone.
 - Keep the credits for OpenStreetMap and Metropolitano de Lisboa. Their licences ask for them.
 
-The [README](README.md) explains what each file does and how to refresh the timetable.
+[How it works](docs/development.md) explains what each file does and how to refresh the timetable.

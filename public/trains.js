@@ -168,6 +168,7 @@ window.TrainLayer = (() => {
           id: 'trains-gl', type: 'custom', renderingMode: '2d',
           onAdd(mp, g) {
             map = mp; gl = g;
+            if (!gl.createVertexArray) return; // WebGL 1 (iOS 14 and older): the map and the train pins still work
             const ms = mesh(); count = ms.length / 7;
             carP = program(CAR_VS, CAR_FS); flatP = program(FLAT_VS, FLAT_FS);
             [carVAO, carBuf] = vao(ms, [3, 3, 1], cars, [2, 2, 4, 2], CF);
@@ -180,6 +181,7 @@ window.TrainLayer = (() => {
               m[12 + r] = mm[r] * O.x + mm[4 + r] * O.y + mm[12 + r];
             }
             m32.set(m); const cv = map.getCanvas(); W = cv.clientWidth; H = cv.clientHeight;
+            if (!carP) return;
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
             if (nf) {
               gl.disable(gl.DEPTH_TEST);

@@ -9,8 +9,8 @@ const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
     code: 'en', dec: '.', title: 'Metropolitano: every Lisbon metro train on a 3D map', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
-    map: '3D map of the Lisbon metro', canvas: 'Map', attrib: 'Toggle attribution', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
-    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map', nearest: 'Nearest station', nearMe: 'Near me', hint: 'Tap a train to ride along, or a station for its trains.', ago: s => `Live · ${s} s ago`,
+    map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
+    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station', nearMe: 'Near me', ago: s => `Live · ${s} s ago`,
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
@@ -28,13 +28,13 @@ const TXT = {
     expired: 'The published timetable has expired: the fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
     privacyText: 'Your location stays on this device. No cookies, no tracking, no accounts.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
-    madeBy: n => `Made by ${n}.`, source: 'Source code',
+    madeBy: n => `Made by ${n}.`, source: 'Source code', failed: 'The map couldn’t start in this browser. Updating the phone or trying another browser may help.',
     keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano: os comboios do metro de Lisboa num mapa 3D', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
-    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', attrib: 'Mostrar ou esconder os créditos', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
-    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', hint: 'Toca num comboio para o seguir, ou numa estação para ver os próximos.', ago: s => `Em direto · há ${s} s`,
+    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
+    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa, e créditos', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', ago: s => `Em direto · há ${s} s`,
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
@@ -52,7 +52,7 @@ const TXT = {
     expired: 'O horário publicado já expirou: o mapa continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
     privacyText: 'A tua localização fica neste dispositivo. Sem cookies, sem rastreio, sem contas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
+    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte', failed: 'O mapa não conseguiu arrancar neste browser. Experimenta atualizar o telemóvel ou usar outro browser.',
     keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
   }
 };
@@ -61,6 +61,14 @@ let lang;
 try { lang = localStorage.getItem('lang'); } catch {}
 if (lang !== 'pt' && lang !== 'en') lang = /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
 let tr = TXT[lang];
+// if an error stops the map from starting, say so and show the error: a phone has no console to read
+function failed(e) {
+  if (!e.error || document.querySelector('.fail')) return; // no error object: a browser notice or an extension
+  const p = document.createElement('p');
+  p.className = 'fail'; p.textContent = `${tr.failed} (${e.message})`;
+  document.body.appendChild(p);
+}
+addEventListener('error', failed);
 const km = m => (m / 1000).toFixed(1).replace('.', tr.dec) + ' km';
 const narrow = () => innerWidth <= 600;
 
@@ -276,7 +284,7 @@ async function poll() {
   if (polling) return;
   polling = true; polledAt = Date.now();
   try {
-    const r = await fetch('/api/live', { signal: AbortSignal.timeout(8000) });
+    const r = await fetch('/api/live', { signal: AbortSignal.timeout?.(8000) });
     if (r.ok) receive(await r.json());
   } catch {}
   polling = false;
@@ -324,11 +332,10 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'style.json', antialias: devicePixelRatio < 2,
   center: [ST.CG.lon, ST.CG.lat], zoom: 15, pitch: 50, bearing: -20, maxPitch: 75,
-  maxBounds: [[-9.40, 38.62], [-8.95, 38.86]], minZoom: 10.5, keyboard: false,
-  hash: 'c', attributionControl: { compact: true }
+  // phones: room south for the camera to centre a line above the sheet
+  maxBounds: [[-9.34, narrow() ? 38.52 : 38.62], [-8.98, 38.86]], minZoom: 10.5, keyboard: false,
+  hash: 'c', attributionControl: false // the credits are in About
 });
-// MapLibre opens compact credits once they arrive, unless the control is compact already: its ⓘ button still opens them
-mapEl.querySelector('.maplibregl-ctrl-attrib').classList.add('maplibregl-compact');
 // a tile that fails once stays blank: ask for it again after 2, 5 and 15 s
 map.on('error', e => {
   console.error(e.error); // listening replaces MapLibre's own log
@@ -389,6 +396,7 @@ map.on('load', () => {
   map.on('render', placeBadges);
   applyLine();
   requestAnimationFrame(frame);
+  removeEventListener('error', failed);
 });
 
 // station markers
@@ -410,8 +418,6 @@ for (const s of M.stations) {
 // the labels MapLibre's own elements and the station markers carry
 function mapLang() {
   map.getCanvas().setAttribute('aria-label', tr.canvas);
-  const b = mapEl.querySelector('.maplibregl-ctrl-attrib-button');
-  if (b) { b.title = tr.attrib; b.setAttribute('aria-label', tr.attrib); }
   for (const s of M.stations) markers[s.id].setAttribute('aria-label', tr.station(s.name));
 }
 mapLang();
@@ -586,7 +592,7 @@ function closeSearch() { clearQ(); render(); setExpanded(false); }
 
 // saved stations: kept in memory too, because storage can be blocked
 let savedIds = [];
-try { const a = JSON.parse(localStorage.getItem('saved')); if (Array.isArray(a)) savedIds = a.filter(id => Object.hasOwn(ST, id)); } catch {}
+try { const a = JSON.parse(localStorage.getItem('saved')); if (Array.isArray(a)) savedIds = a.filter(id => ST.hasOwnProperty(id)); } catch {}
 function toggleSaved(id) {
   savedIds = savedIds.includes(id) ? savedIds.filter(x => x !== id) : [...savedIds, id];
   try { localStorage.setItem('saved', JSON.stringify(savedIds)); } catch {}
@@ -651,15 +657,17 @@ function viewHome() {
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
+  const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
+  const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}">${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
   return '<div class="home">' +
     // phones: what the closed sheet ends on
-    `<div class="peek">${(notes.length ? notes : [tr.hint]).map(x => `<p class="muted">${x}</p>`).join('')}</div>` +
+    `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
-    `<div class="live"><span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span></div>` +
+    `<div class="live">${count}</div>` +
     (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
-      <span class="muted">${tr.trains(per[l])}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
+      <span class="muted trains">${tr.trains(per[l])}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
     (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
     '</div>';
 }
@@ -844,10 +852,7 @@ function layout() {
     peekH = Math.round(Math.min(innerHeight * 0.5, h));
   }
   if (!sheet?.moved) panel.style.transform = `translateY(${sheetY()}px)`;
-  if (peekH !== was) {
-    document.documentElement.style.setProperty('--peek', peekH + 'px');
-    if (S.follow && S.train) map.setPadding(pad4());
-  }
+  if (peekH !== was && S.follow && S.train) map.setPadding(pad4());
 }
 function setExpanded(v) {
   expanded = v;
@@ -903,7 +908,7 @@ function runningTrain(key) {
 function restore() {
   const [kind, ...rest] = (new URLSearchParams(location.hash.slice(1)).get('s') || '').split(':'), id = rest.join(':');
   if (kind === 'line' && LINE_IDS.includes(id)) pickLine(id);
-  else if (kind === 'station' && Object.hasOwn(ST, id)) openStation(id, true);
+  else if (kind === 'station' && ST.hasOwnProperty(id)) openStation(id, true);
   else {
     render();
     // a train link needs to know which source is in use: give the first answer a moment
@@ -951,12 +956,24 @@ function applyLine() {
   map.setPaintProperty('track-edge', 'line-opacity', dim(0.9, 0.2));
   for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line ? ['==', ['get', 'id'], S.line] : null);
 }
+// room left round a fit: beside the panel on wide screens
+const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 380, right: 110 };
+// zoom out no further than where the whole network fits this screen
+const NET = M.stations.reduce((b, s) => b.extend([s.lon, s.lat]), new maplibregl.LngLatBounds());
+function limitZoom() {
+  const pad = fitPad(), own = map.getPadding(); // cameraForBounds adds the map's own padding on top
+  for (const k in pad) pad[k] -= own[k];
+  const cam = map.cameraForBounds(NET, { padding: pad });
+  if (cam) map.setMinZoom(Math.max(10.5, cam.zoom - 0.3));
+}
+map.on('load', limitZoom);
+map.on('resize', limitZoom);
 function fitLine(l) {
   const b = new maplibregl.LngLatBounds();
   for (const pt of M.lines[l].pts) b.extend(pt);
   const pad = pad4();
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // fitBounds adds its own on top
-  map.fitBounds(b, mo({ padding: narrow() ? { top: pad.top + 20, bottom: pad.bottom + 20, left: 30, right: 30 } : { top: 60, bottom: 100, left: 380, right: 60 }, pitch: 45, duration: 900 }));
+  map.fitBounds(b, mo({ padding: fitPad(pad.top + 20, pad.bottom + 20), pitch: 45, duration: 900 }));
 }
 function pickLine(l, stay) {
   if (!stay) clearQ();

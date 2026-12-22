@@ -1,38 +1,49 @@
-# Metropolitano
+<h1 align="center">metropolitano</h1>
 
-Every Lisbon metro train on a 3D map. Trains are placed from Metro de Lisboa's live arrival times. If those are missing, the map falls back to the official timetable (GTFS).
+<p align="center">
+  <b>Every Lisbon metro train, live on a 3D map.</b><br>
+  Tap one and ride along.
+</p>
 
-## Run
+<p align="center"><a href="https://metrolisboa.jose-maria-martins.workers.dev"><img src="public/share.jpg" width="720" alt="A pink metro train leaving Encarnação on a 3D map of Lisbon, with the name metropolitano"></a></p>
 
-Serve the `public/` folder:
+<p align="center"><b><a href="https://metrolisboa.jose-maria-martins.workers.dev">Open the map</a></b>, on your phone or your computer. Nothing to install, no account.</p>
 
-```
-python -m http.server 8765 --directory public
-```
+## What you can do
 
-The map needs internet access (tiles from OpenFreeMap). MapLibre is self-hosted in `public/vendor/`. A plain file server has no live data, so the map runs on the timetable.
+<img align="right" src="docs/ride.gif" width="240" alt="Riding a Vermelha train from Olivais towards Aeroporto while the stops slide by below">
 
-## Files
+- **Ride a train.** Tap it and the camera follows it, with the next stops and minutes below.
+- **Check a station.** See the next trains in each direction.
+- **Open a line.** All its stations, with each train moving between them.
+- **See when something is wrong.** If Metro reports a problem on a line, it shows up next to that line.
 
-- `src/worker.js`: serves `/api/live`. One Durable Object calls Metro about every 10 seconds while someone is watching, however many people that is.
-- `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Test it with `node --test`.
-- `public/app.js`: map, train positions, ride camera and panels.
-- `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer.
-- `public/style.json`: a trimmed OpenFreeMap style. To rebuild it, download https://tiles.openfreemap.org/styles/positron and run `node tools/style.js positron.json public/style.json`.
+It speaks Portuguese and English, and picks one from your browser.
 
-Every push to `main` deploys to Cloudflare.
+<br clear="right">
 
-## Live data
+## Is it really live?
 
-Uses the [EstadoServicoML API](https://api.metrolisboa.pt/store/) (CC BY 4.0). The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`.
+Yes, with one limit. Metro de Lisboa publishes when the next three trains reach each platform, and the map turns those times into moving trains. New times come in about every 10 seconds.
 
-## Refresh the data
+There is no GPS. Between two stations, a train's position is an estimate. If the live data stops, the map switches to the official timetable and says so.
 
-The timetable in `public/data.js` is valid to 31 Dec 2026. To rebuild it:
+## Your privacy
 
-1. Download the latest Metro de Lisboa GTFS from https://mobilitydatabase.org/feeds/gtfs/tld-716 and unzip it.
-2. Get the track geometry from Overpass:
-   `[out:json];rel["route"="subway"](38.65,-9.30,38.80,-9.05);out body;>;out skel qt;`
-3. Run `python tools/build.py <gtfs_dir> <osm.json> public/data.js`.
+Your location stays on your device. There are no cookies, no tracking and no accounts.
 
-`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter.
+## Why I built it
+
+I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so I built it on Metro's live times.
+
+Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
+
+## Help out
+
+Saw a train in the wrong place? [Open an issue](https://github.com/Jose-Maria-Martins/metrolisboa/issues) with the station and the time. To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). [How it works](docs/development.md) explains each file, the live data and how to refresh the timetable.
+
+## Credits
+
+Arrival times and timetable: [Metropolitano de Lisboa](https://www.metrolisboa.pt) (live data under CC BY 4.0). Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
+
+This is a personal project, not affiliated with Metropolitano de Lisboa.
