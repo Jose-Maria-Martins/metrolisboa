@@ -1,4 +1,5 @@
 {
+boot('app');
 const M = window.METRO;
 const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
 const LINE_IDS = ['A', 'B', 'C', 'D'];
@@ -28,7 +29,7 @@ const TXT = {
     expired: 'The published timetable has expired: the fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
     privacyText: 'Your location stays on this device. No cookies, no tracking, no accounts.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
-    madeBy: n => `Made by ${n}.`, source: 'Source code', failed: 'The map couldn’t start in this browser. Updating the phone or trying another browser may help.',
+    madeBy: n => `Made by ${n}.`, source: 'Source code',
     keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
@@ -52,7 +53,7 @@ const TXT = {
     expired: 'O horário publicado já expirou: o mapa continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
     privacyText: 'A tua localização fica neste dispositivo. Sem cookies, sem rastreio, sem contas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte', failed: 'O mapa não conseguiu arrancar neste browser. Experimenta atualizar o telemóvel ou usar outro browser.',
+    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
     keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
   }
 };
@@ -61,14 +62,6 @@ let lang;
 try { lang = localStorage.getItem('lang'); } catch {}
 if (lang !== 'pt' && lang !== 'en') lang = /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
 let tr = TXT[lang];
-// if an error stops the map from starting, say so and show the error: a phone has no console to read
-function failed(e) {
-  if (!e.error || document.querySelector('.fail')) return; // no error object: a browser notice or an extension
-  const p = document.createElement('p');
-  p.className = 'fail'; p.textContent = `${tr.failed} (${e.message})`;
-  document.body.appendChild(p);
-}
-addEventListener('error', failed);
 const km = m => (m / 1000).toFixed(1).replace('.', tr.dec) + ' km';
 const narrow = () => innerWidth <= 600;
 
@@ -338,6 +331,7 @@ function applyStatic() {
   document.documentElement.classList.add('ready');
 }
 applyStatic();
+boot('panel');
 
 // ---------- map ----------
 const mapEl = document.getElementById('map');
@@ -352,6 +346,7 @@ const map = new maplibregl.Map({
   maxBounds: [[-9.34, narrow() ? 38.52 : 38.62], [-8.98, 38.86]], minZoom: 10.5, keyboard: false,
   hash: 'c', attributionControl: false // the credits are in About
 });
+boot('map');
 // a tile that fails once stays blank: ask for it again after 2, 5 and 15 s
 map.on('error', e => {
   console.error(e.error); // listening replaces MapLibre's own log
@@ -412,7 +407,7 @@ map.on('load', () => {
   map.on('render', placeBadges);
   applyLine();
   requestAnimationFrame(frame);
-  removeEventListener('error', failed);
+  boot('done'); // from here on an error no longer means it didn't start
 });
 
 // station markers
@@ -446,6 +441,7 @@ compass.style.transform = `rotate(${-map.getBearing()}deg)`;
 
 // ---------- trains on the map ----------
 const RGB = Object.fromEntries(LINE_IDS.map(l => [l, [1, 3, 5].map(i => parseInt(COLOR[l].slice(i, i + 2), 16) / 255)]));
+boot('markers');
 const trainGL = TL.create(), BLACK = [0.05, 0.06, 0.08], BEAM = [1, 0.96, 0.82];
 let live = activeTrains(), shown = live;
 
@@ -1096,4 +1092,5 @@ function setLang(l) {
 for (const b of document.querySelectorAll('.lng')) b.addEventListener('click', () => setLang(lang === 'pt' ? 'en' : 'pt'));
 connect();
 restore();
+boot('first view');
 }

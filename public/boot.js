@@ -1,0 +1,29 @@
+// Runs before everything else, in old JavaScript on purpose: if the app can't start, the page says why instead of staying blank.
+(function () {
+  var pt = /^pt/i.test(navigator.language), step = 'page', done = false, before = null, note;
+  try { before = localStorage.getItem('boot'); } catch (e) {}
+  // how far the start got; left behind only if the page froze, since leaving it normally clears it
+  function save(v) { try { if (v) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }
+  window.boot = function (s) { step = s; done = s === 'done'; save(done ? '' : s); if (done && note) note.remove(); };
+  function show(detail) {
+    var p = document.createElement('p');
+    p.className = 'fail';
+    p.textContent = (pt ? 'O mapa não conseguiu arrancar neste browser. Experimenta atualizar o telemóvel ou usar outro browser.' :
+      "The map couldn't start in this browser. Updating the phone or trying another browser may help.") + ' (' + detail + ')';
+    document.body.appendChild(p);
+    return p;
+  }
+  addEventListener('error', function (e) {
+    var t = e.target, file = (e.filename || '').split('/').pop();
+    if (done || document.querySelector('.fail:not(.froze)')) return;
+    if (t && t.tagName === 'SCRIPT') show('no ' + t.src.split('/').pop());
+    else if (e.error || (e.filename || '').indexOf(location.origin) === 0) show(e.message + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
+  }, true);
+  document.addEventListener('load', function (e) { if (e.target.tagName === 'SCRIPT' && !done) window.boot(e.target.src.split('/').pop()); }, true);
+  addEventListener('pagehide', function () { save(''); });
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () { if (!/ready/.test(document.documentElement.className) && !document.querySelector('.fail:not(.froze)')) show('stopped after ' + step); }, 10000);
+  });
+  if (before) { note = show('froze after ' + before); note.className += ' froze'; }
+  save(step);
+})();
