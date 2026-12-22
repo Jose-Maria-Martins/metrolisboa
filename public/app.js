@@ -194,7 +194,7 @@ const RUN = { A: {}, B: {}, C: {}, D: {} }; // seconds from leaving a stop to re
 for (const [l, st, times] of M.patterns) for (let i = 1; i < st.length; i++) RUN[l][st[i - 1] + '>' + st[i]] = times[2 * i] - times[2 * i - 1];
 const run = (l, a, b) => RUN[l][a + '>' + b] || 80;
 const LT = new Map();
-let feed = null, skew = 0, polledAt = 0, polling = false, isLive = false;
+let feed = null, skew = 0, isLive = false;
 const srv = () => Date.now() + skew;
 function pattern(line, rows, dir, head) { // rows: [stop, arrival, departure]
   const st = rows.map(r => r[0]);
@@ -281,16 +281,32 @@ function receive(j) {
   refresh(); render();
 }
 async function poll() {
-  if (polling) return;
-  polling = true; polledAt = Date.now();
   try {
     const r = await fetch('/api/live', { signal: AbortSignal.timeout?.(8000) });
     if (r.ok) receive(await r.json());
   } catch {}
-  polling = false;
 }
-setInterval(() => { if (!document.hidden) poll(); }, 12000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - polledAt > 12000) poll(); });
+// one WebSocket per visit, closed while the page is hidden; the server sends an answer about every 10 s
+let ws = null, heard = 0, tries = 0, again = 0, gotFirst;
+const first = new Promise(r => { gotFirst = r; });
+function connect() {
+  clearTimeout(again);
+  if (ws || document.hidden) return;
+  const s = ws = new WebSocket(location.origin.replace('http', 'ws') + '/api/live');
+  heard = Date.now();
+  s.onmessage = e => { if (ws !== s) return; heard = Date.now(); tries = 0; receive(JSON.parse(e.data)); gotFirst(); };
+  s.onclose = () => { if (ws === s) lost(); };
+}
+// try again after 2, 4, 8... up to 60 s, not everyone at once; meanwhile ask for a single answer if ours is old
+function lost() {
+  ws = null;
+  if (document.hidden) return;
+  if (!feed || srv() - feed.at > 30000) poll().then(gotFirst);
+  again = setTimeout(connect, Math.min(60, 2 ** ++tries) * 1000 * (0.75 + Math.random() / 2));
+}
+function hangUp() { const s = ws; ws = null; clearTimeout(again); s?.close(); }
+setInterval(() => { if (ws && Date.now() - heard > 45000) { hangUp(); lost(); } }, 5000); // a phone that changed network may never hear that the connection died
+document.addEventListener('visibilitychange', () => { if (document.hidden) hangUp(); else connect(); });
 
 // move already-known trains to the current second without rescanning the timetable
 function advance(ts) {
@@ -1074,6 +1090,6 @@ function setLang(l) {
   map.triggerRepaint();
 }
 for (const b of document.querySelectorAll('.lng')) b.addEventListener('click', () => setLang(lang === 'pt' ? 'en' : 'pt'));
-const first = poll();
+connect();
 restore();
 }

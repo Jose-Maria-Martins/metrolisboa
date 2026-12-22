@@ -1,11 +1,15 @@
 # How it works
 
 ```
-Metro's API  <-  one Durable Object  <-  /api/live  <-  every browser
-              about every 10 s, shared          every 12 s
+Metro's API  <-  one Durable Object  ->  /api/live  ->  every browser
+              about every 10 s, shared     one WebSocket per visit
 ```
 
-Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and shares the answer with everyone. Nothing is stored: the last answer lives in memory.
+Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and sends the answer to everyone. The last answer lives only in memory.
+
+Each visit opens one WebSocket, so it costs one request however long it lasts. Page files are free on Cloudflare. A hidden tab disconnects. A browser that can't open a WebSocket asks `/api/live` with a normal request instead, at most every 30 seconds or so. One address can hold 200 connections, and only this site's own pages can open them.
+
+If you move the site to another domain, change the `wss://` address in `public/_headers`, because older Safari versions need it spelled out.
 
 The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`.
 
