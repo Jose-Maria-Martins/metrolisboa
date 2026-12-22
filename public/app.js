@@ -504,8 +504,8 @@ function frame() {
   const T = performance.now();
   if (document.hidden) { lastT = T; return; }
   const z = map.getZoom(), following = S.follow && S.train;
-  // every frame while riding, less often when a train moves under a pixel per update anyway
-  if (T - lastUp < (following ? 0 : z < 14 ? 95 : z < 16 ? 45 : 30)) return;
+  // every frame while riding, otherwise about as often as the fastest train moves one pixel (75 ms at zoom 15)
+  if (T - lastUp < (following ? 0 : Math.min(95, Math.max(30, 75 * 2 ** (15 - z))))) return;
   lastUp = T;
   const dt = Math.min(T - lastT, 250); lastT = T;
   advance(live);
