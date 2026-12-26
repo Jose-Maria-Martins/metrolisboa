@@ -30,7 +30,7 @@ There is no GPS. Between two stations, a train's position is an estimate. If the
 
 ## Your privacy
 
-Your location stays on your device. There are no cookies, no tracking and no accounts.
+Your location stays on your device. There are no cookies and no accounts. Cloudflare Web Analytics counts visits: country, browser and the site people came from.
 
 ## Why I built it
 

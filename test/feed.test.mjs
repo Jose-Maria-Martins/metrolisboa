@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readTrains, readStatus } from '../src/feed.js';
+import { readTrains, readStatus, lastHeard } from '../src/feed.js';
 
 const MS = Date.UTC(2026, 11, 21, 20, 0, 0), T = MS / 1000; // winter: Lisbon = UTC
 const row = (stop_id, destino, hora, ...a) => ({ stop_id, destino, hora, comboio: a[0], tempoChegada1: a[1], comboio2: a[2] ?? '', tempoChegada2: a[3] ?? '', comboio3: a[4] ?? '', tempoChegada3: a[5] ?? '' });
@@ -30,6 +30,10 @@ test('ignores stale platforms, "--" waits, unknown trains and duplicates', () =>
 test('summer time is handled', () => {
   const ms = Date.UTC(2026, 6, 1, 12, 0, 0);
   assert.equal(readTrains([row('RM', '54', '20260701130000', '29C', 10)], ms, new Map())[0].s[0][1], ms / 1000 + 10);
+});
+test('last heard: platforms and newest time per line, also when the line went quiet', () => {
+  assert.deepEqual(lastHeard([row('RM', '54', '20261226103000', '29C', 5), row('AE', '54', '20261226103010', '30C', 5), row('PO', '34', '20261226110000', '5A', 40), row('PO', '34', '20261226110000', '', '--')]),
+    { C: { platforms: 2, newest: '20261226103010' }, A: { platforms: 1, newest: '20261226110000' } });
 });
 test('line status: Ok is empty, anything else is kept', () => {
   assert.deepEqual(readStatus({ azul: ' Ok', amarela: 'Ok ', verde: ' Perturbação', vermelha: ' Ok' }), { A: '', B: '', C: 'Perturbação', D: '' });

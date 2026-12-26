@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { readTrains, readStatus } from './feed.js';
+import { readTrains, readStatus, lastHeard } from './feed.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000; // ms
@@ -12,6 +12,7 @@ export class Live extends DurableObject {
   lines = null; linesTried = 0;
   token = null; tokenEnd = 0;
   busy = null;
+  had = '';
 
   // asks Metro again, unless it was asked less than EVERY ago
   refresh() {
@@ -65,6 +66,9 @@ export class Live extends DurableObject {
     const rows = await this.call('tempoEspera/Estacao/todos'), at = Date.now();
     this.trains = readTrains(rows, at, this.memory);
     this.at = at;
+    const has = [...new Set(this.trains.map(t => t.line))].sort().join('');
+    if (has !== this.had) console.log(`lines with trains: ${this.had || 'none'} -> ${has || 'none'}`, JSON.stringify(lastHeard(rows)));
+    this.had = has;
   }
 
   async call(path, again = true) {

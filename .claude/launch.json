@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "map",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-c", "import os, functools, http.server as h; h.test(functools.partial(h.SimpleHTTPRequestHandler, directory='public'), h.ThreadingHTTPServer, port=int(os.environ.get('PORT', 8765)), bind='127.0.0.1')"],
+      "port": 8765,
+      "autoPort": true
+    },
+    {
+      "name": "live",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "wrangler", "dev", "--port", "8787"],
+      "port": 8787,
+      "autoPort": true
+    }
+  ]
+}

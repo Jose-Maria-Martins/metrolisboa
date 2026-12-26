@@ -1,0 +1,38 @@
+# metropolitano
+
+> A live 3D map of every Lisbon metro train, in the browser. Free, no account, nothing to install. In Portuguese and English.
+
+Open it: https://metrolisboa.jose-maria-martins.workers.dev/ (in Portuguese: https://metrolisboa.jose-maria-martins.workers.dev/pt)
+
+## What it does
+
+- Shows the trains running now on the four lines: Azul (Blue), Amarela (Yellow), Verde (Green) and Vermelha (Red).
+- Lets you tap a train and ride along with it, and see its next stops and times.
+- Shows the next trains at every station.
+- Finds the station nearest to you. Your location stays on your device.
+
+## How accurate it is
+
+- Times come from Metropolitano de Lisboa's live arrival data, read about every 10 seconds.
+- Metro does not publish where its trains are. Between stations, positions are estimates, not GPS.
+- When live data is missing for a line, the map uses the published timetable and says so.
+- This is an independent project with no link to Metropolitano de Lisboa.
+
+## Live data for widgets and other tools
+
+`GET https://metrolisboa.jose-maria-martins.workers.dev/api/live` returns JSON, no key needed. It may change. Please ask at most once a minute.
+
+- `now`: server time in milliseconds. `at`: when Metro was last read, in milliseconds.
+- `trains`: one entry per train. `line` is A (Azul), B (Amarela), C (Verde) or D (Vermelha).
+- `trains[].s`: its next stops, each `[station, arrival, direction, destination]`. Arrival is in unix seconds.
+- `lines`: Metro's notice per line, empty when all is normal.
+- To get the next trains at a station, take every stop in every `s` with that station code and an arrival after `now`, and sort by arrival.
+- A line with no trains in service hours can mean that Metro stopped sending it, not that it is closed.
+- Data: Metropolitano de Lisboa, CC BY 4.0.
+
+Station codes: AE Areeiro, AF Alfornelos, AH Alto dos Moinhos, AL Alvalade, AM Alameda, AN Anjos, AP Aeroporto, AR Arroios, AS Amadora Este, AV Avenida, AX Ameixoeira, BC Baixa / Chiado, BV Bela Vista, CA Carnide, CG Campo Grande, CH Chelas, CM Colégio Militar/Luz, CP Campo Pequeno, CR Cabo Ruivo, CS Cais do Sodré, CU Cidade Universitária, EC Entre Campos, EN Encarnação, IN Intendente, JZ Jardim Zoológico, LA Laranjeiras, LU Lumiar, MM Martim Moniz, MO Moscavide, MP Marquês de Pombal, OD Odivelas, OL Olaias, OR Oriente, OS Olivais, PA Parque, PE Praça de Espanha, PI Picoas, PO Pontinha, QC Quinta das Conchas, RA Rato, RB Reboleira, RE Restauradores, RM Roma, RO Rossio, SA Saldanha, SP Santa Apolónia, SR Senhor Roubado, SS São Sebastião, TE Telheiras, TP Terreiro do Paço.
+
+## More
+
+- Source code: https://github.com/Jose-Maria-Martins/metrolisboa
+- Made by José Maria Martins: https://portfolio.jose-maria-martins.workers.dev/

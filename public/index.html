@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Metropolitano: every Lisbon metro train on a 3D map</title>
+<title>Lisbon metro live: every train on a 3D map | metropolitano</title>
 <meta name="description" content="Every Lisbon metro train, live on a 3D map. Tap one and ride along.">
+<link rel="canonical" href="https://metrolisboa.jose-maria-martins.workers.dev/">
+<link rel="alternate" hreflang="en" href="https://metrolisboa.jose-maria-martins.workers.dev/">
+<link rel="alternate" hreflang="pt" href="https://metrolisboa.jose-maria-martins.workers.dev/pt">
+<link rel="alternate" hreflang="x-default" href="https://metrolisboa.jose-maria-martins.workers.dev/">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
 <meta property="og:site_name" content="metropolitano">
 <meta property="og:title" content="metropolitano: the Lisbon metro, live">
 <meta property="og:description" content="Every Lisbon metro train, live on a 3D map. Tap one and ride along.">
@@ -15,6 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A 3D metro train on a map of Lisbon, with the name metropolitano">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"metropolitano","url":"https://metrolisboa.jose-maria-martins.workers.dev/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metrolisboa.jose-maria-martins.workers.dev/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preload" href="style.json" as="fetch" crossorigin>
@@ -213,6 +219,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
   .pills{display:flex;gap:6px}
   .pills button{position:relative;flex:1;min-width:0;height:44px;border-radius:22px;background:rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-variant-numeric:tabular-nums}
   .pills .dot{position:absolute;top:1px;right:6px}
+  .pills .tt{opacity:.55} /* timetable while other lines are live */
   .home .live,.line-row .trains,.wide,.about .keys{display:none}
   .bar{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:8px;right:8px;width:auto;transform:none;max-width:none;gap:4px}
   .bar .sep,#date,.bar .d{display:none}
@@ -236,7 +243,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
 <aside class="panel" id="panel">
   <header>
     <button class="handle" id="handle" aria-label="Panel details" aria-expanded="false" aria-controls="body"></button>
-    <div class="head"><p class="brand">metropolitano</p><button class="lng"></button></div>
+    <div class="head"><h1 class="brand">metropolitano</h1><button class="lng"></button></div>
     <label class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" type="search" placeholder="Station or line" autocomplete="off" aria-label="Search stations and lines">
@@ -244,7 +251,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
       <button type="button" class="sclose" id="sclose" aria-label="Close search">×</button>
     </label>
   </header>
-  <div class="body" id="body"></div>
+  <div class="body" id="body"><p id="intro">Every Lisbon metro train, live on a 3D map. Tap one and ride along.</p></div>
 </aside>
 
 <aside class="ride" id="ride" aria-label="Following train" hidden></aside>
@@ -263,5 +270,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:24
 <script defer src="trains.js"></script>
 <script defer src="data.js"></script>
 <script defer src="app.js"></script>
+<!-- counts visits, without cookies; "spa" off so moving the map is not counted -->
+<script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bf442ba02a234673bfa9ed5ff7597846", "spa": false}'></script>
 </body>
 </html>

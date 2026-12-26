@@ -56,6 +56,16 @@ export function readTrains(rows, ms, memory) {
   return [...by.values()];
 }
 
+// for the log: per line, how many platforms name a train and when the newest of them was updated (Lisbon time)
+export function lastHeard(rows) {
+  const out = {};
+  for (const r of rows) {
+    const l = /^\d+([ABCD])$/.exec(r.comboio)?.[1];
+    if (l) out[l] = { platforms: (out[l]?.platforms ?? 0) + 1, newest: r.hora > (out[l]?.newest ?? '') ? r.hora : out[l].newest };
+  }
+  return out;
+}
+
 // estadoLinha "resposta" -> { A: '' when normal, otherwise Metro's message }
 export function readStatus(r) {
   const msg = v => { const s = String(v ?? '').trim(); return /^ok$/i.test(s) ? '' : s.slice(0, 300); };

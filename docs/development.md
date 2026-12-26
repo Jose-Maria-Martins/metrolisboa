@@ -11,7 +11,7 @@ Each visit opens one WebSocket, so it costs one request however long it lasts. P
 
 If you move the site to another domain, change the `wss://` address in `public/_headers`, because older Safari versions need it spelled out.
 
-The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`.
+The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`. Each line decides for itself: one that Metro stops listing, without a notice, follows the timetable while the others stay live.
 
 ## Files
 
@@ -20,6 +20,8 @@ The browser gets a list of upcoming stops per train and works out where each tra
 - `public/app.js`: map, train positions, ride camera, panels and all the text in both languages.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer. It needs WebGL 2. Without it (iOS 14 and older) the map shows train pins only.
 - `public/data.js`: tracks, stations and timetable, built by `tools/build.py`.
+- `public/llms.txt`, `public/robots.txt` and `public/sitemap.xml`: what AI tools and search engines read.
+- `public/pt.html`: the Portuguese page at `/pt`, made from `index.html`. After changing `index.html`, run `node tools/pt.mjs`.
 - `public/style.json`: a trimmed OpenFreeMap style. To rebuild it, download https://tiles.openfreemap.org/styles/positron and run `node tools/style.js positron.json public/style.json`.
 - `public/vendor/`: MapLibre and the Inter font, served from the site itself.
 

@@ -2,6 +2,8 @@
 (function () {
   var pt = /^pt/i.test(navigator.language), step = 'page', done = false, before = null, note;
   try { before = localStorage.getItem('boot'); } catch (e) {}
+  // our own files only: ad blockers stop the visit counter, and the map works without it
+  function ours(t) { return t && t.tagName === 'SCRIPT' && t.src.indexOf(location.origin) === 0; }
   // how far the start got; left behind only if the page froze, since leaving it normally clears it
   function save(v) { try { if (v) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }
   window.boot = function (s) { step = s; done = s === 'done'; save(done ? '' : s); if (done && note) note.remove(); };
@@ -16,10 +18,10 @@
   addEventListener('error', function (e) {
     var t = e.target, file = (e.filename || '').split('/').pop();
     if (done || document.querySelector('.fail:not(.froze)')) return;
-    if (t && t.tagName === 'SCRIPT') show('no ' + t.src.split('/').pop());
+    if (ours(t)) show('no ' + t.src.split('/').pop());
     else if (e.error || (e.filename || '').indexOf(location.origin) === 0) show(e.message + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
   }, true);
-  document.addEventListener('load', function (e) { if (e.target.tagName === 'SCRIPT' && !done) window.boot(e.target.src.split('/').pop()); }, true);
+  document.addEventListener('load', function (e) { if (ours(e.target) && !done) window.boot(e.target.src.split('/').pop()); }, true);
   addEventListener('pagehide', function () { save(''); });
   document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { if (!/ready/.test(document.documentElement.className) && !document.querySelector('.fail:not(.froze)')) show('stopped after ' + step); }, 10000);

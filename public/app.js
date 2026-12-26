@@ -9,13 +9,13 @@ const CODE = { A: 'Az', B: 'Am', C: 'Vd', D: 'Vm' };
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: 'Metropolitano: every Lisbon metro train on a 3D map', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
+    code: 'en', dec: '.', title: 'Lisbon metro live: every train on a 3D map | metropolitano', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
     map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
     following: 'Following train', north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station', nearMe: 'Near me', ago: s => `Live · ${s} s ago`,
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', saved: 'Saved', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: (s, d) => `Waiting · next stop ${s} · ${d}`, moving: (s, d, t) => `Moving · next stop ${s} · ${d} · ${t}`, next: s => `Next ${s}`,
@@ -27,19 +27,19 @@ const TXT = {
     about: 'About', tag: 'Every Lisbon metro train, live.',
     howText: 'Trains come from Metropolitano de Lisboa’s live arrival times, updated about every 10 seconds. Between stations their positions are estimates, not GPS. The dot in the bar turns amber when the data is over 45 seconds old, and if live data stops the map uses the published timetable.',
     expired: 'The published timetable has expired: the fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
-    privacyText: 'Your location stays on this device. No cookies, no tracking, no accounts.',
+    privacyText: 'Your location stays on this device. No cookies and no accounts. Cloudflare counts visits: country, browser and the site you came from.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
     keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: 'Metropolitano: os comboios do metro de Lisboa num mapa 3D', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
+    code: 'pt-PT', dec: ',', title: 'Metro de Lisboa em direto: todos os comboios | metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
     map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
     following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa, e créditos', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', ago: s => `Em direto · há ${s} s`,
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', saved: 'Guardadas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: (s, d) => `À espera · próxima: ${s} · ${d}`, moving: (s, d, t) => `Em andamento · próxima: ${s} · ${d} · ${t}`, next: s => `Próxima: ${s}`,
@@ -51,16 +51,16 @@ const TXT = {
     about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
     howText: 'Os comboios seguem os tempos de chegada em direto do Metropolitano de Lisboa, atualizados mais ou menos de 10 em 10 segundos. Entre estações, as posições são estimativas, não GPS. O ponto na barra fica amarelo quando os dados têm mais de 45 segundos e, se os dados em direto falharem, o mapa usa o horário publicado.',
     expired: 'O horário publicado já expirou: o mapa continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
-    privacyText: 'A tua localização fica neste dispositivo. Sem cookies, sem rastreio, sem contas.',
+    privacyText: 'A tua localização fica neste dispositivo. Sem cookies e sem contas. A Cloudflare conta as visitas: país, navegador e site de onde vieste.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
     keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
   }
 };
-// the saved choice, else whichever of Portuguese or English the browser lists first
+// the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
 let lang;
 try { lang = localStorage.getItem('lang'); } catch {}
-if (lang !== 'pt' && lang !== 'en') lang = /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
+if (lang !== 'pt' && lang !== 'en') lang = location.pathname === '/pt' || /^pt/i.test(navigator.languages.find(l => /^(pt|en)\b/i.test(l))) ? 'pt' : 'en';
 let tr = TXT[lang];
 const km = m => (m / 1000).toFixed(1).replace('.', tr.dec) + ' km';
 const narrow = () => innerWidth <= 600;
@@ -166,10 +166,15 @@ function posOf(p, rel) {
   return { m: p.ms[n - 1], i: n - 1, dwell: true };
 }
 
+// days with a Metro strike: no timetable trains, only the ones Metro reports live
+const STRIKES = ['20261231'];
+const strike = day => STRIKES.includes(ymd(day));
+
 function activeTrains() {
   const { day, sec } = now();
   const out = [];
   for (const [d, off] of serviceDays(day).slice(0, 2)) {
+    if (strike(d)) continue;
     const t = sec - off;
     for (const [pi, t0] of M.trips[dayType(d)]) {
       if (t0 > t) break;
@@ -187,7 +192,8 @@ const RUN = { A: {}, B: {}, C: {}, D: {} }; // seconds from leaving a stop to re
 for (const [l, st, times] of M.patterns) for (let i = 1; i < st.length; i++) RUN[l][st[i - 1] + '>' + st[i]] = times[2 * i] - times[2 * i - 1];
 const run = (l, a, b) => RUN[l][a + '>' + b] || 80;
 const LT = new Map();
-let feed = null, skew = 0, isLive = false;
+let feed = null, skew = 0, isLive = false; // isLive: at least one line is
+let on = {}; // which lines are live; the others follow the timetable
 const srv = () => Date.now() + skew;
 function pattern(line, rows, dir, head) { // rows: [stop, arrival, departure]
   const st = rows.map(r => r[0]);
@@ -233,18 +239,23 @@ function step(t) {
   }
   Object.assign(t, { p, rel, m, i, dwell, held: held && !dwell, T });
 }
-// live when Metro was read recently; an empty answer only counts if it is believable
-const usable = () => !!feed && srv() - feed.at < 120000 && (feed.trains.length > 0 || !activeTrains().length || LINE_IDS.some(l => feed.lines?.[l]));
+// a line is live when Metro was read recently; one without trains only counts if that is believable
+function liveLines(tt) {
+  const fresh = !!feed && srv() - feed.at < 120000, has = new Set();
+  for (const [k, t] of LT) if (!t.gone) has.add(k.slice(-1));
+  return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
+}
 const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
-  isLive = usable();
   for (const [k, t] of LT) if (!t.here && Date.now() - t.seen > 30000) { t.gone = true; t.held = t.dwell = false; if (k !== S.train) LT.delete(k); }
-  live = isLive ? [...LT.values()].filter(t => !t.gone && !t.idle) : activeTrains();
-  if (isLive) live.forEach(step);
+  const tt = activeTrains();
+  on = liveLines(tt); isLive = LINE_IDS.some(l => on[l]);
+  live = [...[...LT.values()].filter(t => !t.gone && !t.idle && on[t.trip.line]), ...tt.filter(t => !on[t.p.line])];
+  for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
-  if (S.train && (S.train[0] === 'L') !== isLive) {
-    const l = findTrain(S.train).p.line;
+  const l = S.train && findTrain(S.train).p.line;
+  if (l && (S.train[0] === 'L') !== on[l]) {
     if (S.view !== 'about') pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
@@ -303,9 +314,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hangU
 
 // move already-known trains to the current second without rescanning the timetable
 function advance(ts) {
-  if (isLive) return ts.forEach(t => { if (!t.gone) step(t); });
   const { day, sec } = now();
-  for (const t of ts) { t.rel = sec + (day - t.d) * 86400 - t.t0; Object.assign(t, posOf(t.p, Math.min(t.rel, t.p.dur))); }
+  for (const t of ts) if (t.live) { if (!t.gone) step(t); } else { t.rel = sec + (day - t.d) * 86400 - t.t0; Object.assign(t, posOf(t.p, Math.min(t.rel, t.p.dur))); }
 }
 function findTrain(key) {
   if (key[0] === 'L') { const t = LT.get(key); if (!t.gone) step(t); return t; }
@@ -338,10 +348,13 @@ const mapEl = document.getElementById('map');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const mo = o => RM.matches ? { ...o, duration: 0 } : o;
 const hasCam = /[#&][cs]=/.test(location.hash);
+let last = null; // where this browser last looked, kept on the device
+try { const a = JSON.parse(localStorage.getItem('view')); if (Array.isArray(a) && a.length === 5 && a.every(Number.isFinite)) last = a; } catch {}
+const [lon0, lat0, zoom0, pitch0, bearing0] = last || [ST.MP.lon, ST.MP.lat, 15, 50, -20];
 const map = new maplibregl.Map({
   container: 'map',
   style: 'style.json', antialias: devicePixelRatio < 2,
-  center: [ST.CG.lon, ST.CG.lat], zoom: 15, pitch: 50, bearing: -20, maxPitch: 75,
+  center: [lon0, lat0], zoom: zoom0, pitch: pitch0, bearing: bearing0, maxPitch: 75,
   // phones: room south for the camera to centre a line above the sheet
   maxBounds: [[-9.34, narrow() ? 38.52 : 38.62], [-8.98, 38.86]], minZoom: 10.5, keyboard: false,
   hash: 'c', attributionControl: false // the credits are in About
@@ -360,7 +373,12 @@ map.on('error', e => {
   }, wait);
 });
 
-// start view: Campo Grande, or the user's spot if location is already granted (never prompts)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || (S.follow && S.train)) return; // the ride camera is too close to come back to
+  const c = map.getCenter();
+  try { localStorage.setItem('view', JSON.stringify([c.lng, c.lat, map.getZoom(), map.getPitch(), map.getBearing()])); } catch {}
+});
+// start view: the last one, else Marquês de Pombal; the user's spot if location is already granted (never prompts)
 if (!hasCam) {
   let moved = false;
   map.once('dragstart', () => { moved = true; });
@@ -659,6 +677,8 @@ function render() {
 }
 setInterval(() => { refresh(); render(); }, 1000);
 
+// says so when a line follows the timetable while others are live
+const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
 function viewHome() {
   const n = live.length;
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
@@ -666,11 +686,11 @@ function viewHome() {
   if (!n && !(isLive && activeTrains().length)) {
     const { day, sec } = now();
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
-    first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
+    first = strike(day) ? tr.strike : next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
   const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
-  const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}">${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
+  const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
   return '<div class="home">' +
     // phones: what the closed sheet ends on
     `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
@@ -679,7 +699,7 @@ function viewHome() {
     (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
-      <span class="muted trains">${tr.trains(per[l])}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
+      <span class="muted trains">${tr.trains(per[l])}${ttNote(l)}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
     (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
     '</div>';
 }
@@ -696,10 +716,13 @@ function viewSearch() {
 }
 
 function departures(sid) {
-  if (isLive) return liveDepartures(sid);
+  return [...(isLive ? liveDepartures(sid) : []).filter(d => on[d.line]), ...ttDepartures(sid).filter(d => !on[d.line])];
+}
+function ttDepartures(sid) {
   const { day, sec } = now();
   const out = [];
   for (const [d, off] of serviceDays(day)) {
+    if (strike(d)) continue;
     for (const [pi, t0] of M.trips[dayType(d)]) {
       const p = P[pi], i = p.idx[sid];
       if (i === undefined || i === p.st.length - 1) continue;
@@ -728,12 +751,12 @@ function viewStation() {
   let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
     <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
     (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
-    `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${isLive ? '<span class="dot sm"></span>' + tr.liveTag : tr.ttTag}</span></div>`;
+    `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${s.lines.some(l => on[l]) ? '<span class="dot sm"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag}</span></div>`;
   for (const l of s.lines) {
     const groups = {};
     for (const d of deps) if (d.line === l) (groups[d.head] ||= []).push(d);
     const gs = Object.entries(groups).sort((a, b) => a[1][0].dir - b[1][0].dir || a[0].localeCompare(b[0]));
-    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${isLive ? tr.noTrains : tr.noMore}</p>`; continue; }
+    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] ? tr.noTrains : tr.noMore}</p>`; continue; }
     for (const [head, list] of gs) {
       // arrows match the line diagram: direction 1 runs down it
       html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} ${esc(tr.to(head))}</h4>` + list.slice(0, 3).map(d => {
@@ -811,7 +834,7 @@ function renderLine(fresh) {
   const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const al = body.querySelector('[data-al]');
   set(al, alertOf(l)); al.hidden = !al.textContent;
-  const count = body.querySelector('[data-n]'), ct = tr.running(n, `<b>${n}</b>`);
+  const count = body.querySelector('[data-n]'), ct = tr.running(n, `<b>${n}</b>`) + ttNote(l);
   if (count.innerHTML !== ct) count.innerHTML = ct;
   const mk = body.querySelector('[data-mk]'), have = new Map([...mk.children].map(e => [e.dataset.train, e]));
   for (const t of trains) {
@@ -915,9 +938,8 @@ function syncHash() {
   if (hash !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
 }
 function runningTrain(key) {
-  if (/^L\d+[ABCD]$/.test(key)) return isLive && LT.has(key) && !LT.get(key).gone;
-  if (isLive) return false;
-  if (!/^\d+:\d+:\d+$/.test(key)) return false;
+  if (/^L\d+[ABCD]$/.test(key)) return on[key.slice(-1)] && LT.has(key) && !LT.get(key).gone;
+  if (!/^\d+:\d+:\d+$/.test(key) || on[P[key.split(':')[1]]?.line]) return false;
   const [d, pi, t0] = key.split(':').map(Number), { day } = now();
   return Math.abs(d - day) <= 1 && M.trips[dayType(d)].some(([a, b]) => a === pi && b === t0) && !findTrain(key).done;
 }

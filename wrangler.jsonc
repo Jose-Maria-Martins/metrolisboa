@@ -4,6 +4,8 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "preview_urls": false,
+  // our own log lines only, nothing about visitors
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "assets": { "directory": "./public" },
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live"] }]

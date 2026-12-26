@@ -2,3 +2,11 @@
 node_modules/
 .dev.vars
 .env*
+
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# videos, screenshots and test scripts kept on this computer
+local/
