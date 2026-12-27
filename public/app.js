@@ -362,6 +362,8 @@ const map = new maplibregl.Map({
   hash: 'c', attributionControl: false // the credits are in About
 });
 boot('map');
+// phones drop the graphics of a page left in the background, and the tracks and trains don't come back by themselves
+map.on('webglcontextrestored', () => location.reload());
 // a tile that fails once stays blank: ask for it again after 2, 5 and 15 s
 map.on('error', e => {
   console.error(e.error); // listening replaces MapLibre's own log
