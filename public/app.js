@@ -514,11 +514,13 @@ function rideCam(t, dt) {
 {
   const el = map.getCanvasContainer(), many = e => e.touches.length > 1;
   el.addEventListener('wheel', () => hold(250), { capture: true, passive: true });
-  el.addEventListener('mousedown', e => { if (!e.button && !e.ctrlKey) press = performance.now(); }, true);
-  addEventListener('mouseup', release); addEventListener('blur', release);
+  const down = new Set(); // fingers on the map only, since another can be resting on the panel
+  el.addEventListener('pointerdown', e => { if (!e.button && !e.ctrlKey) { down.add(e.pointerId); press ||= performance.now(); } }, true);
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (down.delete(e.pointerId) && !down.size) release(); }, true);
+  addEventListener('blur', () => { down.clear(); release(); });
   el.addEventListener('mousedown', e => { if (e.button === 2 || e.ctrlKey) { hold(1e9); addEventListener('mouseup', () => hold(60), { once: true }); } }, true);
-  el.addEventListener('touchstart', e => { press ||= performance.now(); if (many(e)) hold(1e9); }, { capture: true, passive: true });
-  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, e => { if (!e.touches.length) release(); if (held && !many(e)) hold(120); }, { capture: true, passive: true });
+  el.addEventListener('touchstart', e => { if (many(e)) hold(1e9); }, { capture: true, passive: true });
+  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, e => { if (held && !many(e)) hold(120); }, { capture: true, passive: true });
 }
 
 let lastT = performance.now(), lastUp = 0, faded = false;
