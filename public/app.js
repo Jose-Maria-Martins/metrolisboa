@@ -380,7 +380,7 @@ document.addEventListener('visibilitychange', () => {
   const c = map.getCenter();
   try { localStorage.setItem('view', JSON.stringify([c.lng, c.lat, map.getZoom(), map.getPitch(), map.getBearing()])); } catch {}
 });
-// start view: the last one, else Marquês de Pombal; the user's spot if location is already granted (never prompts)
+// start view: the last one, else the whole network (see limitZoom); the user's spot if location is already granted (never prompts)
 if (!hasCam) {
   let moved = false;
   map.once('dragstart', () => { moved = true; });
@@ -1027,6 +1027,7 @@ function limitZoom() {
   const cam = map.cameraForBounds(NET, { padding: pad });
   if (cam) map.setMinZoom(Math.max(10.5, cam.zoom - 0.3));
 }
+if (!hasCam && !last) map.fitBounds(NET, { padding: fitPad(narrow() ? 90 : 60, narrow() ? 270 : 100), pitch: 40, bearing: 0, duration: 0 });
 map.on('load', limitZoom);
 map.on('resize', limitZoom);
 function fitLine(l) {
