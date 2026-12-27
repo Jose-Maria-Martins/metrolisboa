@@ -246,6 +246,9 @@ function liveLines(tt) {
   return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
 }
 const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
+// back from another app, the live data needs a moment before a ride is judged lost
+let shownAt = 0;
+document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
   for (const [k, t] of LT) if (!t.here && Date.now() - t.seen > 30000) { t.gone = true; t.held = t.dwell = false; if (k !== S.train) LT.delete(k); }
@@ -255,7 +258,7 @@ function refresh() {
   for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && findTrain(S.train).p.line;
-  if (l && (S.train[0] === 'L') !== on[l]) {
+  if (l && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > 5000) {
     if (S.view !== 'about') pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
