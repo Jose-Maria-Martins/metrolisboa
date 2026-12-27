@@ -1,6 +1,6 @@
 // Runs before everything else, in old JavaScript on purpose: if the app can't start, the page says why instead of staying blank.
 (function () {
-  var pt = /^pt/i.test(navigator.language), step = 'page', done = false, before = null, note;
+  var pt = location.pathname === '/pt' || /^pt/i.test(navigator.language), step = 'page', done = false, before = null, note;
   try { before = localStorage.getItem('boot'); } catch (e) {}
   // our own files only: ad blockers stop the visit counter, and the map works without it
   function ours(t) { return t && t.tagName === 'SCRIPT' && t.src.indexOf(location.origin) === 0; }
@@ -8,8 +8,9 @@
   function save(v) { try { if (v) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }
   window.boot = function (s) { step = s; done = s === 'done'; save(done ? '' : s); if (done && note) note.remove(); };
   function show(detail) {
-    var p = document.createElement('p');
+    var p = document.createElement('div');
     p.className = 'fail';
+    p.setAttribute('data-nosnippet', ''); // Google's crawler can't draw the map: keep this out of its results
     p.textContent = (pt ? 'O mapa não conseguiu arrancar neste browser. Experimenta atualizar o telemóvel ou usar outro browser.' :
       "The map couldn't start in this browser. Updating the phone or trying another browser may help.") + ' (' + detail + ')';
     document.body.appendChild(p);
