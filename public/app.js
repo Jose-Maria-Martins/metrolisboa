@@ -605,6 +605,8 @@ const body = document.getElementById('body');
 const q = document.getElementById('q');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// what visitors type in English
+const ENGLISH = { A: 'blueline', B: 'yellowline', C: 'greenline', D: 'redline', AP: 'airport' };
 const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(tr.line(M.lines[l].name))}">${CODE[l]}</span>`;
 const svg = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -713,8 +715,8 @@ function viewHome() {
 
 function viewSearch() {
   const k = norm(S.q);
-  const lines = LINE_IDS.filter(l => [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
-  const sts = M.stations.filter(s => norm(s.name).includes(k)).sort((a, b) => norm(a.name).indexOf(k) - norm(b.name).indexOf(k));
+  const lines = LINE_IDS.filter(l => ENGLISH[l].startsWith(k) || [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
+  const sts = M.stations.filter(s => norm(s.name).includes(k) || ENGLISH[s.id]?.startsWith(k)).sort((a, b) => norm(a.name).indexOf(k) - norm(b.name).indexOf(k));
   if (!lines.length && !sts.length) return `<p class="muted" style="padding:12px 0">${tr.noMatch}</p>`;
   return '<div class="results">' +
     lines.map(l => `<button data-line="${l}">${badge(l)}${esc(tr.line(M.lines[l].name))}</button>`).join('') +
