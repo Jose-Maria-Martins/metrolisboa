@@ -348,6 +348,8 @@ const mapEl = document.getElementById('map');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const mo = o => RM.matches ? { ...o, duration: 0 } : o;
 const hasCam = /[#&][cs]=/.test(location.hash);
+// after our own back arrow the map stays where it is; registered before MapLibre's listener, which would move it
+addEventListener('hashchange', e => { if (new URL(e.newURL).hash !== location.hash) e.stopImmediatePropagation(); }, true);
 let last = null; // where this browser last looked, kept on the device
 try { const a = JSON.parse(localStorage.getItem('view')); if (Array.isArray(a) && a.length === 5 && a.every(Number.isFinite)) last = a; } catch {}
 const [lon0, lat0, zoom0, pitch0, bearing0] = last || [ST.MP.lon, ST.MP.lat, 15, 50, -20];
@@ -940,8 +942,22 @@ function syncHash() {
   const parts = location.hash.slice(1).split('&').filter(x => x && !x.startsWith('s='));
   if (id) parts.push(`s=${v}:${id}`);
   const hash = parts.length ? '#' + parts.join('&') : '';
-  if (hash !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
+  if (leaving) return;
+  let d = history.state?.d || 0;
+  const want = depth(), url = location.pathname + location.search + hash;
+  if (want < d) { leaving = url; history.go(want - d); }
+  else if (want > d) while (d < want) history.pushState({ d: ++d }, '', url);
+  else if (hash !== location.hash) history.replaceState(history.state, '', url);
 }
+// the browser's Back button does what the back arrow does: one history entry per step away from home
+let leaving = ''; // the address to keep while our own back arrow drops entries
+const depth = (v = S.view) => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + depth(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
+addEventListener('popstate', () => {
+  if (leaving) history.replaceState(history.state, '', leaving);
+  else { leaving = '-'; while (depth() > (history.state?.d || 0)) goBack(); }
+  leaving = '';
+  syncHash();
+});
 function runningTrain(key) {
   if (/^L\d+[ABCD]$/.test(key)) return on[key.slice(-1)] && LT.has(key) && !LT.get(key).gone;
   if (!/^\d+:\d+:\d+$/.test(key) || on[P[key.split(':')[1]]?.line]) return false;
