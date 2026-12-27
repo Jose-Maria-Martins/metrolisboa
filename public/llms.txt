@@ -20,14 +20,14 @@ Open it: https://metrolisboa.jose-maria-martins.workers.dev/ (in Portuguese: htt
 
 ## Live data for widgets and other tools
 
-`GET https://metrolisboa.jose-maria-martins.workers.dev/api/live` returns JSON, no key needed. It may change. Please ask at most once a minute.
+`GET https://metrolisboa.jose-maria-martins.workers.dev/api/live` returns JSON, no key needed. It may change. Please ask at most once every 5 minutes: this is a small free service with a daily limit. Apps and servers can read it, but pages on other websites can't.
 
 - `now`: server time in milliseconds. `at`: when Metro was last read, in milliseconds.
 - `trains`: one entry per train. `line` is A (Azul), B (Amarela), C (Verde) or D (Vermelha).
 - `trains[].s`: its next stops, each `[station, arrival, direction, destination]`. Arrival is in unix seconds.
 - `lines`: Metro's notice per line, empty when all is normal.
 - Minutes to wait = (arrival - now / 1000) / 60. `now` and `at` are in milliseconds, arrivals are in seconds.
-- For clock times, convert to Europe/Lisbon with code. Say which time in `now` the answer is from, since your copy may be old.
+- For clock times, convert to Europe/Lisbon with code. Say which time in `at` the answer is from, since the data or your copy may be old.
 - To get the next trains at a station, take every stop in every `s` with that station code and an arrival after `now`, and sort by arrival.
 - To go from X to Y, use a line that has both. Keep the stops at X whose destination is Y or a station beyond it. Use the destination on that stop, because a train's later stops can belong to its trip back.
 - If the destination of a stop is the station itself, the train ends there and takes no passengers.
