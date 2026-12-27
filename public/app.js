@@ -961,6 +961,11 @@ let leaving = ''; // the address to keep while our own back arrow drops entries
 const depth = () => level(S.view) + (searching() ? 1 : 0);
 const level = v => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
 addEventListener('popstate', () => {
+  if (!history.state) { // a link pasted into this tab
+    history.replaceState({ d: 0 }, '');
+    leaving = '-'; clearQ(); goHome(); leaving = '';
+    return restore();
+  }
   if (leaving) history.replaceState(history.state, '', leaving);
   else { leaving = '-'; while (depth() > (history.state?.d || 0)) goBack(); }
   leaving = '';
@@ -1144,6 +1149,7 @@ function setLang(l) {
 }
 for (const b of document.querySelectorAll('.lng')) b.addEventListener('click', () => setLang(lang === 'pt' ? 'en' : 'pt'));
 connect();
+if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');
 }
