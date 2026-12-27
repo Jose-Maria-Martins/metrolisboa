@@ -630,7 +630,8 @@ const handle = document.getElementById('handle');
 let expanded = false, peekH = 0;
 const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: peekH || innerHeight * 0.35, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 0 };
 const clearQ = () => { S.q = ''; q.value = ''; q.blur(); panel.classList.remove('sopen'); };
-function openSearch() { panel.classList.add('sopen'); q.focus(); setExpanded(true); }
+function openSearch() { panel.classList.add('sopen'); q.focus(); setExpanded(true); syncHash(); }
+const searching = () => !!S.q || panel.classList.contains('sopen');
 function closeSearch() { clearQ(); render(); setExpanded(false); }
 
 // saved stations: kept in memory too, because storage can be blocked
@@ -957,7 +958,8 @@ function syncHash() {
 }
 // the browser's Back button does what the back arrow does: one history entry per step away from home
 let leaving = ''; // the address to keep while our own back arrow drops entries
-const depth = (v = S.view) => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + depth(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
+const depth = () => level(S.view) + (searching() ? 1 : 0);
+const level = v => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
 addEventListener('popstate', () => {
   if (leaving) history.replaceState(history.state, '', leaving);
   else { leaving = '-'; while (depth() > (history.state?.d || 0)) goBack(); }
@@ -1006,7 +1008,8 @@ function openAbout() { if (S.view !== 'about') S.under = S.view; clearQ(); S.vie
 function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
 function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
 function goBack() {
-  if (S.view === 'about') closeAbout();
+  if (searching()) closeSearch();
+  else if (S.view === 'about') closeAbout();
   else if (S.view === 'train' && S.prev) openStation(S.prev, false);
   else if ((S.view === 'train' && S.pl) || (S.view === 'station' && S.ret)) pickLine(S.view === 'train' ? S.line : S.ret);
   else goHome();
