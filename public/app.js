@@ -481,10 +481,13 @@ function drawTrain(t, s, z) {
 }
 
 // ride camera: flies in once, then stays with the train; zooming or rotating by hand changes the viewpoint and keeps following
-let fly = null, look = { tb: 148, head: null, key: null }, holdUntil = 0, held = false;
+let fly = null, look = { tb: 148, head: null, key: null }, holdUntil = 0, held = false, press = 0;
 const wrap = d => ((d % 360) + 540) % 360 - 180;
 const hold = ms => { if (S.follow && S.train) { held = true; holdUntil = performance.now() + ms; } };
+// moving the camera cancels a drag before it starts, so it waits while one finger or the left button is down
+const release = () => { if (press && fly) fly.t0 += performance.now() - press; press = 0; };
 function rideCam(t, dt) {
+  if (press) return;
   const { center, bearing } = trainPose(t), T = performance.now();
   if (look.key !== t.key) { look = { tb: 148, head: null, key: t.key }; fly = null; }
   look.head = look.head === null || RM.matches ? bearing : look.head + wrap(bearing - look.head) * (1 - Math.exp(-dt / 600));
@@ -507,9 +510,11 @@ function rideCam(t, dt) {
 {
   const el = map.getCanvasContainer(), many = e => e.touches.length > 1;
   el.addEventListener('wheel', () => hold(250), { capture: true, passive: true });
+  el.addEventListener('mousedown', e => { if (!e.button && !e.ctrlKey) press = performance.now(); }, true);
+  addEventListener('mouseup', release); addEventListener('blur', release);
   el.addEventListener('mousedown', e => { if (e.button === 2 || e.ctrlKey) { hold(1e9); addEventListener('mouseup', () => hold(60), { once: true }); } }, true);
-  el.addEventListener('touchstart', e => { if (many(e)) hold(1e9); }, { capture: true, passive: true });
-  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, e => { if (held && !many(e)) hold(120); }, { capture: true, passive: true });
+  el.addEventListener('touchstart', e => { press ||= performance.now(); if (many(e)) hold(1e9); }, { capture: true, passive: true });
+  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, e => { if (!e.touches.length) release(); if (held && !many(e)) hold(120); }, { capture: true, passive: true });
 }
 
 let lastT = performance.now(), lastUp = 0, faded = false;
