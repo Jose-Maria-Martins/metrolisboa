@@ -9,7 +9,7 @@ const CODE = { A: 'Az', B: 'Am', C: 'Vd', D: 'Vm' };
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: 'Lisbon metro live: every train on a 3D map | metropolitano', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
+    code: 'en', dec: '.', title: 'Metropolitano', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
     map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
     following: 'Following train', north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station', nearMe: 'Near me', ago: s => `Live · ${s} s ago`,
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
@@ -33,7 +33,7 @@ const TXT = {
     keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: 'Metro de Lisboa em direto: todos os comboios | metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
+    code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
     map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
     following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa, e créditos', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', ago: s => `Em direto · há ${s} s`,
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',

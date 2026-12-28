@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TITLE = 'Metro de Lisboa em direto: todos os comboios | metropolitano';
+const TITLE = 'Metropolitano';
 const TEXT = 'Vê todos os comboios do metro de Lisboa num mapa 3D, em direto. Toca num e segue viagem com ele.';
 const SWAPS = [
   [/<html lang="en">/, '<html lang="pt-PT">'],
@@ -11,11 +11,11 @@ const SWAPS = [
   [/(<meta name="description" content=").*?"/, `$1${TEXT}"`],
   [/(<link rel="canonical" href=".*?)"/, '$1pt"'],
   [/(<meta property="og:locale" content=").*?"/, '$1pt_PT"'],
-  [/(<meta property="og:title" content=").*?"/, '$1metropolitano: o metro de Lisboa, em direto"'],
+  [/(<meta property="og:title" content=").*?"/, '$1Metropolitano: o metro de Lisboa, em direto"'],
   [/(<meta property="og:description" content=").*?"/, `$1${TEXT}"`],
   [/(<meta property="og:url" content=".*?)"/, '$1pt"'],
   [/(<meta property="og:image" content=".*?)share\.jpg"/, '$1share-pt.jpg"'],
-  [/(<meta property="og:image:alt" content=").*?"/, '$1Um comboio do metro em 3D num mapa de Lisboa, com o nome metropolitano"'],
+  [/(<meta property="og:image:alt" content=").*?"/, '$1Um comboio do metro em 3D num mapa de Lisboa, com o nome Metropolitano"'],
   [/(<p id="intro">).*?</, `$1${TEXT}<`],
   [/<a id="other".*?<\/a>/, '<a id="other" href="/" hreflang="en" lang="en">English</a>']
 ];
