@@ -2,7 +2,7 @@
 
 A live 3D map of every Lisbon metro train. Plain JavaScript and MapLibre in `public/`, one Cloudflare Worker with one Durable Object in `src/`. No framework, no build step, no `package.json`.
 
-Live: https://metrolisboa.jose-maria-martins.workers.dev
+Live: https://metropolitano.pt
 
 Read before changing something:
 

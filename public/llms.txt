@@ -2,7 +2,7 @@
 
 > A live 3D map of every Lisbon metro train, in the browser. Free, no account, nothing to install. In Portuguese and English.
 
-Open it: https://metrolisboa.jose-maria-martins.workers.dev/ (in Portuguese: https://metrolisboa.jose-maria-martins.workers.dev/pt)
+Open it: https://metropolitano.pt/ (in Portuguese: https://metropolitano.pt/pt)
 
 ## What it does
 
@@ -20,7 +20,7 @@ Open it: https://metrolisboa.jose-maria-martins.workers.dev/ (in Portuguese: htt
 
 ## Live data for widgets and other tools
 
-`GET https://metrolisboa.jose-maria-martins.workers.dev/api/live` returns JSON, no key needed. It may change. Please ask at most once every 5 minutes: this is a small free service with a daily limit. Apps and servers can read it, but pages on other websites can't.
+`GET https://metropolitano.pt/api/live` returns JSON, no key needed. It may change. Please ask at most once every 5 minutes: this is a small free service with a daily limit. Apps and servers can read it, but pages on other websites can't.
 
 - `now`: server time in milliseconds. `at`: when Metro was last read, in milliseconds.
 - `trains`: one entry per train. `line` is A (Azul), B (Amarela), C (Verde) or D (Vermelha).

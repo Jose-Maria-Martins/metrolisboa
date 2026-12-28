@@ -2,4 +2,4 @@ User-agent: *
 Content-Signal: search=yes, ai-input=yes
 Allow: /
 
-Sitemap: https://metrolisboa.jose-maria-martins.workers.dev/sitemap.xml
+Sitemap: https://metropolitano.pt/sitemap.xml
