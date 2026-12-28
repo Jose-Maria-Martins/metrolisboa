@@ -30,7 +30,7 @@ const TXT = {
     privacyText: 'Your location stays on this device. No cookies and no accounts. Cloudflare counts visits: country, browser and the site you came from.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
-    keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
+    keysHead: 'Keys', keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
@@ -54,7 +54,7 @@ const TXT = {
     privacyText: 'A tua localização fica neste dispositivo. Sem cookies e sem contas. A Cloudflare conta as visitas: país, navegador e site de onde vieste.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
-    keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
+    keysHead: 'Teclas', keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -631,7 +631,7 @@ const ride = document.getElementById('ride');
 const bar = document.querySelector('.bar');
 const handle = document.getElementById('handle');
 let expanded = false, peekH = 0;
-const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: peekH || innerHeight * 0.35, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 0 };
+const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: peekH || innerHeight * 0.35, left: 0, right: 0 } : { top: 0, bottom: 0, left: 334, right: 0 };
 const clearQ = () => { S.q = ''; q.value = ''; q.blur(); panel.classList.remove('sopen'); };
 function openSearch() { panel.classList.add('sopen'); q.focus(); setExpanded(true); syncHash(); }
 const searching = () => !!S.q || panel.classList.contains('sopen');
@@ -673,6 +673,7 @@ function render() {
     body.dataset.vk = key;
     expanded = v === 'search' || v === 'about' || panel.classList.contains('sopen');
     panel.classList.toggle('ishome', v === 'home');
+    panel.classList.toggle('isabout', v === 'about');
     panel.classList.remove('anim');
   }
   if (v === 'line') renderLine(fresh);
@@ -859,7 +860,7 @@ function renderLine(fresh) {
     if (e) have.delete(t.key); else { e = document.createElement('button'); e.dataset.train = t.key; mk.appendChild(e); }
     let k = 0; while (k < ord.length - 2 && ord[k + 1][1] <= t.m) k++;
     const f = Math.max(0, Math.min(1, (t.m - ord[k][1]) / ((ord[k + 1][1] - ord[k][1]) || 1)));
-    const cls = `mk ${l}${t.p.dir > 0 ? ' dn' : ''}`, top = ((k + f) * 44 + 22) + 'px', lab = tr.trainTo(t.p.head);
+    const cls = `mk ${l}${t.p.dir > 0 ? ' dn' : ''}`, top = +((k + f + 0.5) / ord.length * 100).toFixed(3) + '%', lab = tr.trainTo(t.p.head);
     if (e.className !== cls) e.className = cls;
     if (e.style.top !== top) e.style.top = top;
     if (e.ariaLabel !== lab) e.ariaLabel = lab;
@@ -871,15 +872,15 @@ const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −', '?']; // labels 
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><p class="muted sub">Metropolitano</p>
+  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><div class="ab"><p class="muted sub">Metropolitano</p>
     <p class="tag">${tr.tag}</p>
     <p>${tr.howText}</p>
     ${expired ? `<p>${tr.expired}</p>` : ''}
     <p>${tr.privacyText}</p>
-    <p>${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
-    <p>${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
-    <div class="acts">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
-    <div class="keys">${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join(' ')}</span>${tr.keys[i]}</div>`).join('')}</div></div>`;
+    <p class="muted">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
+    <p class="muted">${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
+    <div class="langs">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
+    <div class="keys"><h3>${tr.keysHead}</h3>${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join('')}</span>${tr.keys[i]}</div>`).join('')}</div></div></div>`;
 }
 
 // ---------- mobile bottom sheet ----------
@@ -1033,7 +1034,7 @@ function applyLine() {
   for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line ? ['==', ['get', 'id'], S.line] : null);
 }
 // room left round a fit: beside the panel on wide screens
-const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 380, right: 110 };
+const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 352, right: 110 };
 // zoom out no further than where the whole network fits this screen
 const NET = M.stations.reduce((b, s) => b.extend([s.lon, s.lat]), new maplibregl.LngLatBounds());
 function limitZoom() {
