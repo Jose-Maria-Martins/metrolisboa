@@ -355,7 +355,7 @@ const hasCam = /[#&][cs]=/.test(location.hash);
 addEventListener('hashchange', e => { if (new URL(e.newURL).hash !== location.hash) e.stopImmediatePropagation(); }, true);
 let last = null; // where this browser last looked, kept on the device
 try { const a = JSON.parse(localStorage.getItem('view')); if (Array.isArray(a) && a.length === 5 && a.every(Number.isFinite)) last = a; } catch {}
-const [lon0, lat0, zoom0, pitch0, bearing0] = last || [ST.MP.lon, ST.MP.lat, 15, 50, -20];
+const [lon0, lat0, zoom0, pitch0, bearing0] = last || [ST.BC.lon, ST.BC.lat, 14.6, 50, -20];
 const map = new maplibregl.Map({
   container: 'map',
   style: 'style.json', antialias: devicePixelRatio < 2,
@@ -385,15 +385,15 @@ document.addEventListener('visibilitychange', () => {
   const c = map.getCenter();
   try { localStorage.setItem('view', JSON.stringify([c.lng, c.lat, map.getZoom(), map.getPitch(), map.getBearing()])); } catch {}
 });
-// start view: the last one, else the whole network (see limitZoom); the user's spot if location is already granted (never prompts)
+// start view: the last one, else the centre (see glideIn); the user's spot if location is already granted (never prompts)
+let moved = false; // from here on the camera is the user's
+for (const e of ['mousedown', 'touchstart', 'wheel']) map.once(e, () => { moved = true; });
 if (!hasCam) {
-  let moved = false;
-  map.once('dragstart', () => { moved = true; });
   navigator.permissions?.query({ name: 'geolocation' }).then(r => {
     if (r.state !== 'granted') return;
     navigator.geolocation.getCurrentPosition(pos => {
       const u = [pos.coords.longitude, pos.coords.latitude];
-      if (!moved && map.getMaxBounds().contains(u)) map.jumpTo({ center: u, zoom: 15, pitch: 50 });
+      if (!moved && map.getMaxBounds().contains(u)) { moved = true; map.jumpTo({ center: u, zoom: 15, pitch: 50 }); }
     }, () => {}, { timeout: 8000 });
   }).catch(() => {});
 }
@@ -1042,7 +1042,17 @@ function limitZoom() {
   const cam = map.cameraForBounds(NET, { padding: pad });
   if (cam) map.setMinZoom(Math.max(10.5, cam.zoom - 0.3));
 }
-if (!hasCam && !last) map.fitBounds(NET, { padding: fitPad(narrow() ? 90 : 60, narrow() ? 270 : 100), pitch: 40, bearing: 0, duration: 0 });
+// a first visit starts above Baixa-Chiado, then glides down to the nearest train
+function glideIn() {
+  const c = [ST.BC.lon, ST.BC.lat], d = t => distM(c, trainPose(t).center);
+  const t = live.reduce((a, b) => a && d(a) <= d(b) ? a : b, null);
+  if (moved || S.view !== 'home' || !t) return;
+  map.easeTo(mo({ center: trainPose(t).center, zoom: 16.3, pitch: 62, bearing: 10, duration: 9000, easing: x => 1 - (1 - x) ** 3 }));
+}
+if (!hasCam && !last) {
+  map.setPadding(pad4());
+  Promise.all([map.once('load'), Promise.race([first, new Promise(r => setTimeout(r, 2500))])]).then(glideIn);
+}
 map.on('load', limitZoom);
 map.on('resize', limitZoom);
 function fitLine(l) {
