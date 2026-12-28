@@ -774,7 +774,7 @@ function viewStation() {
     const groups = {};
     for (const d of deps) if (d.line === l) (groups[d.head] ||= []).push(d);
     const gs = Object.entries(groups).sort((a, b) => a[1][0].dir - b[1][0].dir || a[0].localeCompare(b[0]));
-    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] ? tr.noTrains : tr.noMore}</p>`; continue; }
+    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] || strike(now().day) ? tr.noTrains : tr.noMore}</p>`; continue; }
     for (const [head, list] of gs) {
       // arrows match the line diagram: direction 1 runs down it
       html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} ${esc(tr.to(head))}</h4>` + list.slice(0, 3).map(d => {
