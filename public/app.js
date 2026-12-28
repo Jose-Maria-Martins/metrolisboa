@@ -15,7 +15,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: (s, d) => `Waiting · next stop ${s} · ${d}`, moving: (s, d, t) => `Moving · next stop ${s} · ${d} · ${t}`, next: s => `Next ${s}`,
@@ -39,7 +39,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: (s, d) => `À espera · próxima: ${s} · ${d}`, moving: (s, d, t) => `Em andamento · próxima: ${s} · ${d} · ${t}`, next: s => `Próxima: ${s}`,
@@ -714,10 +714,10 @@ function viewHome() {
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
     `<div class="live">${count}</div>` +
     (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
+    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') + `<div class="sec"><h3>${tr.lines}</h3></div>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
       <span class="muted trains">${tr.trains(per[l])}${ttNote(l)}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
-    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') : '') +
     '</div>';
 }
 
