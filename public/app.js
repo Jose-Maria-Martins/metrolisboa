@@ -700,16 +700,16 @@ const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
 function viewHome() {
   const n = live.length;
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
+  const { day, sec } = now();
   let first = '';
-  if (!n && !(isLive && activeTrains().length)) {
-    const { day, sec } = now();
+  if (!n && !strike(day) && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
-    first = strike(day) ? tr.strike : next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
+    first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
   const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
   const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
-  return '<div class="home">' +
+  return '<div class="home">' + (strike(day) ? `<div class="alert">${esc(tr.strike)}</div>` : '') +
     // phones: what the closed sheet ends on
     `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
