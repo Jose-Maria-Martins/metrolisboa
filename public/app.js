@@ -18,19 +18,19 @@ const TXT = {
     firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
-    movingShort: 'Moving', waitingShort: 'Waiting', waiting: (s, d) => `Waiting · next stop ${s} · ${d}`, moving: (s, d, t) => `Moving · next stop ${s} · ${d} · ${t}`, next: s => `Next ${s}`,
+    movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
     stop: 'Stop', follow: 'Follow', stopFollow: 'Stop following', wholeLine: 'Whole line', nextStops: 'Next stops', more: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`,
-    footLive: 'Live arrival times from Metro. Positions between stations are estimated.', footTt: 'From the timetable. Positions between stations are estimated.', stations: 'Stations',
-    noGeo: 'Location isn’t available in this browser.', geoFail: 'Couldn’t get your location. Check the browser’s location permission.',
+    footLive: 'Times from Metro. The position between stations is an estimate.', footTt: 'From the timetable. Positions between stations are estimated.', stations: 'Stations',
+    noGeo: 'Location isn’t available in this browser.', geoFail: 'Location seems to be off. Turn it on in your browser and try again.',
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
     about: 'About', tag: 'Every Lisbon metro train, live.',
-    howText: 'Trains come from Metropolitano de Lisboa’s live arrival times, updated about every 10 seconds. Between stations their positions are estimates, not GPS. The dot in the bar turns amber when the data is over 45 seconds old, and if live data stops the map uses the published timetable.',
-    expired: 'The published timetable has expired: the fallback still follows its weekday and weekend pattern, so the data needs a refresh.',
-    privacyText: 'Your location stays on this device. No cookies and no accounts. Cloudflare counts visits: country, browser and the site you came from.',
+    howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable.',
+    expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
+    privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
-    keysHead: 'Keys', keys: ['Nearest station', 'Follow selected train', 'Search', 'Stop following, back', 'Move', 'Zoom', 'About']
+    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom']
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
@@ -42,19 +42,19 @@ const TXT = {
     firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
-    movingShort: 'Em andamento', waitingShort: 'À espera', waiting: (s, d) => `À espera · próxima: ${s} · ${d}`, moving: (s, d, t) => `Em andamento · próxima: ${s} · ${d} · ${t}`, next: s => `Próxima: ${s}`,
+    movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
     stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Linha completa', nextStops: 'Próximas estações', more: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`,
-    footLive: 'Tempos de chegada em direto do Metro. As posições entre estações são estimadas.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
-    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'Não foi possível obter a tua localização. Verifica a permissão de localização no navegador.',
+    footLive: 'Tempos do Metro. Entre estações, a posição é estimada.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
+    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A localização parece estar desligada. Liga-a no navegador e tenta outra vez.',
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
     days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
     about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
-    howText: 'Os comboios seguem os tempos de chegada em direto do Metropolitano de Lisboa, atualizados mais ou menos de 10 em 10 segundos. Entre estações, as posições são estimativas, não GPS. O ponto na barra fica amarelo quando os dados têm mais de 45 segundos e, se os dados em direto falharem, o mapa usa o horário publicado.',
-    expired: 'O horário publicado já expirou: o mapa continua a seguir o padrão dos dias úteis e dos fins de semana, por isso os dados precisam de ser atualizados.',
-    privacyText: 'A tua localização fica neste dispositivo. Sem cookies e sem contas. A Cloudflare conta as visitas: país, navegador e site de onde vieste.',
+    howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário.',
+    expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
+    privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
-    keysHead: 'Teclas', keys: ['Estação mais próxima', 'Seguir o comboio selecionado', 'Procurar', 'Parar de seguir, voltar', 'Mover', 'Zoom', 'Sobre']
+    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom']
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -801,8 +801,8 @@ function trainInfo(t) {
     : t.rel < 0 ? tr.leaves(name(0), hhmm(t.t0 + (t.d - now().day) * 86400))
     : t.done ? tr.arrived(name(n - 1))
     : t.dwell ? tr.stopped(name(t.i))
-    : t.held ? tr.waiting(name(t.i), dist(t.i))
-    : tr.moving(name(t.i), dist(t.i), eta(t.i));
+    : t.held ? tr.waiting(name(t.i))
+    : tr.moving(name(t.i), eta(t.i));
   // phones show just this: the slider right below already says which stop, how far and when
   const short = t.gone || t.rel < 0 || t.done || t.dwell ? '' : t.held ? tr.waitingShort : tr.movingShort;
   const prog = `<div class="prog" style="--c:${COLOR[p.line]}"><div class="trk"><i style="transform:scaleX(${f.toFixed(3)})"></i></div><div class="ends"><span>${esc(name(a))}</span><span>${esc(name(a + 1))}</span></div></div>`;
@@ -868,7 +868,7 @@ function renderLine(fresh) {
   for (const e of have.values()) e.remove();
 }
 
-const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −', '?']; // labels in TXT, same order
+const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −']; // labels in TXT, same order
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;

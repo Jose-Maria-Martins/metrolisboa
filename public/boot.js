@@ -11,8 +11,8 @@
     var p = document.createElement('div');
     p.className = 'fail';
     p.setAttribute('data-nosnippet', ''); // Google's crawler can't draw the map: keep this out of its results
-    p.textContent = (pt ? 'O mapa não conseguiu arrancar neste browser. Experimenta atualizar o telemóvel ou usar outro browser.' :
-      "The map couldn't start in this browser. Updating the phone or trying another browser may help.") + ' (' + detail + ')';
+    p.textContent = (pt ? 'O mapa não abriu. Experimenta outro navegador ou atualiza o telemóvel.' :
+      "The map didn't open. Try another browser or update your phone.") + ' (' + detail + ')';
     document.body.appendChild(p);
     return p;
   }

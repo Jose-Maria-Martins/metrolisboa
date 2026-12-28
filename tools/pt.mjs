@@ -11,7 +11,6 @@ const SWAPS = [
   [/(<meta name="description" content=").*?"/, `$1${TEXT}"`],
   [/(<link rel="canonical" href=".*?)"/, '$1pt"'],
   [/(<meta property="og:locale" content=").*?"/, '$1pt_PT"'],
-  [/(<meta property="og:title" content=").*?"/, '$1Metropolitano: o metro de Lisboa, em direto"'],
   [/(<meta property="og:description" content=").*?"/, `$1${TEXT}"`],
   [/(<meta property="og:url" content=".*?)"/, '$1pt"'],
   [/(<meta property="og:image" content=".*?)share\.jpg"/, '$1share-pt.jpg"'],
