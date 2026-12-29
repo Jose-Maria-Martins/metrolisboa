@@ -698,6 +698,14 @@ setInterval(() => { refresh(); render(); }, 1000);
 
 // says so when a line follows the timetable while others are live
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
+// a saved station with the next train each way, on each of its lines
+function savedRow(id) {
+  const deps = departures(id);
+  const rows = ST[id].lines.map(l => [l, [-1, 1].map(dir => deps.find(d => d.line === l && d.dir === dir)).filter(Boolean)]).filter(([, next]) => next.length);
+  return `<button class="row sv" data-station="${esc(id)}"><span class="top"><span class="grow name">${esc(ST[id].name)}</span>${rows.length ? '' : ST[id].lines.map(badge).join('')}${chev}</span>` +
+    (rows.map(([l, next]) => `<span class="nx">${badge(l)}${next.map(d => `<span class="to">${d.dir > 0 ? '↓' : '↑'} ${esc(d.head)}</span><b>${minsTxt(d.wait)}</b>`).join('')}</span>`).join('') ||
+      `<span class="muted">${ST[id].lines.some(l => on[l]) || strike(now().day) ? tr.noTrains : tr.noMore}</span>`) + '</button>';
+}
 function viewHome() {
   const n = live.length;
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
@@ -716,7 +724,7 @@ function viewHome() {
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
     `<div class="live">${count}</div>` +
     (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
-    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') + `<div class="sec"><h3>${tr.lines}</h3></div>` : '') +
+    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(savedRow).join('') + `<div class="sec"><h3>${tr.lines}</h3></div>` : '') +
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
       <span class="muted trains">${tr.trains(per[l])}${ttNote(l)}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +

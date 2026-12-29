@@ -68,6 +68,18 @@ html:not(.ready) .panel,html:not(.ready) .bar{visibility:hidden}
 .warn{display:flex;align-items:center;gap:9px}
 .warn svg{flex:none}
 .row .name{font-weight:600}
+.sv{display:block}
+.top{display:flex;align-items:center;gap:8px}
+.nx{display:grid;grid-template-columns:auto 1fr auto;gap:0 8px;align-items:center;margin-top:4px;font-size:13px}
+.panel .nx .bdg{width:20px;height:20px;font-size:9px;grid-row:span 2}
+.panel .nx .bdg:nth-last-child(3){grid-row:auto}
+.nx .to{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.nx b{font-weight:600;font-variant-numeric:tabular-nums}
+/* phones wide enough for both directions side by side */
+@media(min-width:360px) and (max-width:600px){
+  .nx{display:flex}
+  .nx b+.to{margin-left:auto}
+}
 .dot.al{margin:0 0 1px 8px}
 .chev{color:var(--mute);font-size:20px;line-height:1}
 h2{font-size:22px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.02em}
