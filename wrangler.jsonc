@@ -3,7 +3,9 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
-  "preview_urls": false,
+  "preview_urls": true,
+  // a preview has its own object and no Metro keys, so there the metro follows the timetable
+  "previews": { "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] } },
   // our own log lines only, nothing about visitors
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "assets": { "directory": "./public" },
