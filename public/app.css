@@ -725,13 +725,16 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .toast .btn{min-height:38px}
   .toast .shut{order:-1;width:38px;height:38px}
   .bar{top:calc(12px + env(safe-area-inset-top));bottom:auto;left:auto;right:12px;transform:none;flex-direction:column;gap:6px;width:50px;height:auto;padding:5px;border-radius:25px}
-  /* a column of round buttons: nearest station, notices with the dot of the status, and north while the map is turned */
+  /* a column of round buttons: notices with the dot of the status, north while the map is turned, and nearest station */
+  .bar .compass{order:1}
+  .bar .near{order:2}
   .bar :is(.status,#setBtn,span,i){display:none}
   .bar button{position:relative;width:40px;height:40px;padding:0;border-radius:50%}
   .bar button::after{content:"";position:absolute;inset:-3px -5px} /* easier to hit */
   .bar button svg{width:18px;height:18px}
-  .pill .dot{display:block;position:absolute;top:8px;right:7px;width:8px;height:8px;outline:2px solid var(--raised)}
-  .pill .dot.off{background:var(--raised)}
+  .pill .dot{display:block;position:absolute;top:10px;right:9px;width:5px;height:5px;outline:1.5px solid var(--raised)}
+  .pill .dot::after{display:none} /* it doesn't beat here */
+  .pill .dot.off{background:var(--raised);box-shadow:inset 0 0 0 1px var(--mute)}
   .bar .compass{background:var(--raised);transition:transform .16s var(--ease),background-color .16s,opacity .2s,visibility .3s,height .3s var(--ease),margin .3s var(--ease)}
   .bar .compass svg{width:22px;height:22px;flex:none}
   .bar .compass.north{height:0;margin-top:-6px;opacity:0;visibility:hidden}
