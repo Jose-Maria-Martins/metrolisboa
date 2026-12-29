@@ -109,8 +109,8 @@ window.Around = (() => {
 
   function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, openRide, openDock, drop, texts }) {
     const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-    const on = new Set();
-    try { for (const k of JSON.parse(store('around')) || []) if (ALL.includes(k)) on.add(k); } catch {}
+    const on = new Set(ALL); // all of them, until the visitor chooses
+    try { const own = JSON.parse(store('around')); if (Array.isArray(own)) for (const k of ALL) if (!own.includes(k)) on.delete(k); } catch {}
     const cut = new Set(); // 'carris.tram': what was taken off
     try { for (const k of JSON.parse(store('around-off')) || []) { const [a, b] = String(k).split('.'); if (PARTS[a]?.includes(b)) cut.add(k); } } catch {}
     const shows = (k, part) => on.has(k) && !cut.has(k + '.' + part);

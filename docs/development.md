@@ -15,7 +15,7 @@ The browser gets a list of upcoming stops per train and works out where each tra
 
 ## Carris, Carris Metropolitana and Gira
 
-They are off until a visitor turns them on in Map and settings, under Transport, and nothing of theirs is downloaded before that, except the list of Gira stations when a metro station is opened.
+They are all on, with everything they show, until a visitor takes something off in Map and settings, under Transport. That choice is kept in the browser (`around` and `around-off`), and nothing is downloaded for one that is off, except the list of Gira stations when a metro station is opened.
 
 A second Durable Object, `Around`, asks for the positions of the vehicles about every 15 seconds for everyone, and only for the sources somebody has on. It sends each visitor only the ones around the metro, with six fields each, through a WebSocket of its own (`/api/around?on=carris,cm`). If a source fails, the last answer stays for a minute and then the page says there is no data. The metro never waits for any of this.
 
