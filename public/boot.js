@@ -14,6 +14,7 @@
     p.textContent = (pt ? 'O mapa não abriu. Experimenta outro navegador ou atualiza o telemóvel.' :
       "The map didn't open. Try another browser or update your phone.") + ' (' + detail + ')';
     document.body.appendChild(p);
+    new Image().src = '/stopped/' + encodeURIComponent(detail); // a 404, seen only in Cloudflare's request counts: tells us where old phones stop
     return p;
   }
   addEventListener('error', function (e) {
