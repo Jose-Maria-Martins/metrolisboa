@@ -778,6 +778,7 @@ function viewStation() {
   let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
     <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
     (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
+    s.lines.filter(alertOf).map(l => `<div class="alert warn">${badge(l)}<span lang="pt">${esc(alertOf(l))}</span></div>`).join('') +
     `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${s.lines.some(l => on[l]) ? '<span class="dot sm"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag}</span></div>`;
   for (const l of s.lines) {
     const groups = {};
