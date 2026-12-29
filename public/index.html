@@ -67,6 +67,12 @@ html:not(.ready) .panel,html:not(.ready) .bar{visibility:hidden}
 .alert{margin:0 0 8px;padding:7px 10px;border-radius:8px;background:#fff1d1;color:#6b4700;font-size:13px;overflow-wrap:anywhere}
 .warn{display:flex;align-items:center;gap:9px}
 .warn svg{flex:none}
+button.alert{width:100%;min-height:44px;text-align:left}
+button.alert b{display:block;text-decoration:underline;text-underline-offset:2px}
+.opens{margin:0 0 14px}
+.opens h4{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+.opens div{display:flex;flex-wrap:wrap;gap:6px}
+.opens div button{min-height:44px;padding:0 12px;border-radius:10px;background:rgba(0,0,0,.06);font-weight:600}
 .row .name{font-weight:600}
 .sv{display:block}
 .top{display:flex;align-items:center;gap:8px}
@@ -196,6 +202,9 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
 .zoomed-out .st i{width:9px;height:9px;border-width:2px}
 .dimmed .st{opacity:.35}
 .dimmed .st.on{opacity:1}
+/* on the children: MapLibre sets the opacity of the marker itself */
+.st.closed>*{opacity:.35}
+.st.closed.sel>*{opacity:1}
 
 /* train badges on the map */
 .tbs{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -243,6 +252,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
   .acts button,.langs button{min-height:34px}
   .langs button{min-height:28px}
   .next button,.more{min-height:34px}
+  .opens div button{min-height:34px;padding:0 10px;border-radius:8px}
   .diag{--row:34px}
   .ride{width:270px;border-radius:12px;font-size:13px}
   .ride .stop{min-height:32px;padding:0 12px;border-radius:8px}
