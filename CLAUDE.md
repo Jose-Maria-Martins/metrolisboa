@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/feed.js and public/alerts.js
+node --test                                        # tests for src/, public/alerts.js and the Docker server
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars
@@ -59,6 +59,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The name at the top is a drawing in `index.html`, not text in a font. Its `aria-label` is what screen readers say.
 - Shortcuts are listed in `KEYS` in `app.js`, with their labels in `TXT` in the same order. The keys that move the map (`MOVES`, `glide`) work for as long as they are held: moving stops a ride, turning and zooming don't.
 - Stopping a ride goes through `stopRide()`, which also takes the camera back to a flat map with north up.
+- At night Metro answers "Circulação encerrada" where a list should be. That is not a failure: `isClosed()` in `src/feed.js` turns it into no trains and closed lines.
 - A notice with wording `public/alerts.js` doesn't know shows as a plain "Notice" with Metro's own text. Add the phrase there, with a test.
 - The bar is one row on phones: check that it fits 375 px in both languages after adding to it. If it doesn't, the whole page gets wider.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.

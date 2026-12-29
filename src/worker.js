@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { readTrains, readStatus, lastHeard } from './feed.js';
+import { readTrains, readStatus, lastHeard, isClosed, closedLines } from './feed.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000; // ms
@@ -9,7 +9,7 @@ const PER_IP = 200, MAX = 20000; // open connections: many people can share one 
 export class Live extends DurableObject {
   memory = new Map();
   trains = null; at = 0; tried = 0;
-  lines = null; linesTried = 0;
+  lines = null; linesTried = 0; closed = false;
   token = null; tokenEnd = 0;
   busy = null;
   had = '';
@@ -27,7 +27,7 @@ export class Live extends DurableObject {
   async get() {
     const busy = this.refresh();
     if (busy && Date.now() - this.at > 2 * EVERY) await busy; // otherwise answer now and refresh behind
-    return Date.now() - this.at < KEEP ? { at: this.at, trains: this.trains, lines: this.lines } : null;
+    return Date.now() - this.at < KEEP ? { at: this.at, trains: this.trains, lines: this.closed ? closedLines(this.lines) : this.lines } : null;
   }
 
   // Each visitor holds one WebSocket and gets every new answer through it: one request per visit instead of one per answer.
@@ -61,9 +61,10 @@ export class Live extends DurableObject {
     const status = Date.now() - this.linesTried > STATUS_EVERY;
     if (status) {
       this.linesTried = Date.now();
-      try { this.lines = readStatus(await this.call('estadoLinha/todos')); } catch (e) { console.error('status failed:', e.message); }
+      try { const r = await this.call('estadoLinha/todos'); this.lines = isClosed(r) ? closedLines() : readStatus(r); } catch (e) { console.error('status failed:', e.message); }
     }
-    const rows = await this.call('tempoEspera/Estacao/todos'), at = Date.now();
+    const r = await this.call('tempoEspera/Estacao/todos'), at = Date.now(), rows = isClosed(r) ? [] : r;
+    this.closed = isClosed(r);
     this.trains = readTrains(rows, at, this.memory);
     this.at = at;
     const has = [...new Set(this.trains.map(t => t.line))].sort().join('');
@@ -77,6 +78,7 @@ export class Live extends DurableObject {
     if (r.status === 401 && again) { this.token = null; return this.call(path, false); }
     if (!r.ok) throw new Error(`${path} ${r.status}`);
     const { resposta } = await r.json();
+    if (isClosed(resposta)) return resposta;
     if (!resposta || typeof resposta !== 'object') throw new Error(`${path}: ${String(resposta).slice(0, 100)}`);
     return resposta;
   }

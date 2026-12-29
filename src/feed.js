@@ -66,6 +66,11 @@ export function lastHeard(rows) {
   return out;
 }
 
+// when the metro is closed Metro answers with this sentence where a list should be
+export const isClosed = r => typeof r === 'string' && /^\s*(circula[cç][aã]o|servi[cç]o) encerrad[ao]/i.test(r);
+// the lines while it is closed: a notice stays, and the others say so in the words Metro uses for a closed line
+export const closedLines = lines => Object.fromEntries(['A', 'B', 'C', 'D'].map(l => [l, lines?.[l] || 'Serviço encerrado']));
+
 // estadoLinha "resposta" -> { A: '' when normal, otherwise Metro's message }
 export function readStatus(r) {
   const msg = v => { const s = String(v ?? '').trim(); return /^ok$/i.test(s) ? '' : s.slice(0, 300); };
