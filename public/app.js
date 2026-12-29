@@ -279,8 +279,9 @@ function watchLink() {
   if (!k) return;
   const key = 'L' + k.id, t = LT.get(key);
   let state = 'over';
-  if (!k.over && srv() / 1000 <= k.end + 1200) {
-    if (!on[k.line]) state = !feed && Date.now() - k.at < 4000 ? 'looking' : 'nodata';
+  if (!k.over && !feed && Date.now() - k.at < 4000) state = 'looking';
+  else if (!k.over && srv() / 1000 <= k.end + 1200) {
+    if (!on[k.line]) state = 'nodata';
     else if (!t || t.gone) state = 'missing';
     else {
       step(t);
@@ -290,7 +291,8 @@ function watchLink() {
     }
   }
   k.state = state;
-  k.over = state === 'over'; // for good: the way back is never followed
+  // for good, so the way back is never followed, but not on the word of a device clock no answer has corrected yet
+  k.over = state === 'over' && !!feed;
   if ((S.view === 'about' ? S.under : S.view) === 'train') {
     k.placed = true;
     // a missing train keeps its page, which says so; lost live data gets the same patience as below
