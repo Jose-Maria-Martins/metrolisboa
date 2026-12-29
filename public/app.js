@@ -743,7 +743,7 @@ function viewSearch() {
 }
 
 function departures(sid) {
-  return [...(isLive ? liveDepartures(sid) : []).filter(d => on[d.line]), ...ttDepartures(sid).filter(d => !on[d.line])];
+  return [...(isLive ? liveDepartures(sid) : []).filter(d => on[d.line]), ...(ST[sid].lines.every(l => on[l]) ? [] : ttDepartures(sid)).filter(d => !on[d.line])];
 }
 function ttDepartures(sid) {
   const { day, sec } = now();
