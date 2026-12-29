@@ -582,7 +582,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 /* ---------- phones: the panel is a sheet (sheet.js moves it) ---------- */
 @media(max-width:600px){
   .panel{overflow-x:clip} /* a view sliding in from the side would make the whole page wider */
-  .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:calc(100vh - 12px - env(safe-area-inset-top));height:calc(100dvh - 12px - env(safe-area-inset-top));border-radius:16px 16px 0 0;will-change:transform}
+  .panel{top:calc(12px + env(safe-area-inset-top));left:0;right:0;bottom:0;width:auto;max-height:none;border-radius:16px 16px 0 0;will-change:transform}
   /* solid here: place names on the map would show between the rows, and blur is slow on phones */
   :root{--glass:var(--card)}
   :root[data-theme=dark]{--card:#1b1d23;--glass:var(--card)}
@@ -595,7 +595,10 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .vh{touch-action:none;user-select:none;-webkit-user-select:none}
   .handle{display:grid;place-items:center;width:100%;height:22px;border-radius:12px;outline-offset:-4px!important}
   .handle::before{content:"";width:36px;height:5px;border-radius:3px;background:var(--mute);opacity:.4}
-  .body{margin-bottom:var(--hide,0px);scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+  /* always on a layer of its own: iPhones round its place anew, by up to a pixel, whenever it gets or loses one */
+  .body{will-change:transform;scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+  .sopen .body{padding-bottom:calc(var(--fade) + max(env(safe-area-inset-bottom),var(--keys,0px)))} /* the keyboard lies over the page */
+  .search .stand{position:absolute;left:0;top:0;outline:2px solid var(--focus);outline-offset:2px}
   /* the content fades at the edge of the screen, not of the sheet, so nothing blinks when the sheet comes to rest */
   .ready body::after{content:"";position:fixed;z-index:3;left:0;right:0;bottom:0;height:calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card));pointer-events:none;transition:opacity .3s}
   .ready .touring::after{opacity:0}

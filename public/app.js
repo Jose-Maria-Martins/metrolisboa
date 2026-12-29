@@ -819,7 +819,7 @@ const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
 const handle = document.getElementById('handle');
-const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe, onSnap: () => Feel.buzz('snap') });
+const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe, onSnap: () => Feel.buzz('snap'), onGrab: () => { if (seek) q.blur(); } });
 // the part of the map the sheet or the panel leaves free
 const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
 // on a ride the train stays in the middle of what the sheet leaves free
@@ -894,15 +894,15 @@ function leave() {
     header.forEach((el, i) => {
       const here = !!el.offsetHeight;
       if (here && tops[i]) tops[i].remove();
-      else if (here) el.animate({ opacity: [0, 1] }, { duration: 220, delay: 40, fill: 'backwards' });
+      else if (here) el.animate({ opacity: [0, 1] }, { duration: 220, delay: 80, fill: 'backwards' });
     });
     // on phones the search box takes the place of the title: it glides there, with what is below it
     const dy = high !== null && header[1].offsetHeight ? high - (header[1].getBoundingClientRect().top - panel.getBoundingClientRect().top) : 0;
     if (Math.abs(dy) > 1) for (const el of [header[1], body]) el.animate({ translate: [`0 ${dy}px`, '0 0'] }, { duration: 360, easing: EASE });
     panel.append(g); old.scrollTop = y;
-    old.animate({ transform: ['none', `translateX(${-dx}px)`] }, { duration: 140, easing: 'ease-in', fill: 'forwards' });
-    g.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
-    body.animate({ opacity: [0, 1], transform: [`translateX(${dx}px)`, 'none'] }, { duration: 260, delay: 40, easing: EASE, fill: 'backwards' });
+    old.animate({ transform: ['none', `translateX(${-dx}px)`] }, { duration: 100, easing: 'ease-in', fill: 'forwards' });
+    g.animate({ opacity: [1, 0] }, { duration: 100, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
+    body.animate({ opacity: [0, 1], transform: [`translateX(${dx}px)`, 'none'] }, { duration: 260, delay: 80, easing: EASE, fill: 'backwards' });
     // on computers the panel is as tall as its content; on phones the sheet does this
     grow?.cancel(); grow = null; panel.classList.remove('growing');
     const to = panel.offsetHeight;
@@ -1264,10 +1264,15 @@ function layout(stop, more = 0) {
   sheet.measure({ peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
 }
 // keyboard focus moving below the fold opens the sheet
-body.addEventListener('focusin', e => { if (narrow() && sheet.stop === 'peek' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
+body.addEventListener('focusin', e => { if (narrow() && sheet.stop !== 'full' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
 addEventListener('resize', () => { paintSrc(); render(); });
-// iPhones draw the keyboard over the page: keep the last results above it
-visualViewport?.addEventListener('resize', () => { body.style.paddingBottom = innerHeight - visualViewport.height > 80 ? innerHeight - visualViewport.height + 16 + 'px' : ''; if (narrow()) scrollTo(0, 0); });
+// the keyboard lies over the page: keep the last results above it, and the page where it is
+for (const e of ['resize', 'scroll']) visualViewport?.addEventListener(e, () => {
+  if (visualViewport.scale > 1.01) return; // zoomed in with two fingers
+  const keys = document.documentElement.clientHeight - visualViewport.height;
+  panel.style.setProperty('--keys', keys > 80 ? Math.round(keys) + 'px' : '0px');
+  if (narrow() && (visualViewport.offsetTop > 0 || scrollY > 0)) scrollTo(0, 0);
+});
 
 // ---------- URL ----------
 // our own "s" parameter next to MapLibre's "c", which is left alone
@@ -1499,14 +1504,20 @@ q.addEventListener('focus', () => { if (narrow() && !seek) openSearch(); });
 // a phone moves the page to show a focused box above its keyboard, but ours goes up with the sheet: while it gets the focus
 // it is somewhere above the screen, so there is nothing to make room for
 {
-  const box = q.closest('.search'); let from = 0;
+  const box = q.closest('.search'); let from = 0, stand = null, wait = 0;
+  const land = () => { clearTimeout(wait); stand?.remove(); stand = null; q.style.transform = ''; };
   box.addEventListener('touchstart', e => { from = e.touches[0].clientY; }, { passive: true });
   box.addEventListener('touchend', e => {
     if (!narrow() || seek || Math.abs(e.changedTouches[0].clientY - from) > 8) return;
     e.preventDefault();
+    // until the sheet is up, a copy of the box stands in for it
+    land();
+    stand = q.cloneNode(); stand.removeAttribute('id'); stand.className = 'stand'; stand.inert = true;
+    box.prepend(stand);
     q.style.transform = 'translateY(-2000px)'; q.focus({ preventScroll: true }); if (!seek) openSearch();
-    requestAnimationFrame(() => { q.style.transform = ''; });
+    wait = setTimeout(land, 520);
   });
+  for (const e of ['blur', 'input']) q.addEventListener(e, land);
 }
 q.addEventListener('keydown', e => {
   if (e.key === 'Enter' && S.q) { body.querySelector('.results button')?.click(); q.blur(); }

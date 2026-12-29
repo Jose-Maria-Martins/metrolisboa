@@ -2,12 +2,12 @@
 // carry their speed, a rubber band past the ends, and a sheet you can catch in mid-air.
 //
 // The panel always has its full height and slides down by what is hidden, so dragging never lays the page out again.
-// Once it rests, `--hide` tells the content how much is below the screen, so its last row is always reachable.
+// Nothing inside changes size with the stop: iPhones would draw the content a pixel off. It only scrolls once fully open.
 window.Sheet = (() => {
   const STOPS = ['peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500; // px per ms; the same time as in app.css
   const band = v => 8 * (Math.log(v + 1)); // how far it gives when pulled v px past an end
 
-  function create({ panel, body, handle, enabled, onStop, onSnap }) {
+  function create({ panel, body, handle, enabled, onStop, onSnap, onGrab }) {
     let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, roll = 0, placed = false;
     const H = () => panel.offsetHeight, shown = () => h[at], isFull = () => h[at] >= h.full - 1;
 
@@ -16,7 +16,6 @@ window.Sheet = (() => {
       const px = devicePixelRatio || 1;
       panel.style.transform = `translate3d(0,${Math.round((H() - visible) * px) / px}px,0)`;
     }
-    const hide = v => panel.style.setProperty('--hide', Math.max(0, Math.round(H() - v)) + 'px');
     // on its way down the content goes back to its top, along with the sheet
     function rewind() {
       const from = body.scrollTop, since = performance.now();
@@ -29,7 +28,7 @@ window.Sheet = (() => {
       };
       roll = requestAnimationFrame(go);
     }
-    // moves to the current stop; the content only gets shorter once the sheet has come down
+    // moves to the current stop
     function settle(animate) {
       const v = shown();
       clearTimeout(rest); cancelAnimationFrame(roll);
@@ -38,10 +37,9 @@ window.Sheet = (() => {
       panel.dataset.stop = at;
       handle.setAttribute('aria-expanded', isFull());
       place(v);
-      if (!animate) return hide(v);
+      if (!animate) return;
       if (!isFull()) rewind();
-      if (H() - v < parseFloat(panel.style.getPropertyValue('--hide') || 0)) hide(v);
-      rest = setTimeout(() => { panel.classList.remove('moving'); hide(v); if (!isFull()) body.scrollTop = 0; }, EASE_MS);
+      rest = setTimeout(() => { panel.classList.remove('moving'); if (!isFull()) body.scrollTop = 0; }, EASE_MS);
     }
     function to(stop, animate = true) {
       const was = at;
@@ -57,7 +55,7 @@ window.Sheet = (() => {
       if (stop || changed) settle(placed); // it slides there, except the first time
       placed = true;
     }
-    function off() { clearTimeout(rest); cancelAnimationFrame(roll); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); for (const k of ['transform', '--hide']) panel.style.removeProperty(k); h = { peek: 0, mid: 0, full: 0 }; }
+    function off() { clearTimeout(rest); cancelAnimationFrame(roll); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); panel.style.removeProperty('transform'); h = { peek: 0, mid: 0, full: 0 }; }
 
     // ---------- dragging ----------
     function grab(y) {
@@ -65,7 +63,7 @@ window.Sheet = (() => {
       const now = H() - new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42;
       clearTimeout(rest); cancelAnimationFrame(roll);
       panel.classList.remove('moving'); panel.classList.add('dragging');
-      hide(H());
+      onGrab?.();
       drag = { on: true, y, from: now, v: now, trail: [[performance.now(), y]] };
     }
     function pull(y) {
@@ -139,6 +137,13 @@ window.Sheet = (() => {
       if (list.length) to(d > 0 ? list[0] : list[list.length - 1]);
       return list.length;
     };
+    // a wheel opens it before it scrolls the content, like a finger
+    let wheeled = 0;
+    panel.addEventListener('wheel', e => {
+      if (!enabled() || isFull() || e.ctrlKey) return;
+      e.preventDefault();
+      if (e.deltaY > 0 && performance.now() - wheeled > EASE_MS) { wheeled = performance.now(); step(1); }
+    }, { passive: false });
     handle.addEventListener('click', () => { if (!step(1)) to('peek'); });
     handle.addEventListener('keydown', e => {
       const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
