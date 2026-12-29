@@ -34,6 +34,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 ## Gotchas
 
 - `public/boot.js` runs before everything and reports where start-up stopped. Keep it in old-style JavaScript so it works where `app.js` doesn't, and keep the `boot('...')` calls in `app.js`.
+- `public/app.js` is wrapped in a function, `(() => { ... })()`. Don't turn it into a bare block `{ ... }`: iPhones before iOS 17.4 then stop at once.
 - The panel and the bar stay hidden until `applyStatic()` adds the class `ready` to `<html>`. If the script stops before that, the page is plain grey.
 - MapLibre is 4.7.1 and we use its internals (`map.style.sourceCaches`, `_tiles`, `_reloadTile`, the custom layer `render(gl, matrix)`). An upgrade needs testing, and version 6 drops older iPhones.
 - `connect-src` in `public/_headers` spells out the `wss://` address. Change it if the domain changes.

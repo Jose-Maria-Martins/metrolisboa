@@ -1,4 +1,5 @@
-{
+// a function, not a bare block: before iOS 17.4 Safari hides a block's constants from the functions in it
+(() => {
 boot('app');
 const M = window.METRO;
 const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
@@ -1178,4 +1179,4 @@ connect();
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');
-}
+})();
