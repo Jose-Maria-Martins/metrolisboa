@@ -26,6 +26,7 @@ The browser gets a list of upcoming stops per train and works out where each tra
 - `public/scene.js`: sunset, night, snow and rain: lit windows, the sky and what falls. "By the hour" works out where the sun is over Lisbon. Tested by `test/scene.test.mjs`.
 - `public/tour.js`: Explore, the shots the map shows by itself.
 - `public/music.js`: three quiet tunes, made in the browser as they play. No recordings.
+- `public/feel.js`: the light buzz of a tap on phones and the small movements of the icons.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer. It needs WebGL 2. Without it (iOS 14 and older) the map shows train pins only.
 - `public/data.js`: tracks, stations and timetable, built by `tools/build.py`.
 - `public/llms.txt`, `public/robots.txt` and `public/sitemap.xml`: what AI tools and search engines read.

@@ -7,7 +7,7 @@ window.Sheet = (() => {
   const STOPS = ['peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500; // px per ms; the same time as in app.css
   const band = v => 8 * (Math.log(v + 1)); // how far it gives when pulled v px past an end
 
-  function create({ panel, body, handle, enabled, onStop }) {
+  function create({ panel, body, handle, enabled, onStop, onSnap }) {
     let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, placed = false;
     const H = () => panel.offsetHeight, shown = () => h[at], isFull = () => h[at] >= h.full - 1;
 
@@ -72,6 +72,7 @@ window.Sheet = (() => {
         const ahead = STOPS.filter(k => speed > 0 ? h[k] > v + 1 : h[k] < v - 1);
         if (ahead.length) stop = speed > 0 ? ahead[0] : ahead[ahead.length - 1];
       }
+      if (stop !== at) onSnap?.(); // caught by another stop
       to(stop);
     }
 

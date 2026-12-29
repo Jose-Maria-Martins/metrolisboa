@@ -18,7 +18,7 @@ const TXT = {
     causes: { signal: 'signal fault', train: 'train fault', power: 'power failure', outside: 'cause outside Metro', passenger: 'incident with a passenger', station: 'fault at a station' },
     dateLocale: 'en-GB',
     to: h => `to ${h}`, next: 'Next', nextIs: s => `Next: ${s}`, directions: 'Directions', share: 'Share', copied: 'Link copied', walk: m => `${m} min walk`, today: 'First and last today', nextTt: 'Next, by the timetable', moreStops: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`, fewerStops: 'Fewer stops', openRide: 'Show this train',
-    settings: 'Map and settings', theme: 'Appearance', themes: ['Automatic', 'Light', 'Dark'], mapType: 'Map type', mapTypes: ['Standard', 'Terrain'], sceneHead: 'Scene', scenes: { plain: 'Plain', auto: 'By the hour', dusk: 'Sunset', night: 'Night', snow: 'Snow', rain: 'Rain' }, explore: 'Explore', exploreSub: 'Let the map show you around', musicHead: 'Music', tunes: { off: 'None', calm: 'Calm', guitar: 'Guitar', jolly: 'Jolly' }, tuneSub: { calm: 'Soft organ and keys', guitar: 'Slow, the Lisbon way', jolly: 'Bells and guitar' }, playing: s => `Music: ${s}`, soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exit: 'Exit', running: n => n === 1 ? '1 train running now' : `${n} trains running now`, city: 'Lisbon', onMap: 'On the map', showAll: 'Show all', shows: { trains: 'Trains', stations: 'Stations', names: 'Station names', tracks: 'Metro lines', colours: 'Metro line colors', build: '3D buildings' }, language: 'Language',
+    settings: 'Map and settings', theme: 'Appearance', themes: ['Automatic', 'Light', 'Dark'], mapType: 'Map type', mapTypes: ['Standard', 'Terrain'], sceneHead: 'Scene', scenes: { plain: 'Plain', auto: 'By the hour', dusk: 'Sunset', night: 'Night', snow: 'Snow', rain: 'Rain' }, explore: 'Explore', exploreSub: 'Let the map show you around', musicHead: 'Music', tunes: { off: 'None', calm: 'Calm', guitar: 'Guitar', jolly: 'Jolly' }, tuneSub: { calm: 'Soft organ and keys', guitar: 'Slow, the Lisbon way', jolly: 'Bells and guitar' }, playing: s => `Music: ${s}`, soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exit: 'Exit', running: n => n === 1 ? '1 train running now' : `${n} trains running now`, city: 'Lisbon', onMap: 'On the map', showAll: 'Show all', shows: { trains: 'Trains', stations: 'Stations', names: 'Station names', tracks: 'Metro lines', colours: 'Metro line colors', build: '3D buildings' }, buzz: 'Vibrate on tap', language: 'Language',
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
@@ -48,7 +48,7 @@ const TXT = {
     causes: { signal: 'avaria na sinalização', train: 'avaria de comboio', power: 'falha de energia', outside: 'causa alheia ao Metro', passenger: 'incidente com passageiro', station: 'anomalia numa estação' },
     dateLocale: 'pt-PT',
     to: h => `para ${h}`, next: 'Próxima', nextIs: s => `A seguir: ${s}`, directions: 'Direções', share: 'Partilhar', copied: 'Ligação copiada', walk: m => `${m} min a pé`, today: 'Primeiro e último de hoje', nextTt: 'Próximo, pelo horário', moreStops: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`, fewerStops: 'Menos estações', openRide: 'Mostrar este comboio',
-    settings: 'Mapa e definições', theme: 'Aspeto', themes: ['Automático', 'Claro', 'Escuro'], mapType: 'Tipo de mapa', mapTypes: ['Padrão', 'Relevo'], sceneHead: 'Ambiente', scenes: { plain: 'Simples', auto: 'Pela hora', dusk: 'Pôr do sol', night: 'Noite', snow: 'Neve', rain: 'Chuva' }, explore: 'Explorar', exploreSub: 'Deixa o mapa mostrar-te a cidade', musicHead: 'Música', tunes: { off: 'Sem som', calm: 'Calma', guitar: 'Guitarra', jolly: 'Alegre' }, tuneSub: { calm: 'Órgão suave e teclas', guitar: 'Lenta, à moda de Lisboa', jolly: 'Sinos e guitarra' }, playing: s => `Música: ${s}`, soundOn: 'Ligar o som', soundOff: 'Desligar o som', full: 'Ecrã inteiro', exit: 'Sair', running: n => n === 1 ? '1 comboio a circular' : `${n} comboios a circular`, city: 'Lisboa', onMap: 'No mapa', showAll: 'Mostrar tudo', shows: { trains: 'Comboios', stations: 'Estações', names: 'Nomes das estações', tracks: 'Linhas do metro', colours: 'Cores das linhas', build: 'Edifícios em 3D' }, language: 'Idioma',
+    settings: 'Mapa e definições', theme: 'Aspeto', themes: ['Automático', 'Claro', 'Escuro'], mapType: 'Tipo de mapa', mapTypes: ['Padrão', 'Relevo'], sceneHead: 'Ambiente', scenes: { plain: 'Simples', auto: 'Pela hora', dusk: 'Pôr do sol', night: 'Noite', snow: 'Neve', rain: 'Chuva' }, explore: 'Explorar', exploreSub: 'Deixa o mapa mostrar-te a cidade', musicHead: 'Música', tunes: { off: 'Sem som', calm: 'Calma', guitar: 'Guitarra', jolly: 'Alegre' }, tuneSub: { calm: 'Órgão suave e teclas', guitar: 'Lenta, à moda de Lisboa', jolly: 'Sinos e guitarra' }, playing: s => `Música: ${s}`, soundOn: 'Ligar o som', soundOff: 'Desligar o som', full: 'Ecrã inteiro', exit: 'Sair', running: n => n === 1 ? '1 comboio a circular' : `${n} comboios a circular`, city: 'Lisboa', onMap: 'No mapa', showAll: 'Mostrar tudo', shows: { trains: 'Comboios', stations: 'Estações', names: 'Nomes das estações', tracks: 'Linhas do metro', colours: 'Cores das linhas', build: 'Edifícios em 3D' }, buzz: 'Vibrar ao tocar', language: 'Idioma',
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
@@ -776,7 +776,7 @@ function trainAt({ x, y }) {
   }
   return best;
 }
-map.on('click', e => { const k = trainAt(e.point); if (k) openTrain(k, true); });
+map.on('click', e => { const k = trainAt(e.point); if (k) { Feel.buzz(); openTrain(k, true); } });
 const HOVER = matchMedia('(hover:hover)');
 map.on('mousemove', e => { mouse = HOVER.matches && !e.originalEvent.buttons ? e.point : null; point(); map.getCanvas().style.cursor = hov ? 'pointer' : ''; });
 map.on('mouseout', () => { mouse = null; point(); });
@@ -795,7 +795,7 @@ const ICON = {
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   way: svg('<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5 19 9l-4.5 4.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
-  share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4M6 11.5H5v9h14v-9h-1"/>'),
+  share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11.5H5v9h14v-9h-1"/>'),
   map: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
   note: svg('<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
   calm: svg('<path d="M3 9c3 0 3 2.5 6 2.5S12 9 15 9s3 2.5 6 2.5M3 14.5c3 0 3 2.5 6 2.5s3-2.5 6-2.5 3 2.5 6 2.5"/>'),
@@ -812,13 +812,14 @@ const ICON = {
   // a tick for lines that run as they should
   ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
 };
+for (const k in ICON) ICON[k] = ICON[k].replace('<svg', `<svg data-i="${k}"`); // feel.js moves them by name
 const backBtn = () => `<button class="ibtn" data-back aria-label="${tr.back}">${ICON.back}</button>`;
 const chev = '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
 const handle = document.getElementById('handle');
-const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe });
+const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe, onSnap: () => Feel.buzz('snap') });
 // the part of the map the sheet or the panel leaves free
 const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
 // on a ride the train stays in the middle of what the sheet leaves free
@@ -1211,6 +1212,7 @@ function viewSettings() {
     <div class="picks" role="group" aria-label="${tr.lines}">${LINE_IDS.map(l => `<button data-show="${l}" aria-pressed="${!off.has(l)}" aria-label="${esc(tr.line(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div>
     <h3>${tr.theme}</h3>${seg(tr.theme, THEMES, tr.themes, themePick, plain('theme'))}
     <h3>${tr.language}</h3>${seg(tr.language, ['pt', 'en'], ['Português', 'English'], lang, langAttr)}
+    ${Feel.can ? `<button class="sw buzz" role="switch" data-buzz aria-checked="${Feel.on}"><span class="grow">${tr.buzz}</span><i></i></button>` : ''}
     <button class="row" data-go="about"><span>${tr.about}</span>${chev}</button></div>`;
 }
 
@@ -1468,6 +1470,7 @@ body.addEventListener('click', e => {
   else if (b.dataset.lang) setLang(b.dataset.lang);
   else if (b.dataset.scene) setScene(b.dataset.scene);
   else if ('tour' in b.dataset) tour.start();
+  else if ('buzz' in b.dataset) { Feel.on = !Feel.on; render(); }
   else if (b.dataset.tune) pickTune(b.dataset.tune);
   else if (b.dataset.theme) { themePick = b.dataset.theme; keep('theme', themePick); if (Scene.dark(scene) && themePick !== 'dark') { scenePick = scene = 'plain'; keep('scene', 'plain'); } soften(() => { dress(); render(); }); }
   else if (b.dataset.map) { mapType = b.dataset.map; keep('map', mapType); soften(() => { dress(); render(); }); }
