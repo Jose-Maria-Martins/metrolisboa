@@ -259,7 +259,7 @@ function liveLines(tt) {
 }
 const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
 // back from another app, the live data needs a moment before a ride is judged lost
-let shownAt = 0;
+let shownAt = 0, gotAt = 0; // gotAt: when the last answer came in
 document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
@@ -270,7 +270,7 @@ function refresh() {
   for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && findTrain(S.train).p.line;
-  if (l && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > 5000) {
+  if (l && !document.hidden && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000)) {
     if (S.view !== 'about') pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
@@ -288,7 +288,7 @@ function paintSrc() {
 }
 function receive(j) {
   if (!Array.isArray(j.trains)) return;
-  skew = j.now - Date.now(); feed = j;
+  gotAt = Date.now(); skew = j.now - gotAt; feed = j;
   for (const t of LT.values()) t.here = false;
   for (const train of j.trains) {
     const key = 'L' + train.id;
