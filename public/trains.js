@@ -2,7 +2,7 @@
 // The car is modelled on Metro de Lisboa stock: ribbed steel sides, blue doors, red cab, roof in the line colour.
 // Positions are metres (x east, y north) in a local Mercator frame, see `frame`.
 window.TrainLayer = (() => {
-  const LEN = 16.5, HL = LEN / 2, MAX = 720, CF = 10, FF = 12;
+  const LEN = 16.5, HL = LEN / 2, MAX = 1600, CF = 10, FF = 12;
 
   const O = maplibregl.MercatorCoordinate.fromLngLat([-9.15, 38.745]), UNIT = 1 / O.meterInMercatorCoordinateUnits();
   const frame = {
@@ -112,19 +112,29 @@ window.TrainLayer = (() => {
     o = vec4(mix(lit, c * 1.15, glow), 1.) * vC.a;
   }`;
 
-  // flat decals on the ground: 0 shadow, 1 headlight beam, 2 trail
+  // flat decals on the ground: 0 shadow, 1 headlight beam, 2 trail, 3 bus or tram
   const FLAT_VS = `#version 300 es
   layout(location=0) in vec2 q; layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec4 iS;
-  uniform mat4 uM; out vec2 vq; out vec4 vC; out float vA;
-  void main(){ vq = q; vC = iCol; vA = mix(iS.z, iS.w, q.y * .5 + .5);
+  uniform mat4 uM; out vec2 vq; out vec4 vC; out float vA; flat out vec2 vH;
+  void main(){ vq = q; vC = iCol; vH = iS.yx; vA = mix(iS.z, iS.w, q.y * .5 + .5);
     gl_Position = uM * vec4(iPos + iDir * q.y * iS.x + vec2(iDir.y, -iDir.x) * q.x * iS.y, 0., 1.); }`;
   const FLAT_FS = `#version 300 es
-  precision highp float; in vec2 vq; in vec4 vC; in float vA; out vec4 o;
-  void main(){ float a = vA, x = abs(vq.x);
+  precision highp float; in vec2 vq; in vec4 vC; in float vA; flat in vec2 vH; out vec4 o; uniform float uD;
+  void main(){ float a = vA, x = abs(vq.x); vec3 c = vC.rgb;
     if (vC.a < .5) a *= (1. - smoothstep(.45, 1., x)) * (1. - smoothstep(.93, 1., abs(vq.y)));
     else if (vC.a < 1.5) { float t = vq.y * .5 + .5, w = mix(.35, 1., t); a *= (1. - smoothstep(w * .4, w, x)) * (1. - t) * (1. - t); }
-    else a *= 1. - smoothstep(.75, 1., x);
-    o = vec4(vC.rgb, 1.) * a; }`;
+    else if (vC.a < 2.5) a *= 1. - smoothstep(.75, 1., x);
+    else {
+      // a rounded bar, or a dot when as long as wide, with a white edge and a light windscreen at the front
+      vec2 p = vq * vH;
+      float r = min(vH.x, vH.y) * (vH.y > vH.x ? .7 : 1.);
+      vec2 d = abs(p) - vH + r; float s = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r;
+      float px = max(length(vec2(dFdx(s), dFdy(s))), 1e-4), edge = 1.3 * uD * px;
+      if (vH.y > vH.x) c = mix(c, vec3(1.), .65 * step(vH.y * .45, p.y) * step(p.y, vH.y * .72) * step(abs(p.x), vH.x - edge * 1.4));
+      c = mix(c, vec3(1.), clamp((s + edge) / px + .5, 0., 1.));
+      a *= clamp(-s / px, 0., 1.);
+    }
+    o = vec4(c, 1.) * a; }`;
 
   return {
     LEN, frame,
@@ -140,7 +150,7 @@ window.TrainLayer = (() => {
           gl.attachShader(p, s);
         }
         gl.linkProgram(p);
-        return { p, uM: gl.getUniformLocation(p, 'uM'), uS: gl.getUniformLocation(p, 'uS') };
+        return { p, uM: gl.getUniformLocation(p, 'uM'), uS: gl.getUniformLocation(p, 'uS'), uD: gl.getUniformLocation(p, 'uD') };
       }
       function vao(data, sizes, inst, isizes, stride) {
         const a = gl.createVertexArray(); gl.bindVertexArray(a);
@@ -185,7 +195,7 @@ window.TrainLayer = (() => {
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
             if (nf) {
               gl.disable(gl.DEPTH_TEST);
-              gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32);
+              gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32); gl.uniform1f(flatP.uD, gl.drawingBufferWidth / W);
               gl.bindVertexArray(flatVAO); gl.bindBuffer(gl.ARRAY_BUFFER, flatBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, flats, 0, nf * FF);
               gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf);
             }

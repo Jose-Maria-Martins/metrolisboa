@@ -31,7 +31,10 @@ const TXT = {
     privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
-    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom']
+    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom'],
+    layers: 'Layers', onMap: 'On the map', kinds: ['Buses', 'Trams'], vehicle: ['Bus', 'Tram'], count: [n => plural(n, 'bus', 'buses'), n => plural(n, 'tram', 'trams')],
+    countNow: s => `${s} now`, zoomIn: s => `${s} · zoom in to see them`, hidden: 'Hidden', noCarris: 'No Carris data right now', loading: 'Loading',
+    nextStop: s => `Next stop: ${s}`, posAge: s => `Position from ${s} s ago`, busGone: 'No longer reporting', footBus: 'Live from Carris. Positions arrive with some delay.'
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
@@ -55,7 +58,10 @@ const TXT = {
     privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
-    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom']
+    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom'],
+    layers: 'Camadas', onMap: 'No mapa', kinds: ['Autocarros', 'Elétricos'], vehicle: ['Autocarro', 'Elétrico'], count: [n => plural(n, 'autocarro', 'autocarros'), n => plural(n, 'elétrico', 'elétricos')],
+    countNow: s => `${s} agora`, zoomIn: s => `${s} · aproxima o mapa para os ver`, hidden: 'Escondidos', noCarris: 'Sem dados da Carris neste momento', loading: 'A carregar',
+    nextStop: s => `Próxima paragem: ${s}`, posAge: s => `Posição de há ${s} s`, busGone: 'Sem dados deste veículo', footBus: 'Em direto da Carris. As posições chegam com algum atraso.'
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -313,7 +319,15 @@ function connect() {
   if (ws || document.hidden) return;
   const s = ws = new WebSocket(location.origin.replace('http', 'ws') + '/api/live');
   heard = Date.now();
-  s.onmessage = e => { if (ws !== s) return; heard = Date.now(); tries = 0; receive(JSON.parse(e.data)); gotFirst(); };
+  asked = false; // a new connection gets the metro only, until told otherwise
+  s.onopen = () => { if (ws === s) askCarris(); };
+  s.onmessage = e => {
+    if (ws !== s) return;
+    heard = Date.now(); tries = 0;
+    const j = JSON.parse(e.data);
+    if (j.carris) return gotCarris(j); // nothing of the metro's changes
+    receive(j); gotFirst();
+  };
   s.onclose = () => { if (ws === s) lost(); };
 }
 // try again after 2, 4, 8... up to 60 s, not everyone at once; meanwhile ask for a single answer if ours is old
@@ -352,6 +366,9 @@ function applyStatic() {
   $('#q').placeholder = tr.placeholder;
   $('#near .d').textContent = tr.nearest; $('#near .m').textContent = tr.nearMe;
   for (const b of document.querySelectorAll('.lng')) { b.textContent = tr.other; b.lang = tr.otherCode; b.setAttribute('aria-label', tr.switchLabel); }
+  label('#layers', tr.onMap); label('#layersBtn', tr.layers);
+  $('#layersBtn .d').textContent = tr.layers; $('#layers h3').textContent = tr.onMap;
+  for (const [i, k] of [[1, 'trams'], [0, 'buses']]) { $(`[data-layer=${k}] b`).textContent = tr.kinds[i]; label(`[data-layer=${k}] .sw`, tr.kinds[i]); }
   srcHtml = ''; paintSrc();
   document.documentElement.classList.add('ready');
 }
@@ -410,7 +427,7 @@ if (!hasCam) {
   }).catch(() => {});
 }
 
-const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false };
+const S = { view: 'home', under: 'home', station: null, train: null, bus: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false };
 
 // not on 'load': that one waits for every tile, and a single slow one would keep the tracks and trains away
 map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
@@ -486,7 +503,7 @@ let live = activeTrains(), shown = live;
 
 function drawTrain(t, s, z) {
   const g = G[t.p.line], dir = t.p.dir, head = clampHead(t.p.line, t.m, dir), rgb = RGB[t.p.line], off = OFF * s;
-  const a = S.line && S.line !== t.p.line ? 0.28 : 1, moving = !t.dwell && !t.held && !t.gone;
+  const a = S.bus || (S.line && S.line !== t.p.line) ? 0.28 : 1, moving = !t.dwell && !t.held && !t.gone;
   t.xy = [];
   if (moving && z > 11.5) for (let k = 0; k < 8; k++) {
     const m = head - dir * (NCARS * STEP + k * 24), [x, y, ux, uy] = piece(g, m - dir * 24, m, off);
@@ -557,6 +574,7 @@ function frame() {
   if (!!following !== faded) { faded = !!following; map.setPaintProperty('b3d', 'fill-extrusion-opacity', faded ? 0.45 : 0.8); }
   const s = trainScale(map.getZoom()), b = z > 14 ? map.getBounds() : null;
   trainGL.begin(s);
+  drawVehicles(z, dt); // first, so trains lie on top
   for (const t of shown) {
     if (b) { const [lo, la] = toLL(at(G[t.p.line], t.m)); if (lo < b.getWest() - .004 || lo > b.getEast() + .004 || la < b.getSouth() - .003 || la > b.getNorth() + .003) { t.xy = null; continue; } }
     drawTrain(t, s, z);
@@ -597,7 +615,7 @@ function placeBadges() {
       B.txt = txt; const [n, d] = txt.split(' · '); B.lab.textContent = n; if (d) { const e = document.createElement('em'); e.textContent = ' · ' + d; B.lab.append(e); }
       B.el.setAttribute('aria-label', tr.trainAria(M.lines[t.p.line].name, t.p.head, txt)); B.w = B.lab.offsetWidth;
     }
-    const sel = t.key === S.train, dim = S.line && S.line !== t.p.line, w = B.w / 2 + 4;
+    const sel = t.key === S.train, dim = S.bus || (S.line && S.line !== t.p.line), w = B.w / 2 + 4;
     B.box = [p[0] - w, p[1] - 50, p[0] + w, p[1] - 14];
     const show = sel || (z >= 13.6 && !dim && !boxes.some(o => hit(o, B.box)));
     if (show) boxes.push(B.box);
@@ -606,6 +624,7 @@ function placeBadges() {
     if (B.el.className !== cls) B.el.className = cls;
   }
   for (const [k, B] of badges) if (!seen.has(k)) { B.el.remove(); badges.delete(k); }
+  placePills();
 }
 // tapping anywhere on a train opens it
 function trainAt({ x, y }) {
@@ -618,8 +637,185 @@ function trainAt({ x, y }) {
   }
   return best;
 }
-map.on('click', e => { const k = trainAt(e.point); if (k) openTrain(k, true); });
-map.on('mousemove', e => { map.getCanvas().style.cursor = trainAt(e.point) ? 'pointer' : ''; });
+map.on('click', e => { const k = trainAt(e.point), b = !k && busAt(e.point); if (k) openTrain(k, true); else if (b) openBus(b); });
+map.on('mousemove', e => { map.getCanvas().style.cursor = trainAt(e.point) || busAt(e.point) ? 'pointer' : ''; });
+
+// ---------- Carris: buses and trams ----------
+// by a vehicle's tram flag: 0 bus, 1 tram. Fades in from zoom `from` to `full`; asked for from `ask`
+const KIND = [{ key: 'buses', color: '#6C5FB0', from: 14.2, full: 14.5, ask: 14 }, { key: 'trams', color: '#FFC20E', from: 12.8, full: 13.1, ask: 12.6 }];
+for (const k of KIND) k.rgb = [1, 3, 5].map(i => parseInt(k.color.slice(i, i + 2), 16) / 255);
+const VPX = [[13, 5.5], [14.5, 8], [16, 12], [17, 14]]; // width on screen by zoom, px
+const OLD = 180, FRESH = 60000, PILL_Z = 16.3, PILLS = 60;
+const V = new Map(), drawn = [], pills = new Map(); // drawn: the vehicles on screen
+let carrisAt = 0, carrisSkew = 0, carrisMsg = 0, asked = false, waitUntil = 0, vWid = 0, vLen = 0, names = null, naming = false;
+const see = { trams: true, buses: true };
+try { const a = JSON.parse(localStorage.getItem('layers')); for (const k in see) if (a?.[k] === false) see[k] = false; } catch {}
+const carrisNow = () => Date.now() + carrisSkew;
+const carrisFresh = () => carrisNow() - carrisAt < FRESH;
+
+// glides in a straight line from where it is shown to where it reported
+function place(o, T) {
+  const f = o.ms ? Math.min(1, (T - o.t0) / o.ms) : 1;
+  o.x = o.fx + (o.tx - o.fx) * f; o.y = o.fy + (o.ty - o.fy) * f;
+}
+function gotCarris(j) {
+  carrisSkew = j.now - Date.now(); carrisAt = j.carris.at; waitUntil = 0; carrisMsg++;
+  const T = performance.now(), now = carrisNow() / 1000;
+  for (const [id, label, tram, lat, lon, at, route, dir, stop] of j.carris.v) {
+    if (now - at > OLD) continue;
+    const [x, y] = toXY([lon, lat]);
+    let o = V.get(id);
+    if (!o) V.set(id, o = { id, at: 0, x, y, fx: x, fy: y, tx: x, ty: y, t0: T, ms: 0, head: null, aim: null });
+    o.seen = carrisMsg;
+    if (at < o.at) { o.gone = false; continue; }
+    if (o.at && at > o.at) {
+      place(o, T);
+      if (Math.hypot(x - o.tx, y - o.ty) > 12) o.aim = Math.atan2(y - o.ty, x - o.tx); // standing still keeps the last heading
+      o.ms = RM.matches || Math.hypot(x - o.x, y - o.y) > 700 ? 0 : Math.max(5, Math.min(20, at - o.at)) * 1000;
+      o.fx = o.x; o.fy = o.y; o.tx = x; o.ty = y; o.t0 = T;
+    }
+    Object.assign(o, { label, tram, at, route, dir, stop, gone: false });
+  }
+  if (carrisFresh()) for (const o of V.values()) if (o.seen !== carrisMsg) o.gone = true;
+  render();
+}
+// drops the ones that stopped reporting; the selected one stays where it was until you leave it
+function sweep() {
+  const now = carrisNow() / 1000;
+  for (const [id, o] of V) {
+    if (now - o.at > OLD) o.gone = true;
+    if (o.gone && id !== S.bus) V.delete(id);
+  }
+}
+// tells the server whether to send buses and trams too
+function askCarris() {
+  const z = map.getZoom(), want = KIND.some(k => see[k.key] && z >= k.ask) || !layersCard.hidden || !!S.bus;
+  if (ws?.readyState !== 1 || want === asked) return;
+  ws.send(want ? 'carris' : 'metro'); asked = want;
+}
+
+function drawVehicles(z, dt) {
+  drawn.length = 0;
+  let px = z <= 13 ? 5.5 : 14;
+  for (let i = 1; i < VPX.length; i++) if (z > VPX[i - 1][0] && z <= VPX[i][0]) px = VPX[i - 1][1] + (VPX[i][1] - VPX[i - 1][1]) * (z - VPX[i - 1][0]) / (VPX[i][0] - VPX[i - 1][0]);
+  vWid = Math.max(2.5, px * MPP / 2 ** z); vLen = Math.max(12, 2.4 * vWid); // metres, never under real size
+  if (!V.size) return;
+  const T = performance.now(), b = map.getBounds(), turn = RM.matches ? 1 : 1 - Math.exp(-dt / 170);
+  const [x0, y0] = toXY([b.getWest(), b.getSouth()]), [x1, y1] = toXY([b.getEast(), b.getNorth()]);
+  const other = S.bus ? 0.28 : S.train || S.line ? 0.35 : 1;
+  for (const o of V.values()) {
+    const sel = o.id === S.bus, k = KIND[o.tram];
+    if (!sel && (o.gone || !see[k.key] || z <= k.from)) continue;
+    place(o, T);
+    if (o.x < x0 - 100 || o.x > x1 + 100 || o.y < y0 - 100 || o.y > y1 + 100) continue;
+    drawn.push(o);
+    if (o.aim !== null) o.head = o.head === null ? o.aim : o.head + Math.atan2(Math.sin(o.aim - o.head), Math.cos(o.aim - o.head)) * turn;
+    const a = sel ? 1 : other * Math.min(1, (z - k.from) / (k.full - k.from)), dot = o.head === null; // a dot until it moves, which shows its direction
+    const dx = dot ? 0 : Math.cos(o.head), dy = dot ? 1 : Math.sin(o.head), hw = vWid * (dot ? 0.7 : 0.5), hl = dot ? hw : vLen / 2;
+    if (z > 15 && !dot) trainGL.flat(0, o.x, o.y, dx, dy, hl * 1.02, hw * 1.5, BLACK, 0.35 * a, 0.35 * a);
+    trainGL.flat(3, o.x, o.y, dx, dy, hl, hw, k.rgb, a, a);
+  }
+}
+// route numbers above the vehicles, up close; the selected one's at any zoom
+function placePills() {
+  const z = map.getZoom(), up = mpx(vWid / 2, z) + 4, seen = new Set();
+  const put = o => {
+    const p = trainGL.screen(o.x, o.y, 0);
+    if (!p || p[0] < 0 || p[1] < 0 || p[0] > innerWidth || p[1] > innerHeight) return;
+    seen.add(o.id);
+    let el = pills.get(o.id);
+    if (!el) {
+      el = document.createElement('button'); el.tabIndex = -1;
+      el.addEventListener('click', e => { e.stopPropagation(); openBus(o.id); });
+      tb.appendChild(el); pills.set(o.id, el);
+    }
+    if (el.textContent !== o.label) { el.textContent = o.label; el.setAttribute('aria-label', tr.vehicle[o.tram] + ' ' + o.label); }
+    const cls = 'cb' + (o.tram ? ' tram' : '') + (o.id === S.bus ? ' sel' : S.bus ? ' dim' : '');
+    if (el.className !== cls) el.className = cls;
+    el.style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] - up).toFixed(1)}px) translate(-50%,-100%)`;
+  };
+  if (!S.train && !S.line) {
+    const sel = V.get(S.bus);
+    if (sel) put(sel);
+    if (z >= PILL_Z) for (const o of drawn) { if (seen.size >= PILLS) break; if (o.id !== S.bus) put(o); }
+  }
+  for (const [id, el] of pills) if (!seen.has(id)) { el.remove(); pills.delete(id); }
+}
+function busAt({ x, y }) {
+  let best = null, bd = Math.max(14, mpx(vLen, map.getZoom()) / 2 + 6);
+  for (const o of drawn) {
+    const p = trainGL.screen(o.x, o.y, 0), d = p ? Math.hypot(p[0] - x, p[1] - y) : Infinity;
+    if (d < bd) { bd = d; best = o.id; }
+  }
+  return best;
+}
+
+// stop and destination names, fetched at the first tap
+function loadNames() {
+  if (names || naming) return;
+  naming = true;
+  fetch('carris.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { names = j; render(); }).catch(() => {}).finally(() => { naming = false; });
+}
+function viewBus() {
+  const o = V.get(S.bus), r = names?.routes.hasOwnProperty(o.route) && names.routes[o.route];
+  const title = !names ? '' : r?.[3] || (r && r[1 + o.dir] ? tr.to(r[1 + o.dir]) : tr.vehicle[o.tram]);
+  const stop = !o.gone && names?.stops.hasOwnProperty(o.stop) && names.stops[o.stop];
+  return `<div class="bus"><div class="vh">${backBtn()}<span class="num${o.tram ? ' tram' : ''}">${esc(o.label)}</span><h2 class="grow">${esc(title)}</h2></div>` +
+    (stop ? `<p>${esc(tr.nextStop(stop))}</p>` : '') +
+    `<p class="muted">${o.gone ? tr.busGone : tr.posAge(Math.max(0, Math.round(carrisNow() / 1000 - o.at)))}</p><p class="muted foot">${tr.footBus}</p></div>`;
+}
+function openBus(id) {
+  const o = V.get(id);
+  if (!o) return;
+  showLayers(false); clearQ(); loadNames();
+  S.view = 'bus'; S.bus = id; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; S.line = null;
+  for (const [, el] of dots) el.classList.remove('sel');
+  applyLine(); render();
+  map.easeTo(mo({ center: toLL([o.x, o.y]), zoom: Math.max(map.getZoom(), 16), padding: pad4(), duration: 900, essential: true }));
+}
+function dropBus() { if (S.bus) { S.bus = null; applyLine(); } }
+
+// ---------- Layers ----------
+const layersBtn = document.getElementById('layersBtn'), layersCard = document.getElementById('layers');
+function showLayers(open) {
+  if (layersCard.hidden !== open) return;
+  layersCard.hidden = !open;
+  layersBtn.setAttribute('aria-expanded', open);
+  if (open) waitUntil = performance.now() + 5000;
+  paintLayers(); askCarris();
+}
+// only the texts and switches change, so focus stays; above the button on computers, below the bar on phones
+function paintLayers() {
+  if (layersCard.hidden) return;
+  const z = map.getZoom(), fresh = carrisFresh(), rows = layersCard.querySelectorAll('.ly');
+  const set = (row, v) => { const el = row.querySelector('.muted'); if (el.textContent !== v) el.textContent = v; };
+  set(rows[0], tr.trains(live.length));
+  for (const row of [rows[1], rows[2]]) {
+    const key = row.dataset.layer, i = KIND.findIndex(k => k.key === key);
+    let n = 0;
+    for (const o of V.values()) if (o.tram === i && !o.gone) n++;
+    set(row, !see[key] ? tr.hidden : !fresh ? (performance.now() < waitUntil ? tr.loading : tr.noCarris) : z <= KIND[i].from ? tr.zoomIn(tr.count[i](n)) : tr.countNow(tr.count[i](n)));
+    row.querySelector('.sw').setAttribute('aria-checked', see[key]);
+  }
+  const b = layersBtn.getBoundingClientRect(), w = layersCard.offsetWidth;
+  layersCard.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
+  layersCard.style.top = narrow() ? bar.getBoundingClientRect().bottom + 8 + 'px' : 'auto';
+  layersCard.style.bottom = narrow() ? 'auto' : innerHeight - bar.getBoundingClientRect().top + 8 + 'px';
+}
+layersBtn.addEventListener('click', e => {
+  showLayers(layersCard.hidden);
+  if (!layersCard.hidden && !e.detail) layersCard.focus(); // opened with the keyboard
+});
+layersCard.addEventListener('click', e => {
+  const key = e.target.closest('[data-layer]')?.dataset.layer;
+  if (!key) return;
+  see[key] = !see[key];
+  try { localStorage.setItem('layers', JSON.stringify(see)); } catch {}
+  const o = V.get(S.bus);
+  if (o && !see[KIND[o.tram].key]) goHome(); else render();
+});
+addEventListener('pointerdown', e => { if (!layersCard.contains(e.target) && !layersBtn.contains(e.target)) showLayers(false); }, true);
+map.on('zoomend', () => { askCarris(); paintLayers(); });
 
 // ---------- panel ----------
 const body = document.getElementById('body');
@@ -682,7 +878,7 @@ function patchHtml(el, h) { const t = document.createElement('template'); t.inne
 let lastHtml = '', lastRide = '', drag = null;
 function render() {
   const v = S.q ? 'search' : S.view;
-  const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
+  const key = v + ':' + ({ line: S.line, station: S.station, train: S.train, bus: S.bus }[v] || '');
   const fresh = body.dataset.vk !== key;
   if (fresh) {
     body.dataset.vk = key;
@@ -691,9 +887,10 @@ function render() {
     panel.classList.toggle('isabout', v === 'about');
     panel.classList.remove('anim');
   }
+  sweep();
   if (v === 'line') renderLine(fresh);
   else if (!drag || fresh) { // a redraw would undo the slider's drag styles
-    const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'about' ? viewAbout() : viewHome();
+    const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'bus' ? viewBus() : v === 'about' ? viewAbout() : viewHome();
     if (fresh) body.innerHTML = lastHtml = h;
     else if (h !== lastHtml) {
       const sl = body.querySelector('.slider'), left = sl?.scrollLeft, from = sl?.dataset.from;
@@ -708,6 +905,7 @@ function render() {
   renderRide();
   layout();
   syncHash();
+  askCarris(); paintLayers();
 }
 setInterval(() => { refresh(); render(); }, 1000);
 
@@ -928,6 +1126,7 @@ function peekEl() {
   switch (body.dataset.vk.split(':')[0]) {
     case 'home': return body.querySelector('.peek');
     case 'train': return body.querySelector(S.follow ? '.slider' : '.acts');
+    case 'bus': return body.querySelector('.bus');
     case 'station': case 'line': return body.lastElementChild; // as tall as it is, up to half the screen
     default: return body.querySelector('.vh, button, p');
   }
@@ -1002,7 +1201,7 @@ function syncHash() {
 // the browser's Back button does what the back arrow does: one history entry per step away from home
 let leaving = ''; // the address to keep while our own back arrow drops entries
 const depth = () => level(S.view) + (searching() ? 1 : 0);
-const level = v => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
+const level = v => v === 'home' ? 0 : v === 'line' || v === 'bus' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
 addEventListener('popstate', () => {
   if (!history.state) { // a link pasted into this tab
     history.replaceState({ d: 0 }, '');
@@ -1034,7 +1233,7 @@ function restore() {
 // ---------- actions ----------
 function openStation(id, fly) {
   S.ret = S.view === 'line' ? S.line : S.view === 'train' ? S.ret : null;
-  clearQ(); S.view = 'station'; S.station = id; S.follow = false; S.train = null;
+  showLayers(false); dropBus(); clearQ(); S.view = 'station'; S.station = id; S.follow = false; S.train = null;
   for (const [s, el] of dots) el.classList.toggle('sel', s.id === id);
   render();
   if (fly) { const s = ST[id]; map.flyTo(mo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true })); }
@@ -1042,7 +1241,7 @@ function openStation(id, fly) {
 function openTrain(key, follow) {
   if (S.view !== 'train') { S.prev = S.view === 'station' ? S.station : null; S.pl = S.view === 'line'; }
   if (S.train !== key) S.more = false;
-  clearQ(); S.view = 'train'; S.train = key; S.follow = !!follow;
+  showLayers(false); dropBus(); clearQ(); S.view = 'train'; S.train = key; S.follow = !!follow;
   if (follow) { S.settle = 1800; S.tz = narrow() ? 18.3 : 18.9; S.tp = 68; }
   render();
 }
@@ -1054,7 +1253,7 @@ function toggleFollow() {
 }
 function openAbout() { if (S.view !== 'about') S.under = S.view; clearQ(); S.view = 'about'; render(); }
 function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
-function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
+function goHome() { dropBus(); S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
 function goBack() {
   if (searching()) closeSearch();
   else if (S.view === 'about') closeAbout();
@@ -1063,14 +1262,14 @@ function goBack() {
   else goHome();
 }
 function applyLine() {
-  mapEl.classList.toggle('dimmed', !!S.line);
+  mapEl.classList.toggle('dimmed', !!(S.line || S.bus)); // a selected bus or tram fades every line
   for (const [s, el] of dots) el.classList.toggle('on', !!S.line && s.lines.includes(S.line));
   if (!map.getLayer('track')) return;
-  const dim = (on, off) => S.line ? ['case', ['==', ['get', 'id'], S.line], on, off] : on;
+  const dim = (on, off) => S.line ? ['case', ['==', ['get', 'id'], S.line], on, off] : S.bus ? off : on;
   map.setPaintProperty('track', 'line-opacity', dim(1, 0.3));
   map.setPaintProperty('track-case', 'line-opacity', dim(1, 0.22));
   map.setPaintProperty('track-edge', 'line-opacity', dim(0.9, 0.2));
-  for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line ? ['==', ['get', 'id'], S.line] : null);
+  for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line || S.bus ? ['==', ['get', 'id'], S.line || ''] : null);
 }
 // room left round a fit: beside the panel on wide screens
 const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 352, right: 110 };
@@ -1103,8 +1302,8 @@ function fitLine(l) {
   map.fitBounds(b, mo({ padding: fitPad(pad.top + 20, pad.bottom + 20), pitch: 45, duration: 900 }));
 }
 function pickLine(l, stay) {
-  if (!stay) clearQ();
-  S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
+  if (!stay) { showLayers(false); clearQ(); }
+  dropBus(); S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
   for (const [, el] of dots) el.classList.remove('sel');
   applyLine();
   S.view = 'line'; render();
@@ -1153,7 +1352,8 @@ addEventListener('keydown', e => {
   const k = e.key, pan = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] }[k];
   if (k === '/') { e.preventDefault(); openSearch(); }
   else if (k === 'Escape') {
-    if (S.view === 'about') closeAbout();
+    if (!layersCard.hidden) { showLayers(false); layersBtn.focus(); }
+    else if (S.view === 'about') closeAbout();
     else if (S.follow) { S.follow = false; render(); }
     else if (S.view !== 'home') goBack();
   }
@@ -1196,6 +1396,8 @@ function setLang(l) {
   applyStatic(); mapLang(); tick();
   for (const B of badges.values()) B.el.remove();
   badges.clear(); lastLab = 0;
+  for (const el of pills.values()) el.remove();
+  pills.clear();
   lastHtml = lastRide = '';
   if (body.dataset.vk.startsWith('line:')) { const y = body.scrollTop; renderLine(true); body.scrollTop = y; } // built once, so build it again
   render();

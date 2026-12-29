@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 button:focus-visible,input:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}
 .ibtn:focus-visible,.search input:focus-visible{outline-offset:-2px}
 
-.panel,.ride{position:absolute;background:var(--panel);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:var(--edge);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.12);z-index:2}
+.panel,.ride,.layers{position:absolute;background:var(--panel);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:var(--edge);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.12);z-index:2}
 .panel{left:16px;top:16px;width:340px;max-width:calc(100vw - 32px);max-height:calc(100vh - 110px);display:flex;flex-direction:column;overflow:hidden}
 .panel>header{padding:16px 16px 6px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
@@ -220,6 +220,33 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
 .tb.min i{left:-6px;top:-6px;width:12px;height:12px;border-width:1.5px}.tb.min b{display:none}
 
 
+/* Carris: number pills, the vehicle card and the Layers card */
+.num,.cb{background:#6C5FB0;color:#fff;border:1.5px solid #fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num.tram,.cb.tram{background:#FFC20E;color:#16191d}
+.num{padding:2px 8px;font-size:13px;flex:none}
+.vh>.num{margin:0 4px}
+.bus p{margin:6px 0 0}
+.cb{position:absolute;left:0;top:0;padding:0 5px;font-size:11px;line-height:15px;pointer-events:auto;will-change:transform}
+button.cb{color:#fff}button.cb.tram{color:#16191d}
+.cb.dim{opacity:.35}
+.cb.sel{z-index:2}
+.layers{width:280px;max-width:calc(100vw - 16px);padding:12px 14px 6px;border-radius:14px;z-index:4}
+.layers h3{margin:0 0 4px}
+.ly{display:flex;align-items:center;gap:12px;min-height:50px;border-top:1px solid var(--line)}
+.ly[data-layer]{cursor:pointer}
+.ly .grow{display:flex;flex-direction:column;line-height:1.3;padding:5px 0}
+.ly b{font-weight:600}
+.pic{display:flex;justify-content:center;width:34px;flex:none}
+.pic .veh{width:32px;height:13px;border-radius:5px;background:#6C5FB0;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pic .veh.tram{background:#FFC20E}
+.pic.metro i{width:8px;height:13px}
+.pic.metro i:first-child{border-radius:5px 0 0 5px}.pic.metro i:last-child{border-radius:0 5px 5px 0}
+.sw{width:40px;height:44px;flex:none;position:relative}
+.sw::before{content:"";position:absolute;left:0;top:10px;width:40px;height:24px;border-radius:12px;background:rgba(0,0,0,.22)}
+.sw::after{content:"";position:absolute;left:2px;top:12px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw[aria-checked=true]::before{background:var(--ink)}
+.sw[aria-checked=true]::after{transform:translateX(16px)}
+
 /* computers: a mouse needs less room than a thumb */
 @media(min-width:601px){
   .panel{width:312px;max-height:calc(100vh - 92px);border-radius:12px;font-size:13px}
@@ -260,6 +287,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
   .bar .muted,.bar .src{font-size:12px}
   .bar .ib{width:34px;height:34px;border-radius:8px}
   .bar .lng{font-size:12px}
+  .bar #layersBtn{display:flex;align-items:center;gap:6px;width:auto;padding:0 9px}
   .about p{font-size:13px;margin-bottom:9px}
   /* About has the panel to itself, and its title stays while the text scrolls */
   .isabout:not(.sopen) :is(.head,.search){display:none}
@@ -312,6 +340,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
   .bar .ib{width:32px}
 }
 @media(max-width:379px){.bar{gap:2px}.bar .near{padding:0 6px;font-size:13px}.bar .clock{padding:0 2px}.bar .src .dot{margin:0 4px 0 2px}.bar .ib{width:28px}}
+@media(max-width:339px){.bar .near svg{display:none}}
 @media(prefers-reduced-motion:reduce){*,.panel.anim{transition:none!important}.slider.stopped li.cur::after{animation:none}}
 </style>
 </head>
@@ -340,9 +369,17 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
   <div class="clock"><b id="clock">--:--</b> <span class="muted" id="date"></span></div>
   <div class="sep"></div>
   <span class="src"><span class="d">Connecting to live times</span><span class="m">Connecting</span></span>
+  <button class="ib" id="layersBtn" aria-label="Layers" aria-expanded="false" aria-controls="layers"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="d">Layers</span></button>
   <button class="ib lng"></button>
   <button class="ib" id="compass" aria-label="Reset north"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#9aa0a6" stroke-width="1.5"/><path d="M12 4l3 8h-6z" fill="#d93025"/><path d="M12 20l-3-8h6z" fill="#9aa0a6"/></svg></button>
   <button class="ib" id="infoBtn" aria-label="About this map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+</div>
+
+<div class="layers" id="layers" role="dialog" aria-label="On the map" tabindex="-1" hidden>
+  <h3>On the map</h3>
+  <div class="ly"><span class="pic metro"><i class="A"></i><i class="B"></i><i class="C"></i><i class="D"></i></span><span class="grow"><b>Metro</b><span class="muted"></span></span></div>
+  <div class="ly" data-layer="trams"><span class="pic"><i class="veh tram"></i></span><span class="grow"><b>Trams</b><span class="muted"></span></span><button class="sw" role="switch" aria-checked="true" aria-label="Trams"></button></div>
+  <div class="ly" data-layer="buses"><span class="pic"><i class="veh"></i></span><span class="grow"><b>Buses</b><span class="muted"></span></span><button class="sw" role="switch" aria-checked="true" aria-label="Buses"></button></div>
 </div>
 
 <script defer src="vendor/maplibre-gl-4.7.1.js"></script>
