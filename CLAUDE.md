@@ -1,6 +1,6 @@
-# metrolisboa (Metropolitano)
+# metrolisboa (Transportes)
 
-A live 3D map of every Lisbon metro train. Plain JavaScript and MapLibre in `public/`, one Cloudflare Worker with one Durable Object in `src/`. No framework, no build step, no `package.json`.
+A live 3D map of every Lisbon metro train. Plain JavaScript and MapLibre in `public/`, one Cloudflare Worker with two Durable Objects in `src/`. No framework, no build step, no `package.json`.
 
 Live: https://metropolitano.pt
 
@@ -25,8 +25,9 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 
 - **A push to `main` goes live.** Work on a branch, and merge or push to `main` only when the owner says so.
 - **Commits are the owner's alone.** No co-author line and no "Generated with" line in commits or pull requests.
-- **Never read, print or commit the Metro keys or the calendas.pt key.** They are Cloudflare secrets, and `.dev.vars` on a computer.
+- **Never read, print or commit the Metro keys, the calendas.pt key or `GIRA_KEY`.** They are Cloudflare secrets, and `.dev.vars` on a computer.
 - **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching. While someone has notifications on, also once a minute during service hours.
+- **Carris, Carris Metropolitana and Gira never hold the metro up.** Only `src/around.js` talks to them, every 15 seconds or so for everyone and only for what somebody has on. A timetable is never shown as live.
 - **All text on the page is in both languages**, in `TXT` at the top of `public/app.js`. Portuguese is from Portugal.
 - **Check every visible change** at 375 px and 1280 px wide, in light and dark, and look for errors in the console.
 - subwaze.io is the reference for how things should flow.
@@ -46,6 +47,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The music (`public/music.js`) is made in the browser and never starts without a click. Listen to it after changing a tune: the tests can't.
 - Icons move and phones buzz through `public/feel.js`, which listens to every click on the page. An icon is found by `data-i` (its key in `ICON`, or written in `index.html`) and its movement is in `MOVES`; it uses `translate`, `rotate` and `scale`, never `transform`, which the page needs. iPhones have no vibration for pages: a hidden switch gives the tick, so try it on a real one.
 - `public/boot.js` sets `data-theme` on `<html>` before the first paint; `dress()` in `app.js` changes it afterwards.
+- Station markers have `subpixelPositioning`, and `sharpen()` in `app.js` puts them on whole pixels once the map has stopped. Without it they shake on every ride, because `jumpTo` ends a movement on each frame.
 - Where lines cross, the one in `OVER` (`public/bridges.js`) is lifted: anything placed on a track adds `rise(line, m)` to the height of the ground.
 - On the terrain map everything drawn by `public/trains.js` needs the height of the ground (`ground()` in `app.js`), or it sinks into the hills.
 - Start the tracks and trains on MapLibre's `style.load`, never on `load`: that one waits for every tile, so one slow tile left the map without them.
@@ -59,7 +61,8 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - On the terrain map the tracks sit under the names, on the flat one right under the trains (`MapStyle.apply`). After the names they'd show the sides of the terrain tiles. The 3D buildings come before them, and the `forget` layer in `scene.js` clears the depth in between, or the buildings would hide the tracks.
 - A new scene, theme or map type goes through `soften()`: a picture of the old map melts away once the new one has loaded, and the page's colours turn through `@property` in `app.css`. A new colour variable needs its `@property` and a place in that `transition`.
 - The switches in Map and settings fade each thing by itself: tracks through feature state (`fadeTracks()`), trains through `sight`. Don't use `soften()` there, it fades the whole page.
-- What visitors take off the map in Map and settings is in `off` (`lineOn()`, `trainOn()`, `stationOn()` in `app.js`). What they open shows all the same. Anything new drawn on the map should respect it.
+- Map and settings has two tabs (`setTab`): the map itself, and Transport (`viewWays()`) with the metro, Carris, Carris Metropolitana and Gira.
+- What visitors take off the map in Map and settings is in `off`, where `metro` is all of the metro (`lineOn()`, `trainOn()`, `stationOn()` in `app.js`). What they open shows all the same. Anything new drawn on the map should respect it.
 - A train's tag only shows for the one under the mouse (`hov`) or the open one, and is filled by `tagOf()`. Preview windows under 768 px pretend to be a phone, so nothing reacts to the mouse there.
 - The name at the top is a drawing in `index.html`, not text in a font. It opens About, and on phones it is the only way there from home.
 - Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage, `/data` on Docker). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
@@ -78,4 +81,11 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.
 - `public/pt.html` is made from `public/index.html`. After changing `index.html`, run `node tools/pt.mjs`.
 - Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day, and write what is known about it in `strikeSoon` in `TXT`: it shows from 14:00 the day before.
-- The timetable in `public/data.js` ends on 31 July 2027.
+- The timetable in `public/data.js` ends on 31 July 2027. Carris's lasts about two weeks: run `node tools/around.mjs` every week or so, and commit `public/around/` with `src/stops.js`.
+- The buses are `public/around.js`, with their colours at the top of `public/around.css` (the map reads them, so no `@property` there: it would read them half way). Their layers start with `ar-`, exist only while switched on, and go on the street, under the 3D buildings, but for the numbers, the 3D vehicles (`ar-solid`, `public/buses.js`) and the line of the open one, which go right under the trains. Cycle lanes come with Gira.
+- A followed bus uses the train's ride: `S.train` is then `B:carris:2766` (`isBus()`), and `findTrain()` gives what `around.ride()` says, with a `pose()` for the camera. Anything new that reads `S.train` must expect it.
+- The buttons at home (`around.tiles()`) and the page behind each (`viewNet()`, `S.view === 'net'`) are there only while that one is on. With the metro off, its lines, notices and count leave the home screen too.
+- The metro runs on the left, on all four lines (measured on the two tracks of OpenStreetMap). `OFF` in `app.js` is negative for that, and the marks in the line's diagram (`.mk`, `.strip i`) follow it.
+- Notices: Carris Metropolitana publishes them (`/api/around/notices`, asked every 5 minutes at most, only the lines near the metro). Carris has them on its site only, and its terms forbid copying them, so we link there. Gira has none: we list the stations out of service.
+- What each of the three shows can be taken off by itself (`PARTS` in `around.js`, kept in `around-off`), and drawing asks `shows(k, part)`.
+- The free bikes of Gira aren't open data. The owner decided to read them with the app's key (`GIRA_KEY`, a secret, never committed): only the stations, only from `src/around.js`, once a minute, and only while someone has Gira on. Nothing more from that database without the owner's say.

@@ -48,6 +48,6 @@ Every merge to `main` goes live, so I look at each pull request before merging.
 - Text that people read goes in `TXT` at the top of `public/app.js`, in English and in Portuguese from Portugal.
 - Only the Worker talks to Metro's API, about once every 10 seconds for everyone. Please keep it that way, because Metro limits how many requests we can make.
 - Keep the map light. It has to run well on an ordinary phone.
-- Keep the credits for OpenStreetMap and Metropolitano de Lisboa. Their licences ask for them.
+- Keep the credits for OpenStreetMap, Metropolitano de Lisboa, Carris, Carris Metropolitana and EMEL (Gira). Their licences ask for them.
 
 [How it works](docs/development.md) explains what each file does and how to refresh the timetable.

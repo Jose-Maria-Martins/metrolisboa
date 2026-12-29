@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readTrains, readStatus, lastHeard, isClosed, closedLines, lisbon } from './feed.js';
 import { Push } from './push.js';
+import { around } from './around.js';
+export { Around } from './around.js';
 import { askHolidays } from './holidays.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
@@ -170,6 +172,7 @@ export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
     if (pathname === '/api/push') return push(req, live(), origin);
+    if (pathname.startsWith('/api/around')) return around(req, env, HEADERS);
     if (pathname === '/api/holidays') {
       if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });
       if (Date.now() - daysAt > 600000) try { days = await live().holidays(); daysAt = Date.now(); } catch (e) { console.error(e.message); }

@@ -5,7 +5,7 @@ addEventListener('push', e => {
   let m = {};
   try { m = e.data.json(); } catch {}
   // iPhones take the permission away from a page that gets a message and shows nothing
-  e.waitUntil(registration.showNotification(m.title || 'Metropolitano', { body: m.body || '', tag: m.tag || 'metro', renotify: true, icon: '/icon-512.png', badge: '/badge.png', data: m.url || '' }));
+  e.waitUntil(registration.showNotification(m.title || 'Transportes', { body: m.body || '', tag: m.tag || 'metro', renotify: true, icon: '/icon-512.png', badge: '/badge.png', data: m.url || '' }));
 });
 addEventListener('notificationclick', e => {
   e.notification.close();

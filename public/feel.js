@@ -29,6 +29,7 @@ window.Feel = (() => {
     back: [['', { translate: ['0', '-4px', '0'] }, 340]],
     share: [['path:first-child', { translate: ['0', '0 -4px', '0'] }, 420]],
     fit: [['', { scale: [1, 1.22, 1] }, 380]],
+    gear: [['', { rotate: ['0deg', '45deg'] }, 420]],
     x: [['', { rotate: ['0deg', '90deg'] }, 320]],
     way: [['', { translate: ['0', '2.5px -2.5px', '0'] }, 380]],
     out: [['', { translate: ['0', '2.5px -2.5px', '0'] }, 380]],

@@ -179,11 +179,12 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .panel{position:absolute;z-index:3;left:16px;top:16px;width:288px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:12px;font-size:var(--t)}
 .panel>header{flex:none;padding:15px var(--gap) 0}
 .handle{display:none}
-.brand{margin-bottom:14px;line-height:0}
-.brand svg{width:auto;height:23px;margin-left:-1px;transition:opacity .16s}
-.brand button{display:block;position:relative;line-height:0;border-radius:6px}
-.brand button::after{content:"";position:absolute;inset:-9px -10px} /* easier to hit */
-.brand button:active svg{opacity:.6}
+.brand{position:relative;margin-bottom:14px;line-height:0}
+.brand h1 svg{width:auto;height:23px;margin-left:-1px;transition:opacity .16s}
+.brand .ibtn{position:absolute;right:-6px;top:50%;margin-top:-16px;width:32px;height:32px;color:var(--soft)}
+.brand h1 button{display:block;position:relative;line-height:0;border-radius:6px}
+.brand h1 button::after{content:"";position:absolute;inset:-9px -10px} /* easier to hit */
+.brand h1 button:active svg{opacity:.6}
 .run{display:flex;align-items:center;gap:7px;margin:17px 0 11px;padding-left:3px;font-size:var(--t2);line-height:17px;color:var(--soft);white-space:nowrap}
 .run b{font-weight:600;color:var(--ink)}
 .run .src{margin-left:auto;color:var(--mute)}
@@ -262,8 +263,8 @@ h3+.row,h3+.line{border-top:0}
 .strip{grid-column:2/4;position:relative;height:4px;margin:17px 6px 15px;border-radius:2px;background:var(--c)}
 .strip::before,.strip::after{content:"";position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--c)}
 .strip::before{left:-6px}.strip::after{right:-6px}
-.strip i{position:absolute;z-index:1;top:7px;width:18px;height:11px;margin-left:-9px;border-radius:5.5px;background:var(--c);transition:left 1s linear}
-.strip i.up{top:-14px}
+.strip i{position:absolute;z-index:1;top:-14px;width:18px;height:11px;margin-left:-9px;border-radius:5.5px;background:var(--c);transition:left 1s linear}
+.strip i.up{top:7px}
 .strip i::after{content:"";position:absolute;inset:2.5px 5px 2.5px 7px;background:var(--on);clip-path:polygon(0 0,100% 50%,0 100%)}
 .strip i.up::after{transform:scaleX(-1);inset:2.5px 7px 2.5px 5px}
 .ends{grid-column:2/4;display:flex;justify-content:space-between;gap:12px;font-size:calc(var(--t2) - 1px);color:var(--mute)}
@@ -368,8 +369,8 @@ h4+.go,h3+.go{border-top:0!important}
 .diag .stn{display:flex;align-items:center;gap:8px;width:100%;height:var(--row);padding-left:60px;position:relative}
 .diag .stn::before{left:calc(var(--mid) - 7px);top:calc(50% - 7px)}
 .diag .stn.x::before{left:calc(var(--mid) - 8px);top:calc(50% - 8px);width:16px;height:16px;border-color:var(--ink)}
-.mk{position:absolute;z-index:1;left:calc(var(--mid) + 10px);width:14px;height:26px;margin-top:-13px;border-radius:7px;background:var(--c);transition:top 1s linear}
-.mk.dn{left:calc(var(--mid) - 24px)}
+.mk{position:absolute;z-index:1;left:calc(var(--mid) - 24px);width:14px;height:26px;margin-top:-13px;border-radius:7px;background:var(--c);transition:top 1s linear}
+.mk.dn{left:calc(var(--mid) + 10px)} /* trains keep left, as on the map */
 .mk::before{content:"";position:absolute;inset:-9px -6px}
 .mk::after{content:"";position:absolute;left:3px;right:3px;top:5px;height:7px;background:var(--on);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .mk.dn::after{top:auto;bottom:5px;transform:rotate(180deg)}
@@ -703,10 +704,12 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .ishome[data-stop=low]:not(.dragging,.sopen) :is(header .search,.body){opacity:0}
   /* the name on the left, the trains on the right, the search box below */
   .panel>header{display:grid;grid-template-columns:auto 1fr;align-items:baseline}
-  .handle,.search{grid-column:1/3}
-  .search{order:2}
-  .brand{margin-bottom:10px}
-  .run{position:relative;top:-6px;justify-content:flex-end;margin:0;padding:0} /* on the line the name is written on */
+  .handle,.search,.brand{grid-column:1/3}
+  .handle{grid-row:1}
+  .search{grid-row:3}
+  .brand{grid-row:2;margin-bottom:10px}
+  .brand .ibtn{width:40px;height:40px;margin-top:-20px;right:-8px}
+  .run{grid-area:2/2;position:relative;top:-6px;justify-content:flex-end;margin:0;padding:0 40px 0 0} /* on the line the name is written on */
   .run .src{display:none}
   .sopen>header :is(.brand,.run){display:none}
 

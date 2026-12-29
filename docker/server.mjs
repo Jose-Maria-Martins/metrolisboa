@@ -1,4 +1,4 @@
-// Runs the site without Cloudflare: serves public/ and /api/live from one Node process, with no packages to install.
+// Runs the site without Cloudflare: serves public/, /api/live and /api/around from one Node process, with no packages to install.
 // src/worker.js is used as it is. This file only stands in for what Cloudflare gives it: storage, alarms and WebSockets.
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -17,7 +17,8 @@ const DATA = process.env.DATA_DIR; // where notifications are kept; without it t
 
 const SHIM = 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }';
 registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: SHIM, shortCircuit: true } : next(name, ctx) });
-const { default: worker, Live } = await import('../src/worker.js');
+const { default: worker, Live, Around } = await import('../src/worker.js');
+const { wanted } = await import('../src/around.js');
 
 // storage: one small file, written whole each time. It holds the key that signs notifications, so only we may read it
 const FILE = DATA && `${DATA}/store.json`;
@@ -31,33 +32,33 @@ function write() {
   catch (e) { canWrite = false; console.error(`Notifications won't survive a restart, ${DATA} can't be written: ${e.message}`); }
 }
 
-const sockets = new Set();
-let alarmAt = null, timer;
-const ctx = {
+// what each Durable Object finds around it: its own connections and alarm
+const sockets = new Set(), timers = new Map();
+const place = self => ({
   waitUntil: p => void Promise.resolve(p).catch(e => console.error(e.message)),
-  getWebSockets: ip => [...sockets].filter(s => ip === undefined || s.ip === ip),
+  getWebSockets: tag => [...sockets].filter(s => s.of === self && (tag === undefined || s.tags.includes(tag))),
   storage: {
     get: async k => structuredClone(kept.get(k)),
     put: async (k, v) => { kept.set(k, structuredClone(v)); write(); },
     delete: async k => { if (kept.delete(k)) write(); },
     list: async ({ prefix }) => new Map([...kept].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])),
-    getAlarm: async () => alarmAt,
+    getAlarm: async () => timers.get(self)?.at ?? null,
     setAlarm: async at => {
-      clearTimeout(timer);
-      alarmAt = at;
-      timer = setTimeout(async () => {
-        alarmAt = null;
-        try { await live.alarm(); }
-        catch (e) { console.error('alarm failed:', e.message); alarmAt ?? ctx.storage.setAlarm(Date.now() + 10000); }
-      }, Math.max(0, at - Date.now()));
+      clearTimeout(timers.get(self)?.timer);
+      timers.set(self, { at, timer: setTimeout(async () => {
+        timers.delete(self);
+        const it = self === 'live' ? live : near;
+        try { await it.alarm(); }
+        catch (e) { console.error('alarm failed:', e.message); timers.has(self) || it.ctx.storage.setAlarm(Date.now() + 10000); }
+      }, Math.max(0, at - Date.now())) });
     }
   }
-};
-const live = new Live(ctx, process.env);
+});
+const live = new Live(place('live'), process.env), near = new Around(place('around'), process.env);
 const keys = process.env.METRO_CONSUMER_KEY?.trim() && process.env.METRO_CONSUMER_SECRET?.trim();
 if (!keys) live.refresh = () => null; // nothing to ask Metro with
 await live.wake(); // reminders go on after a restart
-const env = { LIVE: { idFromName: name => name, get: () => live } };
+const env = { LIVE: { idFromName: name => name, get: () => live }, AROUND: { idFromName: name => name, get: () => near } };
 
 // ---- WebSockets: we only ever send, so all we read is close, ping and pong
 
@@ -72,8 +73,8 @@ class Socket {
   alive = true;
   left = Buffer.alloc(0);
 
-  constructor(tcp, ip) {
-    this.tcp = tcp; this.ip = ip;
+  constructor(tcp, of, tags) {
+    this.tcp = tcp; this.of = of; this.tags = tags; // the Durable Object it belongs to, and what that one finds it by
     sockets.add(this);
     tcp.setNoDelay(true);
     tcp.setTimeout(0);
@@ -132,16 +133,19 @@ function upgrade(req, tcp) {
   const key = req.headers['sec-websocket-key'], ip = ipOf(req);
   let from = null;
   try { from = new URL(req.headers.origin).host; } catch {}
-  if (req.url.split('?')[0] !== '/api/live') return refuse('404 Not Found');
-  if (req.method !== 'GET' || req.headers.upgrade?.toLowerCase() !== 'websocket' || !key || req.headers['sec-websocket-version'] !== '13') return refuse('400 Bad Request');
+  const [path, query] = req.url.split('?'), bus = path === '/api/around', it = bus ? near : live;
+  const on = bus ? wanted(new URLSearchParams(query)) : [], tags = bus ? ['ip:' + ip, ...on] : [ip];
+  if (!bus && path !== '/api/live') return refuse('404 Not Found');
+  if (req.method !== 'GET' || req.headers.upgrade?.toLowerCase() !== 'websocket' || !key || req.headers['sec-websocket-version'] !== '13' || (bus && !on.length)) return refuse('400 Bad Request');
   if (from !== req.headers.host?.toLowerCase()) return refuse('403 Forbidden'); // our own pages only
-  if (sockets.size >= MAX || ctx.getWebSockets(ip).length >= PER_IP) return refuse('429 Too Many Requests');
+  if (sockets.size >= MAX || it.ctx.getWebSockets(tags[0]).length >= PER_IP) return refuse('429 Too Many Requests');
 
   const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   tcp.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const s = new Socket(tcp, ip);
-  ctx.waitUntil(live.soon());
-  ctx.waitUntil(live.get().then(d => live.send([s], d)));
+  const s = new Socket(tcp, bus ? 'around' : 'live', tags);
+  if (bus) return near.ctx.waitUntil(near.welcome(s, on));
+  live.ctx.waitUntil(live.soon());
+  live.ctx.waitUntil(live.get().then(d => live.send([s], d)));
 }
 
 // ---- the files in public/, read once at the start
@@ -223,7 +227,7 @@ const server = createServer(async (req, res) => {
       let site = 'http://localhost';
       try { const from = new URL(req.headers.origin); if (from.host === req.headers.host?.toLowerCase()) site = from.origin; } catch {}
       const body = req.method === 'POST' || req.method === 'DELETE' ? await read(req) : undefined;
-      const r = await worker.fetch(new Request(site + path, { method: req.method, headers: site === 'http://localhost' ? {} : { Origin: site }, body }), env);
+      const r = await worker.fetch(new Request(site + req.url, { method: req.method, headers: site === 'http://localhost' ? {} : { Origin: site }, body }), env);
       return res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -241,7 +245,7 @@ server.listen(PORT, () => {
 });
 
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
-  clearTimeout(timer);
+  for (const { timer } of timers.values()) clearTimeout(timer);
   for (const s of [...sockets]) s.close(1001);
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();

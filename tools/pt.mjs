@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TITLE = 'Metro de Lisboa em direto, num mapa 3D · Metropolitano';
+const TITLE = 'Metro de Lisboa em direto, num mapa 3D · Transportes';
 const SHARE = 'Vê o metro de Lisboa a andar, em direto';
 const TEXT = 'Todos os comboios num mapa 3D, em direto, com as próximas chegadas e os avisos da tua linha. Toca num e segue viagem com ele.';
 const SWAPS = [

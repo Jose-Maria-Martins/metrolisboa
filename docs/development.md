@@ -13,6 +13,53 @@ If you move the site to another domain, change the `wss://` address in `public/_
 
 The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`. Each line decides for itself: one that Metro stops listing, without a notice, follows the timetable while the others stay live.
 
+## Carris, Carris Metropolitana and Gira
+
+They are off until a visitor turns them on in Map and settings, under Transport, and nothing of theirs is downloaded before that, except the list of Gira stations when a metro station is opened.
+
+A second Durable Object, `Around`, asks for the positions of the vehicles about every 15 seconds for everyone, and only for the sources somebody has on. It sends each visitor only the ones around the metro, with six fields each, through a WebSocket of its own (`/api/around?on=carris,cm`). If a source fails, the last answer stays for a minute and then the page says there is no data. The metro never waits for any of this.
+
+At a metro station:
+
+- **Carris** publishes no live arrivals, so its rows are only ever the timetable, and say so.
+- **Carris Metropolitana** has an estimate for some buses (`/api/around/stops?at=CG`, kept 25 seconds for everyone). Those rows have the live dot, and the others say timetable.
+- **Gira** shows the nearest station and how far it is in a straight line. With Gira on, it also says how many bikes are there (below).
+
+Up close (zoom 15.6) the vehicles are 3D models with their number above, and tapping one opens its page: the next stops, and a button to follow it.
+
+- A bus is drawn along its line, from where it was drawn to where it was last seen, for as long as passed between the two reports (15 to 30 seconds). It is always a little behind, never ahead of what is known. Away from its line it goes straight from one point to the other.
+- It never jumps (`aim()` and `spot()` in `public/around.js`). One that has fallen behind goes faster, up to 126 km/h, and only one more than 1.5 km away fades in at the new place. From afar the dots move in the same way.
+- Lines often pass twice in the same street. The stop a bus says it is going to, and where it was before, tell which time it is (`place()` in `public/around.js`).
+- The minutes to each stop are our estimate: from the last position, at the speed of the timetable. The page says so.
+- The lines are in `public/around/ways-carris.json` and `ways-cm.json`, asked for only up close or when a bus is opened. The distances in the timetable of Carris Metropolitana drift by up to 350 m, so `tools/around.mjs` puts each stop at the nearest point of the line.
+
+### Notices
+
+Alerts has a part for each one that is on. Carris Metropolitana publishes its own (`/alerts`): `/api/around/notices` asks for them at most every 5 minutes for everyone, and gives those of the lines near the metro, for now and the next two days. Carris has them on its site only, and its terms don't allow copying them, so there is a link. Gira has none; the page lists the stations its live data says are out of service.
+
+### Free bikes
+
+Gira's free bikes are not open data. `Around` reads them from the database of the Gira app (Firestore, run by VAIMOO), with the app's own key, because the owner of this site decided so. It may stop working, or EMEL may ask for it to stop: without the secret `GIRA_KEY` nobody is asked, and the page says it doesn't know.
+
+It asks once a minute for everyone, only while somebody has Gira on, and only for the stations: never bikes, trips or people. A visitor gets `{ now, of: 'gira', v: { station: [bikes, free docks, electric bikes or null, unix seconds, out of use, name, lon, lat, docks] } }`. Stations missing from EMEL's list show too, without opening hours.
+
+Neither Carris nor Carris Metropolitana says under which licence its data may be used, or how often it may be asked for.
+
+Positions, stops and timetables come from:
+
+- https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS and `/realtime/vehiclepositions` (GTFS Realtime, seconds, no direction to point at)
+- https://api.carrismetropolitana.pt/v2 (`/vehicles`, in milliseconds, `/arrivals/by_stop/:id`, `/alerts`, `/stops` and `/gtfs`). Its timetable writes some stops as 360363 and the rest of the API as 060363.
+- https://dados.emel.pt (Gira stations, CC BY-SA 4.0)
+- the city's [cycle network](https://geodados-cml.hub.arcgis.com) (CC0): only what is built and only inside Lisbon. The map shows it with Gira, solid where bikes have their own way and dashed on quiet streets shared with cars. Trails through the woods stay out. The same service says how many docks each Gira station has.
+
+### Refresh their timetable
+
+```
+node tools/around.mjs
+```
+
+It downloads about 200 MB, takes under a minute and writes `public/around/` and `src/stops.js`, to commit together. Carris only covers about two weeks at a time, so run it every week or so: it prints the last day. After that day the page hides Carris's times and says why, instead of showing wrong ones.
+
 ## Notifications
 
 `public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
@@ -21,6 +68,10 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 
 ## Files
 
+- `src/around.js`: Carris and Carris Metropolitana for everyone (`/api/around`), and `src/transit.js`: reads what they answer. Tested by `test/around.test.mjs` and `test/transit.test.mjs`.
+- `src/stops.js` and `public/around/`: stops, lines and timetables, made by `tools/around.mjs`.
+- `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
+- `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live` and `/api/push`, and talks to Metro.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
 - `src/push.js`: notifications: what is news on a line, which trips are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
@@ -56,7 +107,7 @@ With live trains, using your own [Metro API](https://api.metrolisboa.pt/store/) 
 
 ## Deploy
 
-Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`. A third one is optional: `CALENDAS_API_KEY`, a free key from https://calendas.pt, tells the site about public holidays, which run on the weekend timetable.
+Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`. A third one is optional: `CALENDAS_API_KEY`, a free key from https://calendas.pt, tells the site about public holidays, which run on the weekend timetable. So is `GIRA_KEY`, for the free bikes (see above).
 
 To run it on your own server, with Docker or Coolify, see [docker.md](docker.md).
 

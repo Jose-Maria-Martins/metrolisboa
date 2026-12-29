@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f0">
-<title>Lisbon metro live, every train in 3D · Metropolitano</title>
+<title>Lisbon metro live, every train in 3D · Transportes</title>
 <meta name="description" content="Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.">
 <link rel="canonical" href="https://metropolitano.pt/">
 <link rel="alternate" hreflang="en" href="https://metropolitano.pt/">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_GB">
 <meta property="og:locale:alternate" content="pt_PT">
-<meta property="og:site_name" content="Metropolitano">
+<meta property="og:site_name" content="Transportes">
 <meta property="og:title" content="Watch the Lisbon metro move, live">
 <meta property="og:description" content="Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.">
 <meta property="og:url" content="https://metropolitano.pt/">
@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The map of Lisbon at night with a yellow metro train in 3D, and a phone showing its next stops">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Metropolitano","alternateName":"metropolitano.pt","url":"https://metropolitano.pt/","inLanguage":["pt-PT","en"]},{"@type":"WebApplication","name":"Metropolitano","description":"Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.","url":"https://metropolitano.pt/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metropolitano.pt/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Transportes","alternateName":"metropolitano.pt","url":"https://metropolitano.pt/","inLanguage":["pt-PT","en"]},{"@type":"WebApplication","name":"Transportes","description":"Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.","url":"https://metropolitano.pt/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metropolitano.pt/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}]}</script>
 <link rel="icon" href="icon.png" type="image/png" sizes="192x192">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -33,6 +33,7 @@
 <link rel="preload" href="vendor/inter-latin-wght-normal-5.2.5.woff2" as="font" type="font/woff2" crossorigin>
 <link href="vendor/maplibre-gl-4.7.1.css" rel="stylesheet">
 <link href="app.css" rel="stylesheet">
+<link href="around.css" rel="stylesheet">
 </head>
 <body>
 <script src="boot.js"></script>
@@ -56,7 +57,7 @@
   <button class="credit" id="credit">© OpenStreetMap</button>
   <header data-grip>
     <button class="handle" id="handle" aria-label="Panel details" aria-expanded="false" aria-controls="body"></button>
-    <h1 class="brand"><button id="name" aria-label="Metropolitano"><svg viewBox="0 0 161.5 27.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 20V4.6a1.6 1.6 0 0 1 2.9-1L7.6 11l4.7-7.4a1.6 1.6 0 0 1 2.9 1V20" transform="translate(1.5)"/><path d="M0 14.2h10V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h5" transform="translate(21.7)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(36.7)"/><path d="M0 20V12a4 4 0 0 1 4-4h1.4" transform="translate(46.2)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(55.5)"/><path d="M0 25.6V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H0" transform="translate(70.5)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(85.5)"/><path d="M0 3V20" transform="translate(100.5)"/><path d="M0 8V20M0 3.1v.01" transform="translate(105.5)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(110.5)"/><path d="M10 20V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h6" transform="translate(120)"/><path d="M0 20V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v8" transform="translate(135)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(150)"/></svg></button></h1>
+    <div class="brand"><h1><button id="name" aria-label="Transportes"><svg viewBox="0 0 143.1 27.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 3H13.4M6.7 3V20" transform="translate(1.5)"/><path d="M0 20V12a4 4 0 0 1 4-4h1.4" transform="translate(15.5)"/><path d="M10 20V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h6" transform="translate(24.8)"/><path d="M0 20V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v8" transform="translate(39.8)"/><path d="M9 8H3.1a3 3 0 0 0 0 6h2.8a3 3 0 0 1 0 6H0" transform="translate(54.8)"/><path d="M0 25.6V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H0" transform="translate(68.8)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(83.8)"/><path d="M0 20V12a4 4 0 0 1 4-4h1.4" transform="translate(98.8)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(108.1)"/><path d="M0 14.2h10V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h5" transform="translate(117.6)"/><path d="M9 8H3.1a3 3 0 0 0 0 6h2.8a3 3 0 0 1 0 6H0" transform="translate(132.6)"/></svg></button></h1><button class="ibtn" id="gear" aria-label="Map and settings"><svg data-i="gear" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 5.6L10.6 3.2L13.4 3.2L13.7 5.6L15.3 6.3L17.2 4.8L19.2 6.8L17.7 8.7L18.4 10.3L20.8 10.6L20.8 13.4L18.4 13.7L17.7 15.3L19.2 17.2L17.2 19.2L15.3 17.7L13.7 18.4L13.4 20.8L10.6 20.8L10.3 18.4L8.7 17.7L6.8 19.2L4.8 17.2L6.3 15.3L5.6 13.7L3.2 13.4L3.2 10.6L5.6 10.3L6.3 8.7L4.8 6.8L6.8 4.8L8.7 6.3z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
     <label class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" type="search" placeholder="Station or line" autocomplete="off" enterkeyhint="search" aria-label="Search stations and lines">
@@ -82,6 +83,8 @@
 <script defer src="mapstyle.js"></script>
 <script defer src="sheet.js"></script>
 <script defer src="feel.js"></script>
+<script defer src="buses.js"></script>
+<script defer src="around.js"></script>
 <script defer src="app.js"></script>
 <!-- counts visits, without cookies; "spa" off so moving the map is not counted -->
 <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "17887f7bca32487ea94cb7810b66b2d9", "spa": false}'></script>

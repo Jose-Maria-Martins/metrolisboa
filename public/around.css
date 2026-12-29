@@ -1,0 +1,147 @@
+/* The rest of Lisbon's transport (around.js). Quiet on purpose: greys, so the four lines of the metro stay the bright ones; only Gira keeps its own green.
+   The map reads these colours too. */
+:root{
+  --ar-bus:#55606e;--ar-bus-ink:#fff;--ar-tram:#a0522d;--ar-tram-ink:#fff;--ar-lift:#a0522d;--ar-lift-ink:#fff;
+  --ar-cm:#fff;--ar-cm-ink:#2c343e;--ar-cm-edge:#7b8695;--ar-gira:#79c000;--ar-gira-logo:#fff;--ar-gira-ink:#172400;--ar-lane:#93c447;--ar-ring:#19478e;--ar-idle:#a9afb6;--ar-idle-logo:#fff;--ar-ends:#000;--ar-rim:rgba(255,255,255,.85);--ar-stop:#fff;--ar-stop-edge:#7b8695;
+  --ar-bus-body:#7d8b9d;--ar-cm-body:#eceff2;--ar-top:#f2efe6 /* the 3D ones: white coaches, and the roof of the others */
+}
+:root[data-theme=dark]{
+  --ar-bus:#a9b3c0;--ar-bus-ink:#14181e;--ar-tram:#dc9670;--ar-tram-ink:#1e120b;--ar-lift:#dc9670;--ar-lift-ink:#1e120b;
+  --ar-cm:#242a33;--ar-cm-ink:#dde3ea;--ar-cm-edge:#8691a0;--ar-gira:#79c000;--ar-gira-logo:#fff;--ar-gira-ink:#172400;--ar-lane:#5c8a17;--ar-ring:#4c86dd;--ar-idle:#596069;--ar-idle-logo:#c3c8cf;--ar-ends:#fff; /* lighter than their own blue and black, which can't be seen on dark cards */--ar-rim:rgba(12,14,18,.7);--ar-stop:#1b2027;--ar-stop-edge:#8691a0;
+  --ar-bus-body:#8f9caf;--ar-cm-body:#d9dee4;--ar-top:#e4dfd2
+}
+/* the number of a line, as on the map */
+.ar-no{display:inline-grid;flex:none;place-items:center;min-width:34px;height:18px;padding:0 5px;border-radius:5px;background:var(--ar-bus);color:var(--ar-bus-ink);font-size:11px;font-weight:600;line-height:18px;font-variant-numeric:tabular-nums}
+.ar-no.tram,.ar-no.lift{border-radius:9px;background:var(--ar-tram);color:var(--ar-tram-ink)}
+.ar-no.cm{background:var(--ar-cm);color:var(--ar-cm-ink);box-shadow:inset 0 0 0 1px var(--ar-cm-edge)}
+.ar-no.gira{border-radius:9px;background:var(--ar-gira);color:var(--ar-gira-logo)}
+.ar-no.gira.idle{background:var(--ar-idle);color:var(--ar-idle-logo)}
+.ar-no svg{width:20px;height:13px}
+.ar-no,.ar-key{transition:background-color .7s,color .7s,box-shadow .7s,opacity .2s}
+
+/* ---------- Map and settings ---------- */
+.ar-key{flex:none;width:9px;height:9px;margin:0 3px 0 2px;border-radius:50%;background:var(--ar-bus)}
+.ar-key.cm{background:var(--ar-cm);box-shadow:inset 0 0 0 1.5px var(--ar-cm-edge)}
+.ar-key.gira{background:var(--ar-gira)}
+[aria-checked=false] .ar-key{opacity:.45}
+.ar-key.metro{background:conic-gradient(from 45deg,var(--D) 0 25%,var(--C) 0 50%,var(--B) 0 75%,var(--A) 0)}
+.sw.mode{padding:10px 0}
+.sw.mode small{display:block;font-size:var(--t2);line-height:1.35;color:var(--mute)}
+
+/* ---------- About ---------- */
+.about .fine+.fine{margin-top:8px;line-height:1.55}
+.about .fine a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--mute)}
+
+/* ---------- at a station ---------- */
+.ar .way{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.ar h3{margin:0 0 2px}
+.ar .ar-no{min-width:39px}
+.ar .go.none{color:var(--ink)}
+.ar .go small{overflow:hidden;text-overflow:ellipsis}
+.ar .go .in small{display:inline}
+.ar .go .at{text-align:right}
+.ar .go .at small{margin-left:0;display:block}
+.ar .in{white-space:nowrap}
+.ar .live>.dot{margin-right:7px;vertical-align:middle}
+.ar .note{padding:4px 0 6px}
+.ar-more{display:flex;align-items:center;gap:6px;min-height:var(--train);font-size:var(--t2);color:var(--mute)}
+.ar-rest{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .4s var(--ease),opacity .28s,visibility .4s}
+.ar-rest>div{min-height:0;overflow:hidden}
+.ar-rest.on{grid-template-rows:1fr;visibility:visible;opacity:1}
+.ar-more .chev{transform:rotate(90deg);transition:transform .3s var(--ease)}
+.ar-more[aria-expanded=true] .chev{transform:rotate(-90deg)}
+@media(hover:hover){.ar-more:hover{color:var(--ink)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- the card on the map ---------- */
+.ar-cards{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ar-card{position:absolute;left:0;top:0;width:0;height:0}
+.ar-card>div{position:absolute;left:var(--dx,0);bottom:15px;width:max-content;max-width:min(270px,calc(100vw - 16px));padding:7px 11px 8px;border-radius:12px;background:var(--tag);box-shadow:0 0 0 1px var(--tag-edge),0 2px 10px rgba(0,0,0,.25);color:var(--name);font-family:Inter,system-ui,sans-serif;font-size:12.5px;line-height:1.4;opacity:0;transform:translate(-50%,4px);transition:opacity .16s,transform .25s var(--ease)}
+.ar-card.on>div{opacity:1;transform:translate(-50%,0)}
+.ar-card.below>div{bottom:auto;top:15px}
+.ar-card b{display:flex;align-items:center;gap:7px;font-weight:600}
+.ar-card small{display:block;margin-top:2px;font-size:11.5px;color:var(--mute)}
+.ar-card em{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;font-style:normal}
+.ar-card em small{margin:0}
+
+/* ---------- a bus in the panel: as a train ---------- */
+.ar-vh .ar-no{min-width:39px;height:20px;line-height:20px}
+.ar-vh .ar-no.gira{min-width:20px;padding:0;border-radius:10px}
+.ar-seen{margin-top:8px;font-size:var(--t2);color:var(--mute)}
+.ar-seen+.acts{margin-top:12px}
+.ar-cap{display:flex;align-items:baseline;gap:8px}
+.ar-cap h3{flex:1;margin:0}
+.ar-cap span{font-size:var(--t2);color:var(--mute)}
+.ar-next li>div{display:flex;align-items:center;gap:12px;min-height:var(--train);padding-left:24px}
+.ar-next .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-next~.fine{margin-top:4px;font-size:var(--t2);color:var(--mute)}
+.ride .who>.ar-no{min-width:39px;height:20px;line-height:20px}
+
+/* ---------- a Gira station ---------- */
+.under .ar-quiet{margin-top:8px;line-height:1.45;color:var(--soft)}
+.under .state{margin-top:8px;font-size:inherit;color:var(--ink)}
+.ar-count{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ar-count b{display:block;font-size:30px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ar-count span{font-weight:500}
+.ar-count small{display:block;margin-top:1px;font-size:var(--t2);color:var(--mute)}
+.ar-docks{display:flex;gap:2px;margin-top:12px}
+.ar-docks i{flex:1;max-width:16px;height:16px;border-radius:3px}
+:is(.ar-docks,.ar-keys) i.any{background:var(--ar-gira)}
+:is(.ar-docks,.ar-keys) i.electric{background:var(--ink)}
+:is(.ar-docks,.ar-keys) i.free{box-shadow:inset 0 0 0 1px var(--faint)}
+:is(.ar-docks,.ar-keys) i.idle{background:var(--press)}
+.under .ar-keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+.ar-keys span{display:flex;align-items:center;gap:6px}
+.ar-keys i{width:9px;height:9px;border-radius:2px}
+.under .state~.acts,.under .ar-quiet~.acts{margin-top:14px}
+
+/* ---------- what each one shows, in Map and settings ---------- */
+.sw.part{padding-left:32px;min-height:calc(var(--tap) + 2px);margin-top:0}
+.sw.part::before{left:16px}
+.sw.part+.sw.part::before{top:-50%;height:calc(100% + 2px)}
+:is(.sw.part,.picks)+.sw.mode{margin-top:12px}
+.picks+.sw.mode{border-top:1px solid var(--line)}
+.tab .picks{margin:12px 0 16px}
+.tab .shows{margin-bottom:4px}
+.tab>:first-child,.tab>.shows:first-child h3{margin-top:0}
+.tabs{margin:4px 0 16px}
+/* the second name is the longer one */
+.tabs .seg{--u:calc((100% - 8px)/5)}
+.tabs .seg button{flex:2 1 0;padding:0;white-space:nowrap}
+.tabs .seg button+button{flex-grow:3}
+.tabs .seg::before{left:calc(3px + var(--i)*(var(--u)*2 + 2px));width:calc(var(--u)*(2 + var(--i)));transform:none;transition:left .3s var(--ease),width .3s var(--ease)}
+.ar .way>.go:first-child{border-top:0}
+
+/* ---------- at home, and the page of each ---------- */
+.ar-tiles{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.ar-tiles button{display:grid;justify-items:center;gap:4px;padding:10px 4px 9px;border-radius:10px;background:var(--raised);font-size:var(--t2);font-weight:500;white-space:nowrap;transition:background-color .2s,transform .2s var(--ease)}
+.ar-tiles button:active{transform:scale(.95)}
+@media(hover:hover){.ar-tiles button:hover{background:var(--press)}}
+.ar-tiles button:only-child{grid-auto-flow:column;justify-content:center;align-items:center;gap:8px}
+.ar-glyph{flex:none;width:32px;height:22px}
+.ar-glyph.gira{color:var(--ar-gira)}
+.ar-glyph.gira.idle{color:var(--mute)}
+.ar-glyph.carris{fill:#fbc707}
+.ar-glyph.carris .b{fill:var(--ar-ring)}
+.ar-glyph.cm{width:42px;stroke:#ffd400}
+.ar-glyph.cm circle{fill:var(--ar-ends);stroke:none}
+.ar-total{margin-bottom:4px}
+
+.nometro>header .run{display:none}
+
+.ar-total~.ar .go{min-height:52px;padding:6px 0}
+.ar-total~.ar .go .grow{line-height:1.3}
+.ar-total~.ar .go .grow small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:var(--t2);color:var(--mute)}
+
+/* ---------- notices ---------- */
+.alerts h3{margin:18px 0 8px}
+.alerts .vh+h3,.alerts .vh+.ar-notices>h3:first-child{margin-top:4px}
+.ar-notices .ar-quiet{margin:0 0 4px}
+.ar-notices .notice b{overflow-wrap:anywhere}
+.ar-notices .notice small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ar-text{white-space:pre-line}
+:is(a,button).calm{width:100%;color:var(--soft);text-align:left;text-decoration:none}
+:is(a,button).calm>svg{flex:none;width:16px;height:16px;color:var(--mute)}
+button.calm>.chev{width:12px;height:12px}
+.ar-notices a.calm{border-top:0}
+.ar-seen:has(+.calm){margin-bottom:12px}

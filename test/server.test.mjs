@@ -63,5 +63,15 @@ test('the server used with Docker', async t => {
       assert.equal((await get(port, '/api/live', ws)).status, 403);
       assert.equal((await get(port, '/api/live', { ...ws, Origin: 'https://mapa.example' })).status, 101); // https outside, http inside
     });
+    // no buses are asked for here: that would call Carris
+    await t.test('/api/around: our pages only, and only for sources we know', async () => {
+      const ws = { Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13', Host: 'mapa.example' };
+      assert.equal((await get(port, '/api/around?on=carris', { ...ws, Origin: 'https://other.example' })).status, 403);
+      for (const q of ['', '?on=', '?on=toString,x']) assert.equal((await get(port, '/api/around' + q, { ...ws, Origin: 'https://mapa.example' })).status, 400, q);
+      assert.equal((await get(port, '/api/around?on=carris')).status, 400);
+      for (const q of ['', '?at=XX', '?at=toString']) assert.equal((await get(port, '/api/around/stops' + q)).status, 404, q);
+      assert.equal((await get(port, '/around/gira')).status, 404);
+      assert.equal((await get(port, '/around/gira.json')).h['content-type'], 'application/json');
+    });
   } finally { p.removeAllListeners('exit'); p.kill(); }
 });

@@ -1,11 +1,11 @@
-<h1 align="center">Metropolitano</h1>
+<h1 align="center">Transportes</h1>
 
 <p align="center">
   <b>Every Lisbon metro train, live on a 3D map.</b><br>
   Tap one and ride along.
 </p>
 
-<p align="center"><a href="https://metropolitano.pt"><img src="public/share.jpg" width="720" alt="A yellow 3D metro train on a dark map of Lisbon, with the name Metropolitano and the symbols of the four lines"></a></p>
+<p align="center"><a href="https://metropolitano.pt"><img src="public/share.jpg" width="720" alt="A yellow 3D metro train on a dark map of Lisbon, with the name Transportes and the symbols of the four lines"></a></p>
 
 <p align="center"><b><a href="https://metropolitano.pt">Open the map</a></b>, on your phone or your computer. Nothing to install, no account.</p>
 
@@ -43,6 +43,8 @@ Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/)
 Saw a train in the wrong place? [Open an issue](https://github.com/Jose-Maria-Martins/metrolisboa/issues) with the station and the time. To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). [How it works](docs/development.md) explains each file, the live data and how to refresh the timetable.
 
 ## Credits
+
+Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana). Gira stations: [EMEL](https://dados.emel.pt), shortened, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `public/around/gira.json`. Cycle lanes: [Câmara Municipal de Lisboa](https://geodados-cml.hub.arcgis.com) (CC0).
 
 Arrival times and timetable: [Metropolitano de Lisboa](https://www.metrolisboa.pt) (live data under CC BY 4.0). Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 
