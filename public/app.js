@@ -16,7 +16,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike on 31 December. Closed from 6:30 to 19:00, then a few trains until 2:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', seeOpen: 'See open stations', hideOpen: 'Hide open stations', strikeOpen: 'Strike on 31 December: open from 19:00 to 2:00.', strikeClosed: 'Strike on 31 December: this station is closed.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
@@ -40,7 +40,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro a 31 de dezembro. Fechado das 6:30 às 19:00, depois poucos comboios até às 2:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', seeOpen: 'Ver estações abertas', hideOpen: 'Esconder estações abertas', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 2:00.', strikeClosed: 'Greve a 31 de dezembro: esta estação está fechada.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
@@ -167,9 +167,19 @@ function posOf(p, rel) {
   return { m: p.ms[n - 1], i: n - 1, dwell: true };
 }
 
-// days with a Metro strike: no timetable trains, only the ones Metro reports live
-const STRIKES = ['20261231'];
-const strike = day => STRIKES.includes(ymd(day));
+// days with a Metro strike, each with the stations that open: no timetable trains, only the ones Metro reports live
+const STRIKES = { '20261231': ['RB', 'PO', 'CM', 'JZ', 'SS', 'MP', 'BC', 'SP', 'OD', 'CG', 'SA', 'RA', 'TE', 'AM', 'RO', 'CS', 'AP', 'OR'] };
+const strike = day => ymd(day) in STRIKES;
+// a day's service ends at 2:00 the next night
+const serviceDay = () => { const { day, sec } = now(); return sec < 2 * 3600 ? day - 1 : day; };
+// the strike to warn about, from 14:00 the day before: its open stations, and whether it is in force
+function strikeNow() {
+  const { day, sec } = now(), on = strike(serviceDay());
+  const d = on ? serviceDay() : strike(day) ? day : sec >= 14 * 3600 && strike(day + 1) ? day + 1 : null;
+  return d === null ? null : { on, open: STRIKES[ymd(d)] };
+}
+// no timetable trains today, or last night's strike service is still running
+const strikeService = () => strike(now().day) || strike(serviceDay());
 
 function activeTrains() {
   const { day, sec } = now();
@@ -400,7 +410,7 @@ if (!hasCam) {
   }).catch(() => {});
 }
 
-const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false };
+const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false };
 
 // not on 'load': that one waits for every tile, and a single slow one would keep the tracks and trains away
 map.once('style.load', () => { try { start(); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
@@ -694,12 +704,26 @@ function render() {
     }
   }
   if (fresh) body.scrollTop = 0;
+  paintClosed();
   renderRide();
   layout();
   syncHash();
 }
 setInterval(() => { refresh(); render(); }, 1000);
 
+// stations closed by a strike fade while it is in force, and before that while the list of open ones is open
+function paintClosed() {
+  const st = strikeNow(), fade = st && (st.on || S.openList);
+  for (const [s, el] of dots) el.classList.toggle('closed', !!fade && !st.open.includes(s.id));
+}
+// the warning on the home panel, which opens the list of open stations
+function strikeWarn() {
+  const st = strikeNow();
+  if (!st) return '';
+  const list = () => '<div class="opens">' + LINE_IDS.map(l => `<h4>${badge(l)}${esc(M.lines[l].name)}</h4><div>` +
+    LO[l].filter(([id]) => st.open.includes(id)).map(([id]) => `<button data-station="${esc(id)}">${esc(ST[id].name)}</button>`).join('') + '</div>').join('') + '</div>';
+  return `<div><button class="alert warn" data-strike aria-expanded="${S.openList}">${ICON.warn}<span>${esc(tr.strike)}${st.on ? ' ' + esc(tr.strikeLive) : ''}<b>${S.openList ? tr.hideOpen : tr.seeOpen}</b></span></button>${S.openList ? list() : ''}</div>`;
+}
 // says so when a line follows the timetable while others are live
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
 // a saved station with the next train each way, on each of its lines
@@ -708,22 +732,21 @@ function savedRow(id) {
   const rows = ST[id].lines.map(l => [l, [-1, 1].map(dir => deps.find(d => d.line === l && d.dir === dir)).filter(Boolean)]).filter(([, next]) => next.length);
   return `<button class="row sv" data-station="${esc(id)}"><span class="top"><span class="grow name">${esc(ST[id].name)}</span>${rows.length ? '' : ST[id].lines.map(badge).join('')}${chev}</span>` +
     (rows.map(([l, next]) => `<span class="nx">${badge(l)}${next.map(d => `<span class="to">${d.dir > 0 ? '↓' : '↑'} ${esc(d.head)}</span><b>${minsTxt(d.wait)}</b>`).join('')}</span>`).join('') ||
-      `<span class="muted">${ST[id].lines.some(l => on[l]) || strike(now().day) ? tr.noTrains : tr.noMore}</span>`) + '</button>';
+      `<span class="muted">${ST[id].lines.some(l => on[l]) || strikeService() ? tr.noTrains : tr.noMore}</span>`) + '</button>';
 }
 function viewHome() {
   const n = live.length;
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
   const { day, sec } = now();
   let first = '';
-  if (!n && !strike(day) && !(isLive && activeTrains().length)) {
+  if (!n && !strikeService() && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
-  const warn = strike(day) ? tr.strike : sec >= 14 * 3600 && strike(day + 1) ? tr.strikeSoon : ''; // the day before, from 14:00
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
   const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
   const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
-  return '<div class="home">' + (warn ? `<div class="alert warn">${ICON.warn}<span>${esc(warn)}</span></div>` : '') +
+  return '<div class="home">' + strikeWarn() +
     // phones: what the closed sheet ends on
     `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
@@ -778,18 +801,19 @@ function liveDepartures(sid) {
 
 function viewStation() {
   const s = ST[S.station];
-  const deps = departures(s.id);
+  const deps = departures(s.id), st = strikeNow();
   const dist = S.userPos ? Math.round(distM(S.userPos, [s.lon, s.lat])) : null;
   let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
     <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
     (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
+    (st ? `<div class="alert warn">${ICON.warn}<span>${st.open.includes(s.id) ? tr.strikeOpen : tr.strikeClosed}</span></div>` : '') +
     s.lines.filter(alertOf).map(l => `<div class="alert warn">${badge(l)}<span lang="pt">${esc(alertOf(l))}</span></div>`).join('') +
     `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${s.lines.some(l => on[l]) ? '<span class="dot sm"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag}</span></div>`;
   for (const l of s.lines) {
     const groups = {};
     for (const d of deps) if (d.line === l) (groups[d.head] ||= []).push(d);
     const gs = Object.entries(groups).sort((a, b) => a[1][0].dir - b[1][0].dir || a[0].localeCompare(b[0]));
-    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] || strike(now().day) ? tr.noTrains : tr.noMore}</p>`; continue; }
+    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] || strikeService() ? tr.noTrains : tr.noMore}</p>`; continue; }
     for (const [head, list] of gs) {
       // arrows match the line diagram: direction 1 runs down it
       html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} ${esc(tr.to(head))}</h4>` + list.slice(0, 3).map(d => {
@@ -1094,6 +1118,7 @@ body.addEventListener('click', e => {
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) toggleFollow();
+  else if ('strike' in b.dataset) { S.openList = !S.openList; render(); if (S.openList && narrow()) setExpanded(true); }
   else if ('fit' in b.dataset) { if (narrow()) setExpanded(false); fitLine(S.line); }
   else if ('save' in b.dataset) toggleSaved(S.station);
   else if ('more' in b.dataset) {
