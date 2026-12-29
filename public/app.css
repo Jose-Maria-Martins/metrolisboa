@@ -60,6 +60,8 @@
 
 *,*::before,*::after{box-sizing:border-box}
 *{min-width:0}
+/* two quick taps are two taps: phones would zoom the page. Two fingers still do, and anything below can ask for less */
+:where(*){touch-action:manipulation}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 /* the sheet reaches far below the screen: clipped, so nothing (a keyboard, a focused box) can scroll the page to it */
