@@ -545,7 +545,7 @@ window.Around = (() => {
     }
     function follow() {
       const x = card && find(card); if (!x) return;
-      const p = map.project(placeOf(card, x)), r = panel.getBoundingClientRect(), half = card.w / 2, under = p.y < card.h + (narrow() ? 78 : 24);
+      const p = map.project(placeOf(card, x)), r = panel.getBoundingClientRect(), half = card.w / 2, under = p.y < card.h + (narrow() ? document.getElementById('bar').offsetTop + 66 : 24);
       const min = !narrow() && p.y - card.h - 20 < r.bottom ? r.right + 8 : 8;
       card.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
       card.box.style.setProperty('--dx', Math.round(Math.max(min + half - p.x, Math.min(0, innerWidth - 8 - half - p.x))) + 'px');

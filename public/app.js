@@ -1534,7 +1534,7 @@ addEventListener('resize', () => { paintSrc(); render(); });
 // the keyboard lies over the page: keep the last results above it, and the page where it is
 for (const e of ['resize', 'scroll']) visualViewport?.addEventListener(e, () => {
   if (visualViewport.scale > 1.01) return; // zoomed in with two fingers
-  const keys = document.documentElement.clientHeight - visualViewport.height;
+  const keys = document.body.clientHeight - visualViewport.height; // not <html>: installed on an iPhone it says less than the whole screen
   panel.style.setProperty('--keys', keys > 80 ? Math.round(keys) + 'px' : '0px');
   if (narrow() && (visualViewport.offsetTop > 0 || scrollY > 0)) scrollTo(0, 0);
 });

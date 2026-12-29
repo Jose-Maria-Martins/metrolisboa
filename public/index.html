@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lisbon metro live, every train in 3D · Transportes</title>
 <meta name="description" content="Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.">
 <link rel="canonical" href="https://metropolitano.pt/">
@@ -39,6 +42,7 @@
 <script src="boot.js"></script>
 <div id="map" aria-label="3D map of the Lisbon metro"></div>
 
+<div class="mist" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="bar" id="bar" role="toolbar">
   <button class="near" id="near" aria-label="Nearest station"><svg data-i="near" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5 3.5 10.5l7 3 3 7z"/></svg><span>Near me</span></button>
   <button class="status" id="status"><time id="clock">--:--</time><span id="date"></span><span class="dot off"></span></button>

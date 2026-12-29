@@ -78,6 +78,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - At night Metro answers "Circulação encerrada" where a list should be. That is not a failure: `isClosed()` in `src/feed.js` turns it into no trains and closed lines.
 - A notice with wording `public/alerts.js` doesn't know shows as a plain "Notice" with Metro's own text. Add the phrase there, with a test.
 - On phones the bar is a column of round buttons at the top right, with no clock: notices, north while the map is turned, and nearest station. Map and settings opens with the gear at home. The dot on the notices says whether the trains are live, or takes the colour of a notice (`paintSrc()`).
+- Installed on an iPhone or an iPad, the map goes up under the time and the battery (`black-translucent` in `index.html`), and `.mist` in `app.css` blurs it there. iOS reads that tag when the icon is added, so after changing it the icon has to be removed and added again. Whatever sits at the top needs `env(safe-area-inset-top)`, and there `<html>` can say it is shorter than the screen: measure `<body>`.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.
 - `public/pt.html` is made from `public/index.html`. After changing `index.html`, run `node tools/pt.mjs`.
 - Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day, and write what is known about it in `strikeSoon` in `TXT`: it shows from 14:00 the day before.

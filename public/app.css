@@ -31,6 +31,7 @@
 @property --t-water{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --t-road{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --t-shade{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --mist{syntax:'<color>';inherits:true;initial-value:transparent}
 :root{
   --on:#fff; /* on a line's colour */
   color-scheme:light;
@@ -40,8 +41,9 @@
   --lift:0 1px 2px rgba(21,24,27,.08),0 10px 30px rgba(21,24,27,.16);
   --A:#4E84C4;--B:#F4BC18;--C:#00AAA6;--D:#DF096F;
   --t-land:#eef0ea;--t-park:#cfe1c4;--t-water:#b5cfde;--t-road:#fff;--t-shade:#a9b8a0;
+  --mist:rgba(70,76,82,.58); /* iPhones write the time in white or in black over it: both have to be readable */
   --ease:cubic-bezier(.32,.72,0,1);
-  transition:--name .7s,--halo .7s,--tag .7s,--tag-edge .7s,--surface .7s,--card .7s,--glass .7s,--edge .7s,--raised .7s,--press .7s,--ink .7s,--soft .7s,--mute .7s,--faint .7s,--line .7s,--back .7s,--focus .7s,--good .7s,--old .7s,--bad .7s,--warn .7s,--warn-ink .7s,--t-land .7s,--t-park .7s,--t-water .7s,--t-road .7s,--t-shade .7s;
+  transition:--name .7s,--halo .7s,--tag .7s,--tag-edge .7s,--surface .7s,--card .7s,--glass .7s,--edge .7s,--raised .7s,--press .7s,--ink .7s,--soft .7s,--mute .7s,--faint .7s,--line .7s,--back .7s,--focus .7s,--good .7s,--old .7s,--bad .7s,--warn .7s,--warn-ink .7s,--t-land .7s,--t-park .7s,--t-water .7s,--t-road .7s,--t-shade .7s,--mist .7s;
   /* sizes in the card: text, small text, a line's symbol, a row. Smaller on computers, below */
   --t:14px;--t2:13px;--sym:24px;--tap:44px;--train:40px;--in:42px;--gap:16px
 }
@@ -52,7 +54,8 @@
   --surface:#15171b;--card:#24272e;--glass:rgba(18,20,25,.78);--frost:blur(20px) saturate(1.5) brightness(1.5);--edge:rgba(255,255,255,.12);--raised:rgba(255,255,255,.1);--press:rgba(255,255,255,.17);--ink:#eceef1;--soft:rgba(236,238,241,.74);--mute:rgba(236,238,241,.55);--faint:rgba(236,238,241,.32);--line:rgba(255,255,255,.07);--back:#2a2d34;
   --focus:#7db3ff;--good:#3ecb82;--old:#f0a63a;--bad:#ff6b5e;--warn:rgba(240,166,58,.15);--warn-ink:#ffdc94;
   --lift:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.32);
-  --t-land:#1b2020;--t-park:#1d3325;--t-water:#0f2c40;--t-road:#3a4148;--t-shade:#0b0e0f
+  --t-land:#1b2020;--t-park:#1d3325;--t-water:#0f2c40;--t-road:#3a4148;--t-shade:#0b0e0f;
+  --mist:rgba(13,15,19,.64)
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -63,6 +66,19 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:relative;overflow:clip}
 body{font:400 15px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--back);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 #map{position:absolute;inset:0;background:var(--back)}
+/* installed on an iPhone or an iPad the map goes up to the edge of the screen, under the time and the battery: there it blurs little by little.
+   Each layer blurs what the one before it left, and ends higher up, so there is no line where it starts */
+.mist{display:none;position:absolute;z-index:1;left:0;right:0;top:0;height:calc(env(safe-area-inset-top)*1.8);pointer-events:none}
+.mist i{position:absolute;inset:0;-webkit-backdrop-filter:blur(var(--b));backdrop-filter:blur(var(--b));-webkit-mask-image:linear-gradient(#000 var(--from),rgba(0,0,0,.74) calc(var(--from) + var(--run)*.3),rgba(0,0,0,.26) calc(var(--from) + var(--run)*.7),transparent calc(var(--from) + var(--run)));mask-image:linear-gradient(#000 var(--from),rgba(0,0,0,.74) calc(var(--from) + var(--run)*.3),rgba(0,0,0,.26) calc(var(--from) + var(--run)*.7),transparent calc(var(--from) + var(--run)))}
+.mist i:nth-child(1){--b:1px;--from:30%;--run:70%}
+.mist i:nth-child(2){--b:2.5px;--from:12%;--run:68%}
+.mist i:nth-child(3){--b:6px;--from:0%;--run:62%}
+.mist::after{content:"";position:absolute;inset:0;background:var(--mist);-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.93) 20%,rgba(0,0,0,.76) 38%,rgba(0,0,0,.48) 55%,rgba(0,0,0,.22) 72%,rgba(0,0,0,.06) 88%,transparent);mask-image:linear-gradient(#000,rgba(0,0,0,.93) 20%,rgba(0,0,0,.76) 38%,rgba(0,0,0,.48) 55%,rgba(0,0,0,.22) 72%,rgba(0,0,0,.06) 88%,transparent)}
+@media(display-mode:standalone){
+  .mist{display:block}
+  /* there an iPhone's 100% leaves out the height of that strip, which then shows empty at the bottom */
+  @supports(-webkit-touch-callout:none){html,body{height:100vh}}
+}
 h1,h2,h3,p,ol{margin:0;padding:0;font-weight:400}
 ol{list-style:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
@@ -177,7 +193,7 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .touring :is(.st,.tb>span){display:none}
 
 /* ---------- panel ---------- */
-.panel{position:absolute;z-index:3;left:16px;top:16px;width:288px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:12px;font-size:var(--t)}
+.panel{position:absolute;z-index:3;left:16px;top:calc(16px + env(safe-area-inset-top));width:288px;max-height:calc(100vh - 32px - env(safe-area-inset-top));display:flex;flex-direction:column;border-radius:12px;font-size:var(--t)}
 .panel>header{flex:none;padding:15px var(--gap) 0}
 .handle{display:none}
 .brand{position:relative;margin-bottom:14px;line-height:0}
@@ -354,7 +370,7 @@ h4+.go,h3+.go{border-top:0!important}
 @media(hover:hover){.rest:hover{background:var(--raised)}}
 
 /* ---------- the train being followed ---------- */
-.ride{position:absolute;z-index:2;right:16px;top:16px;width:min(320px,calc(100vw - 336px));padding:12px 13px 10px;border-radius:12px;font-size:12.5px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .3s var(--ease),visibility .2s}
+.ride{position:absolute;z-index:2;right:16px;top:calc(16px + env(safe-area-inset-top));width:min(320px,calc(100vw - 336px));padding:12px 13px 10px;border-radius:12px;font-size:12.5px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .3s var(--ease),visibility .2s}
 .ride.on{visibility:visible;opacity:1;transform:none}
 .ride .top{display:flex;align-items:center;gap:10px}
 .who{display:flex;align-items:center;gap:10px;flex:1;line-height:1.4}
@@ -673,7 +689,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .slider{display:none} /* the bar and the list say the same */
   .panel:not(.ishome)>header{padding-top:7px}
   .bar .near svg{margin-left:-2px}
-  .panel{max-height:calc(100dvh - 32px)}
+  .panel{max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
 }
 
 /* ---------- phones: the panel is a sheet (sheet.js moves it) ---------- */
