@@ -41,4 +41,4 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.
 - `public/pt.html` is made from `public/index.html`. After changing `index.html`, run `node tools/pt.mjs`.
 - Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day.
-- The timetable in `public/data.js` ends on 31 Dec 2026.
+- The timetable in `public/data.js` ends on 31 July 2027.
