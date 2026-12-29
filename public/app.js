@@ -15,7 +15,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
@@ -39,7 +39,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
@@ -716,10 +716,11 @@ function viewHome() {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
+  const warn = strike(day) ? tr.strike : sec >= 14 * 3600 && strike(day + 1) ? tr.strikeSoon : ''; // the day before, from 14:00
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
   const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
   const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
-  return '<div class="home">' + (strike(day) ? `<div class="alert warn">${ICON.warn}<span>${esc(tr.strike)}</span></div>` : '') +
+  return '<div class="home">' + (warn ? `<div class="alert warn">${ICON.warn}<span>${esc(warn)}</span></div>` : '') +
     // phones: what the closed sheet ends on
     `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +

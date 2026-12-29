@@ -40,5 +40,5 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - On phones the panel can't scroll until it is fully open. Until then a swipe on it opens it.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.
 - `public/pt.html` is made from `public/index.html`. After changing `index.html`, run `node tools/pt.mjs`.
-- Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day.
+- Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day, and write what is known about it in `strikeSoon` in `TXT`: it shows from 14:00 the day before.
 - The timetable in `public/data.js` ends on 31 July 2027.
