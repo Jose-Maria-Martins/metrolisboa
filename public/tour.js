@@ -6,7 +6,7 @@ window.Tour = {
     // where the camera looks from, in degrees off the train's own heading, at the start and at the end of a shot
     const RIDES = [[18.3, 72, -38, 14], [18.9, 73, 58, 104], [18.5, 68, 142, 204], [17, 64, -12, -58], [19.2, 71, -128, -72]];
     const wrap = d => ((d % 360) + 540) % 360 - 180, pick = a => a[Math.random() * a.length | 0];
-    let on = false, shot = null, n = 0, back = null, was = '', lastRide = -1, lock = null, quiet = 0;
+    let on = false, leaving = false, shot = null, n = 0, back = null, was = '', lastRide = -1, lock = null, quiet = 0;
 
     function ride() {
       const ok = trains().filter(t => !t.gone && !t.held && t.i > 0 && t.i < t.p.st.length - 1), other = ok.filter(t => t.p.line !== was), t = pick(other.length ? other : ok);
@@ -31,6 +31,11 @@ window.Tour = {
     const next = () => { const k = n++ % 5; return (k === 2 ? around() : k === 4 ? above() : ride()) || (n % 3 ? around() : above()); };
 
     function step(T, dt) {
+      if (leaving) { // the shot goes on while it fades
+        const v = shot?.view(calm() || !shot.seen ? 0 : Math.min(1, (T - shot.seen) / LONG), dt);
+        if (v) map.jumpTo(v);
+        return;
+      }
       if (!shot) { // behind the veil: go there, and wait a little for the streets to arrive
         shot = next(); shot.at = T; shot.seen = 0; cap.innerHTML = shot.cap;
       }
@@ -49,16 +54,21 @@ window.Tour = {
       start() {
         if (on) return;
         const c = map.getCenter(); back = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), padding: map.getPadding() };
-        on = true; shot = null; n = 0; map.stop(); el.hidden = false; void el.offsetWidth; veil.classList.add('on'); stir(); start();
+        on = true; shot = null; n = 0; map.stop(); el.classList.add('out'); el.hidden = false; void el.offsetWidth; el.classList.remove('out'); veil.classList.add('on'); stir(); start();
         navigator.wakeLock?.request('screen').then(l => { if (on) lock = l; else l.release(); }).catch(() => {});
       },
       stop() {
-        if (!on) return;
-        on = false; veil.classList.add('on'); cap.classList.remove('on');
+        if (!on || leaving) return;
+        leaving = true; el.classList.add('out'); veil.classList.add('on'); cap.classList.remove('on');
         lock?.release().catch(() => {}); lock = null;
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        map.jumpTo(back); end();
-        setTimeout(() => { if (on) return; veil.classList.remove('on'); setTimeout(() => { if (!on) el.hidden = true; }, FADE); }, 250);
+        // the page and the camera go back once the veil hides it
+        const fade = calm() ? 0 : FADE;
+        setTimeout(() => {
+          on = leaving = false;
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          map.jumpTo(back); end();
+          setTimeout(() => { if (on) return; veil.classList.remove('on'); setTimeout(() => { if (!on) el.hidden = true; }, fade); }, 150);
+        }, fade);
       }
     };
   }

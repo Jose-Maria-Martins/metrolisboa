@@ -952,11 +952,11 @@ function viewHome() {
   const notes = [first].filter(Boolean).map(x => `<p class="note">${esc(x)}</p>`).join('');
   const saved = savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span><span class="chip">${ST[id].lines.map(badge).join('')}</span>${chev}</button>`).join('');
   const al = alerts(), on = [...new Set(al.flatMap(n => n.lines))], known = notices(), shut = known?.length && known.every(n => n.kind === 'closed');
-  // the closed sheet on phones ends on the lines, or on the notices when there are any
+  // the closed sheet on phones shows the notices and ends on the lines
   return `<div class="home">${notes}
-    <div class="row pick"${al.length ? '' : ' data-peek'}><button class="grow" data-go="lines">${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>
-    <button class="row" data-go="alerts"${al.length ? ' data-peek' : ''}>${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
-    ${saved ? `<h3>${tr.saved}</h3>${saved}` : ''}
+    <button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
+    <div class="row pick" data-peek><button class="grow" data-go="lines">${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>
+    ${saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
     <div class="more"><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
 }
 function viewLines() {
