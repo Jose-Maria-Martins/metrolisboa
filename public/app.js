@@ -131,6 +131,27 @@ function trainScale(z) {
 }
 const MPP = 40075016.686 * Math.cos(38.745 * Math.PI / 180) / 512; // metres per pixel at zoom 0
 const mpx = (m, z) => m / (MPP / 2 ** z);
+// half the width of the track bed in metres, as the map draws it
+const BED = [...WPX.map(([z, w]) => [z, w * 2.3]), [17, mpx(9.4, 17)]];
+function bedHalf(z) {
+  const i = BED.findIndex(b => z < b[0]);
+  if (i < 0) return 4.7;
+  const [z0, a] = BED[Math.max(0, i - 1)], [z1, b] = BED[i], f = i ? (2 ** (z - z0) - 1) / (2 ** (z1 - z0) - 1) : 0;
+  return (a + (b - a) * f) * MPP / 2 ** z / 2;
+}
+// where lines cross one goes over the other; the viaducts flatten out as you zoom away
+const BRIDGES = Bridges.find(G);
+function fitBridges(z) { const f = Math.min(1, Math.max(0, (z - 14.2) / 0.8)); for (const b of BRIDGES) Bridges.fit(b, trainScale(z), bedHalf(z), f * f * (3 - 2 * f)); }
+// a line for the map, cut where a viaduct takes its place: those parts (span) only show from afar
+const SPAN = 90; // metres each way: more than the gap under any viaduct, less than its ramps
+function trackParts(id) {
+  const g = G[id], cuts = BRIDGES.filter(b => b.line === id).map(b => b.m).sort((a, b) => a - b).flatMap(m => [m - SPAN, m + SPAN]), ms = [0, ...cuts, g.len];
+  return ms.slice(1).map((to, i) => ({
+    type: 'Feature', properties: { id, color: COLOR[id], ...(i % 2 ? { span: 1 } : {}) },
+    geometry: { type: 'LineString', coordinates: [at(g, ms[i]), ...g.xs.filter((_, k) => g.cum[k] > ms[i] && g.cum[k] < to), at(g, to)].map(toLL) }
+  }));
+}
+const rise = (line, m) => { let h = 0; for (const b of BRIDGES) if (b.line === line) h = Math.max(h, Bridges.height(b, m)); return h; };
 
 // ---------- stations & patterns ----------
 const ST = Object.fromEntries(M.stations.map(s => [s.id, s]));
@@ -520,7 +541,7 @@ map.once('style.load', () => {
   }, firstSym);
   Scene.add(map, bsrc, firstSym);
 
-  map.addSource('tracks', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: LINE_IDS.map(id => ({ type: 'Feature', properties: { id, color: COLOR[id] }, geometry: { type: 'LineString', coordinates: G[id].xs.map(toLL) } })) } });
+  map.addSource('tracks', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: LINE_IDS.flatMap(trackParts) } });
   const wz = (...s) => ['interpolate', ['exponential', 2], ['zoom'], ...s];
   const metres = (m, from = 17) => wz(from, mpx(m, from), 22, mpx(m, 22));
   // track bed: wide enough for both directions at every zoom, real metres from z17
@@ -547,17 +568,20 @@ map.once('style.load', () => {
 
 // station markers
 const markers = {}, dots = []; // markers: the labelled one per station; dots: every marker as [station, element]
+const LIFTED = []; // the dots on a viaduct
 function addDot(s, lngLat, html) {
   const el = document.createElement('button');
   el.className = s.lines.length > 1 ? 'st hub' : 'st';
   el.innerHTML = html;
   el.addEventListener('click', e => { e.stopPropagation(); openStation(s.id, true); });
   dots.push([s, el]);
+  const over = s.lines.map(l => [l, M.lines[l].m[s.id]]).filter(([l, m]) => distM(toLL(at(G[l], m)), lngLat) <= 12 && BRIDGES.some(b => b.line === l && Math.abs(b.m - m) < 400));
   const m = new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-6, -9] });
   // on the terrain map MapLibre reads the screen back for every marker on every frame, to fade those behind a hill.
   // Stations always show, and the wait for the GPU held up everything else, timers included.
   m._updateOpacity = () => {};
   m.setLngLat(lngLat).addTo(map);
+  if (over.length) LIFTED.push({ m, el, over, xy: toXY(lngLat), up: 0 });
   return el;
 }
 for (const s of M.stations) {
@@ -603,11 +627,13 @@ function drawTrain(t, s, z) {
   t.xy = [];
   // the ground where the cars meet; from afar one height does for the whole train
   const near = map.terrain && z > 14, z0 = ground(at(g, head)), hs = Array.from({ length: NCARS + 1 }, (_, k) => near && k ? ground(at(g, head - dir * k * STEP)) : z0);
+  const lift = m => rise(t.p.line, m);
+  for (let k = 0; k <= NCARS; k++) hs[k] += lift(head - dir * k * STEP);
   t.z = hs;
   let zf = hs[NCARS];
   if (moving && z > 11.5) for (let k = 0; k < 8; k++) {
     const m = head - dir * (NCARS * STEP + k * 24), [x, y, ux, uy] = piece(g, m - dir * 24, m, off);
-    const zb = near ? ground(at(g, m - dir * 24)) : z0;
+    const zb = (near ? ground(at(g, m - dir * 24)) : z0) + lift(m - dir * 24);
     trainGL.flat(2, x, y, ux, uy, 12, 0.9 * s, rgb, a * 0.6 * (1 - (k + 1) / 8), a * 0.6 * (1 - k / 8), zf, zb);
     zf = zb;
   }
@@ -617,7 +643,25 @@ function drawTrain(t, s, z) {
     if (trainGL.dark && z > 14.5) trainGL.flat(3, x, y, ux, uy, CAR / 2 + 4, 6.5 * s, BEAM, 0.34 * a, 0.34 * a, hs[k], hs[k + 1]);
     trainGL.flat(0, x, y, ux, uy, CAR / 2 + 0.7, 2.3 * s, BLACK, 0.42 * a, 0.42 * a, hs[k], hs[k + 1]);
     trainGL.car(x, y, ux, uy, rgb, a, k === 0 ? 1 : k === 3 ? 3 : 0, k === 5 ? 2 : k === 2 ? 3 : 0, hs[k], hs[k + 1]);
-    if (k === 0) { t.dir = [ux, uy]; if (z > 15) trainGL.flat(1, x + ux * (CAR / 2 + 15), y + uy * (CAR / 2 + 15), ux, uy, 15, 2.6 * s, BEAM, (trainGL.dark ? 0.8 : 0.55) * a, (trainGL.dark ? 0.8 : 0.55) * a, near ? ground([x + ux * (CAR / 2 + 30), y + uy * (CAR / 2 + 30)]) : z0, z0); }
+    if (k === 0) { t.dir = [ux, uy]; if (z > 15) trainGL.flat(1, x + ux * (CAR / 2 + 15), y + uy * (CAR / 2 + 15), ux, uy, 15, 2.6 * s, BEAM, (trainGL.dark ? 0.8 : 0.55) * a, (trainGL.dark ? 0.8 : 0.55) * a, (near ? ground([x + ux * (CAR / 2 + 30), y + uy * (CAR / 2 + 30)]) : z0) + lift(head + dir * 30), hs[0]); }
+  }
+}
+
+// the colours the tracks have on the map now
+const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+function deckLook(z) {
+  const p = id => MapStyle.paintOf(id, theme(), mapType, scene)['line-color'], far = p('track-case'), f = Math.min(1, Math.max(0, (z - far[3]) / (far[5] - far[3]))), a = rgbOf(far[4]), b = rgbOf(far[6]);
+  const ramp = (from, to) => Math.min(1, Math.max(0, (z - from) / (to - from)));
+  return { uBed: a.map((v, i) => v + (b[i] - v) * f), uEdge: rgbOf(p('track-edge')), uTie: rgbOf(p('ties1')), uRail: rgbOf(p('rail1')), uPx: MPP / 2 ** z, uFar: [ramp(17, 17.6), ramp(16.5, 17.2)] };
+}
+function drawBridges(z, box) {
+  const look = deckLook(z);
+  for (const b of BRIDGES) {
+    const { seen, inked } = tracks[b.line], alpha = seen * (S.line && S.line !== b.line ? 0.22 : 1), g = G[b.line], p = at(g, b.m), [lo, la] = toLL(p);
+    if (!alpha || (box && (lo < box.getWest() - .005 || lo > box.getEast() + .005 || la < box.getSouth() - .004 || la > box.getNorth() + .004))) continue;
+    trainGL.deck(Bridges.mesh(b, m => at(g, m), ground), { ...look, uLine: RGB[b.line], uHalf: b.half, uAlpha: alpha, uInk: inked });
+    const [x, y, ux, uy] = piece(g, b.m - 5, b.m + 5, 0), h = ground(p);
+    trainGL.flat(0, x, y, ux, uy, b.open + b.half, b.half * 1.3, BLACK, 0.6 * alpha, 0.6 * alpha, h, h);
   }
 }
 
@@ -688,7 +732,8 @@ function frame() {
   const fade = !!following && !tour.on;
   if (fade !== faded) { faded = fade; solid(); }
   const s = trainScale(map.getZoom()), b = z > 14 ? map.getBounds() : null;
-  trainGL.begin(s);
+  trainGL.begin(s); fitBridges(map.getZoom());
+  if (z > 14.2) drawBridges(z, b);
   for (const t of shown) {
     if (b) { const [lo, la] = toLL(at(G[t.p.line], t.m)); if (lo < b.getWest() - .004 || lo > b.getEast() + .004 || la < b.getSouth() - .003 || la > b.getNorth() + .003) { t.xy = null; continue; } }
     drawTrain(t, s, z);
@@ -714,7 +759,15 @@ function tagOf(t, open, far) {
   if (far) return `<em class="one">${symbol(t.p.line)}<span>${line}</span></em>`;
   return `<b>${esc(tr.to(t.p.head))}</b><em>${at ? esc(at) : `${tr.next} ${esc(next)} · ${dist} · ${trainInfo(t).eta(t.i)}`}</em>`;
 }
+function liftDots() {
+  for (const d of LIFTED) {
+    const h = Math.max(...d.over.map(([l, m]) => rise(l, m))), g = h && ground(d.xy), a = h && trainGL.screen(...d.xy, g), b = a && trainGL.screen(...d.xy, g + h);
+    const x = b ? Math.round((b[0] - a[0]) * 10) / 10 : 0, up = b ? Math.round((a[1] - b[1]) * 10) / 10 : 0;
+    if (x !== d.x || up !== d.up) { d.x = x; d.up = up; d.el.up = up; d.m.setOffset([x - 6, -9 - up]); }
+  }
+}
 function placeBadges() {
+  liftDots();
   const T = performance.now(), z = map.getZoom(), s = trainScale(z), up = 3.6 * s, relabel = T - lastLab > 300, seen = new Set(), far = z < FAR;
   if (relabel) {
     lastLab = T;
@@ -727,7 +780,7 @@ function placeBadges() {
       const pts = DOTS.filter(([s]) => stationOn(s)).filter(([s]) => !far || s.lines.length > 1 || s.lines.includes(S.line)).map(([s, at, main]) => { const p = map.project(at); return { own: main && s, b: [p.x - 4, p.y - 4, p.x + 4, p.y + 4] }; });
       const syms = +mapEl.style.getPropertyValue('--syms') || 0; // no room taken once they fold away
       const tags = [...covers], tag = st => {
-        const el = markers[st.id], c = el.classList, p = map.project([st.lon, st.lat]), sel = st.id === S.station;
+        const el = markers[st.id], c = el.classList, p = map.project([st.lon, st.lat]), sel = st.id === S.station; p.y -= el.up || 0;
         const w = (el.w ||= el.querySelector('b').offsetWidth) + 18 + (sel ? 1 : syms) * (st.lines.length * 17 + 4);
         // a name keeps its side while it fits, and a hidden one needs a little extra room, so none flickers as the map moves
         const m = c.contains('crowd') ? 6 : 0, left = c.contains('left');
@@ -1559,10 +1612,11 @@ function applyLine() {
   for (const [s, el] of dots) el.classList.toggle('on', !!S.line && s.lines.includes(S.line));
   if (!map.getLayer('track')) return;
   const dim = (on, off) => S.line ? ['case', ['==', ['get', 'id'], S.line], on, off] : on;
-  map.setPaintProperty('track', 'line-opacity', ['*', SEEN, INKED, dim(1, 0.3)]);
-  map.setPaintProperty('track-case', 'line-opacity', ['*', SEEN, dim(1, 0.22)]);
-  map.setPaintProperty('track-edge', 'line-opacity', ['*', SEEN, dim(0.9, 0.2)]);
-  for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line ? ['==', ['get', 'id'], S.line] : null);
+  const spans = seen => ['interpolate', ['linear'], ['zoom'], 14.2, seen, 14.3, ['case', ['has', 'span'], 0, seen]]; // the viaducts start at 14.2
+  map.setPaintProperty('track', 'line-opacity', spans(['*', SEEN, INKED, dim(1, 0.3)]));
+  map.setPaintProperty('track-case', 'line-opacity', spans(['*', SEEN, dim(1, 0.22)]));
+  map.setPaintProperty('track-edge', 'line-opacity', spans(['*', SEEN, dim(0.9, 0.2)]));
+  for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, ['all', ['!', ['has', 'span']], ...(S.line ? [['==', ['get', 'id'], S.line]] : [])]);
   fadeTracks();
 }
 // room left round a fit: beside the panel on wide screens

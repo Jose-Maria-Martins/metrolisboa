@@ -114,12 +114,32 @@ window.TrainLayer = (() => {
     o = vec4(mix(lit, c * 1.15, glow), 1.) * vC.a;
   }`;
 
+  // viaducts (bridges.js): the same bed, ties, rails and line as the tracks on the map
+  const DECK_VS = `#version 300 es
+  layout(location=0) in vec3 p; layout(location=1) in vec4 a; uniform mat4 uM; out vec4 vA;
+  void main(){ vA = a; gl_Position = uM * vec4(p, 1.); }`;
+  const DECK_FS = `#version 300 es
+  precision highp float; in vec4 vA; out vec4 o;
+  uniform vec3 uBed, uEdge, uTie, uRail, uLine; uniform float uHalf, uPx, uAlpha, uInk; uniform vec2 uFar; // uFar: how much of the ties and the rails shows
+  float under(float d, float w){ return clamp((w - d) / max(fwidth(d), 1e-4) + .5, 0., 1.); }
+  void main(){
+    float x = abs(vA.x), t = abs(x - 1.75); vec3 c = uBed;
+    if (vA.w > .5) {
+      c = mix(c, uTie, under(t, 1.15) * step(mod(vA.y, .736), .276) * uFar.x);
+      c = mix(c, uRail, under(abs(t - .72), max(.055, .35 * uPx)) * uFar.y);
+      c = mix(c, uLine, under(x, max(.25, 1.45 * uPx)) * uInk);
+      c = mix(c, uEdge, under(uHalf - x, 1.5 * uPx) * .9);
+    }
+    o = vec4(c * vA.z, 1.) * uAlpha;
+  }`;
+
   // flat decals on the ground: 0 shadow, 1 headlight beam, 2 trail, 3 light from the windows
   const FLAT_VS = `#version 300 es
   layout(location=0) in vec2 q; layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec4 iS; layout(location=7) in vec2 iZ;
-  uniform mat4 uM; out vec2 vq; out vec4 vC; out float vA;
+  uniform mat4 uM; uniform highp float uS; out vec2 vq; out vec4 vC; out float vA;
   void main(){ vq = q; vC = iCol; vA = mix(iS.z, iS.w, q.y * .5 + .5);
-    gl_Position = uM * vec4(iPos + iDir * q.y * iS.x + vec2(iDir.y, -iDir.x) * q.x * iS.y, mix(iZ.y, iZ.x, q.y * .5 + .5), 1.); }`;
+    vec4 p = vec4(iPos + iDir * q.y * iS.x + vec2(iDir.y, -iDir.x) * q.x * iS.y, mix(iZ.y, iZ.x, q.y * .5 + .5), 1.), up = uM * (p + vec4(0., 0., uS, 0.));
+    gl_Position = uM * p; gl_Position.z = up.z / up.w * gl_Position.w; }`; // as near as something a little higher: the curve of a viaduct doesn't cut into it
   const FLAT_FS = `#version 300 es
   precision highp float; in vec2 vq; in vec4 vC; in float vA; out vec4 o;
   void main(){ float a = vA, x = abs(vq.x);
@@ -133,7 +153,7 @@ window.TrainLayer = (() => {
     LEN, frame,
     create() {
       const cars = new Float32Array(MAX * CF), flats = new Float32Array(MAX * FF);
-      let nc = 0, nf = 0, scale = 1, dark = 0, map, gl, carP, flatP, carVAO, flatVAO, carBuf, flatBuf, count = 0, W = 1, H = 1;
+      let nc = 0, nf = 0, decks = [], deckP, deckVAO, deckBuf, scale = 1, dark = 0, map, gl, carP, flatP, carVAO, flatVAO, carBuf, flatBuf, count = 0, W = 1, H = 1;
       const m = new Float64Array(16), m32 = new Float32Array(16);
       function program(vs, fs) {
         const p = gl.createProgram();
@@ -159,7 +179,9 @@ window.TrainLayer = (() => {
       return {
         night(v) { dark = v; },
         get dark() { return dark; },
-        begin(s) { nc = nf = 0; scale = s; },
+        begin(s) { nc = nf = 0; decks = []; scale = s; },
+        // mesh: from Bridges.mesh; look: the uniforms of DECK_FS
+        deck(mesh, look) { decks.push([new Float32Array(mesh), look]); },
         // cab ends: 0 none, 1 front (white lights), 2 tail (red lights), 3 coupled (off); zf, zb: ground height at the front and back
         car(x, y, dx, dy, rgb, alpha, front, back, zf, zb) { if (nc < MAX) cars.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], alpha, front, back, zf, zb], CF * nc++); },
         flat(type, x, y, dx, dy, halfLen, halfWid, rgb, a0, a1, zf, zb) { if (nf < MAX) flats.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], type, halfLen, halfWid, a0, a1, zf, zb], FF * nf++); },
@@ -177,6 +199,10 @@ window.TrainLayer = (() => {
             const ms = mesh(); count = ms.length / 7;
             carP = program(CAR_VS, CAR_FS); flatP = program(FLAT_VS, FLAT_FS);
             [carVAO, carBuf] = vao(ms, [3, 3, 1], cars, [2, 2, 4, 2, 2], CF);
+            deckP = program(DECK_VS, DECK_FS);
+            deckVAO = gl.createVertexArray(); gl.bindVertexArray(deckVAO); gl.bindBuffer(gl.ARRAY_BUFFER, deckBuf = gl.createBuffer());
+            gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+            gl.bindVertexArray(null);
             [flatVAO, flatBuf] = vao(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [2], flats, [2, 2, 4, 4, 2], FF);
           },
           render(g, mm) {
@@ -189,15 +215,23 @@ window.TrainLayer = (() => {
             m32.set(m); const cv = map.getCanvas(); W = cv.clientWidth; H = cv.clientHeight;
             if (!carP) return;
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
+            // own depth, so trains and viaducts always show, like the tracks do, even behind buildings
+            gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.depthRange(0, 1); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+            if (decks.length) {
+              gl.useProgram(deckP.p); gl.uniformMatrix4fv(deckP.uM, false, m32); gl.bindVertexArray(deckVAO); gl.bindBuffer(gl.ARRAY_BUFFER, deckBuf);
+              for (const [mesh, look] of decks) {
+                for (const k in look) { const at = gl.getUniformLocation(deckP.p, k), v = look[k]; if (v.length === 3) gl.uniform3fv(at, v); else if (v.length) gl.uniform2fv(at, v); else gl.uniform1f(at, v); }
+                gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 7);
+              }
+            }
             if (nf) {
-              gl.disable(gl.DEPTH_TEST);
-              gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32);
+              gl.depthMask(false);
+              gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32); gl.uniform1f(flatP.uS, scale);
               gl.bindVertexArray(flatVAO); gl.bindBuffer(gl.ARRAY_BUFFER, flatBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, flats, 0, nf * FF);
               gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf);
             }
             if (nc) {
-              // own depth, so trains always show, like the tracks do, even behind buildings
-              gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.depthRange(0, 1); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+              gl.depthMask(true);
               gl.useProgram(carP.p); gl.uniformMatrix4fv(carP.uM, false, m32); gl.uniform1f(carP.uS, scale); gl.uniform1f(carP.uN, dark);
               gl.bindVertexArray(carVAO); gl.bindBuffer(gl.ARRAY_BUFFER, carBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cars, 0, nc * CF);
               gl.drawArraysInstanced(gl.TRIANGLES, 0, count, nc);

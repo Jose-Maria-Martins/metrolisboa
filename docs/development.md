@@ -36,6 +36,7 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/tour.js`: Explore, the shots the map shows by itself.
 - `public/music.js`: three quiet tunes, made in the browser as they play. No recordings.
 - `public/feel.js`: the light buzz of a tap on phones and the small movements of the icons.
+- `public/bridges.js`: the viaducts where two lines cross, so trains never run through each other. `OVER` says which line is on top. Tested by `test/bridges.test.mjs`.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer. It needs WebGL 2. Without it (iOS 14 and older) the map shows train pins only.
 - `public/data.js`: tracks, stations and timetable, built by `tools/build.py`.
 - `public/llms.txt`, `public/robots.txt` and `public/sitemap.xml`: what AI tools and search engines read.
