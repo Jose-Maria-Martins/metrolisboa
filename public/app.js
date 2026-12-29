@@ -40,7 +40,7 @@ const TXT = {
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
     privacyHead: 'Privacy', privacyText: 'Your location never leaves your device. No cookies, no accounts. If you turn notifications on, our server keeps the lines and trips you chose and your browser’s address for them, until you turn them off. Cloudflare counts visits.',
     dataHead: 'Data', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Heights: ${dem}. Not affiliated with Metropolitano de Lisboa.`,
-    madeBy: 'Made by', people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code',
+    people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code',
     keysHead: 'Shortcuts', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move (or the arrows)', 'Turn', 'Faster', 'Zoom', 'Shortcuts'], or: 'or'
   },
   pt: {
@@ -75,7 +75,7 @@ const TXT = {
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
     privacyHead: 'Privacidade', privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. Se ligares as notificações, o nosso servidor guarda as linhas e os trajetos que escolheste e o endereço do teu navegador para as receber, até as desligares. A Cloudflare conta as visitas.',
     dataHead: 'Dados', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Altitudes: ${dem}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    madeBy: 'Feito por', people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte',
+    people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte',
     keysHead: 'Atalhos', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover (ou as setas)', 'Rodar', 'Mais depressa', 'Zoom', 'Atalhos'], or: 'ou'
   }
 };
@@ -1196,14 +1196,13 @@ const PEOPLE = [['José Maria Martins', 'Jose-Maria-Martins'], ['Rodaviva29', 'R
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  const out = (u, a, b) => `<a class="row" href="${u}" target="_blank" rel="noopener"><span class="grow">${a}</span>${b ? `<span class="muted">${b}</span>` : ''}${ICON.out}</a>`;
   return `<div class="about"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.about}</h2></div>
     <p class="tag">${tr.tag}</p><p class="lead">${tr.lead}</p>
     ${expired ? `<p class="tell">${tr.expired}</p>` : ''}
     <h3>${tr.howHead}</h3><p>${tr.howText}</p>
     <h3>${tr.privacyHead}</h3><p>${tr.privacyText}</p>
     <h3>${tr.dataHead}</h3><p class="fine">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'), link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Terrain Tiles'))}</p>
-    <div class="links">${out('https://portfolio.jose-maria-martins.workers.dev/', tr.madeBy, 'José Maria Martins')}
+    <div class="links">
       <div class="row"><span class="grow">${tr.people}</span><span class="stack">${PEOPLE.map(([n, u]) => `<a href="https://github.com/${u}" target="_blank" rel="noopener" title="${esc(n)}" aria-label="${esc(tr.profile(n))}"><img src="/people/${u.toLowerCase()}.jpg" width="28" height="28" alt=""></a>`).join('')}</span></div>
       <div class="row"><span class="grow">${tr.source}</span>${[['https://github.com/Jose-Maria-Martins/metrolisboa', 'GitHub'], [FORK, 'Fork']].map(([u, t]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ICON.out}</a>`).join('')}</div></div></div>`;
 }
