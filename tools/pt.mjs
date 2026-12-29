@@ -15,6 +15,7 @@ const SWAPS = [
   [/(<meta property="og:url" content=".*?)"/, '$1pt"'],
   [/(<meta property="og:image" content=".*?)share\.jpg"/, '$1share-pt.jpg"'],
   [/(<meta property="og:image:alt" content=").*?"/, '$1Um comboio do metro em 3D num mapa de Lisboa, com o nome Metropolitano"'],
+  [/("description":").*?"/, `$1${TEXT}"`],
   [/(<p id="intro">).*?</, `$1${TEXT}<`],
   [/<a id="other".*?<\/a>/, '<a id="other" href="/" hreflang="en" lang="en">English</a>']
 ];
