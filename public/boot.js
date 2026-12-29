@@ -1,12 +1,12 @@
 // Runs before everything else, in old JavaScript on purpose: if the app can't start, the page says why instead of staying blank.
 (function () {
-  var pt = location.pathname === '/pt' || /^pt/i.test(navigator.language), step = 'page', done = false, before = null, note;
+  var pt = location.pathname === '/pt' || /^pt/i.test(navigator.language), step = 'page', done = false, running = false, before = null, note;
   try { before = localStorage.getItem('boot'); } catch (e) {}
   // our own files only: ad blockers stop the visit counter, and the map works without it
   function ours(t) { return t && t.tagName === 'SCRIPT' && t.src.indexOf(location.origin) === 0; }
   // how far the start got; left behind only if the page froze, since leaving it normally clears it
   function save(v) { try { if (v && !document.hidden) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }
-  window.boot = function (s) { step = s; done = s === 'done'; save(done ? '' : s); if (done && note) note.remove(); };
+  window.boot = function (s) { step = s; done = s === 'done'; running = done || s === 'trains'; save(done ? '' : s); if (running && note) note.remove(); };
   function box(detail) {
     var p = document.createElement('div');
     p.className = 'fail';
@@ -36,10 +36,10 @@
   document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { if (!/ready/.test(document.documentElement.className) && !document.querySelector('.fail:not(.froze)')) show('stopped after ' + step); }, 10000);
   });
-  // it froze last time, but it may well open now: tell us, and the person only if it is still not open in 10 s
+  // it froze last time, but it may well open now: tell us, and the person only if there are still no trains in 10 s
   if (before) {
     report('froze after ' + before);
-    setTimeout(function () { if (!done && !document.querySelector('.fail')) { note = box('froze after ' + before); note.className += ' froze'; } }, 10000);
+    setTimeout(function () { if (!running && !document.hidden && !document.querySelector('.fail')) { note = box('froze after ' + before); note.className += ' froze'; } }, 10000);
   }
   save(step);
 })();

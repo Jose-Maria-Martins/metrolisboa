@@ -413,7 +413,7 @@ if (!hasCam) {
 const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false };
 
 // not on 'load': that one waits for every tile, and a single slow one would keep the tracks and trains away
-map.once('style.load', () => { try { start(); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
+map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
 map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
 function start() {
   const layers = map.getStyle().layers;
