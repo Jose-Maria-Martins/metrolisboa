@@ -16,7 +16,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike on 31 December. Closed from 6:30 to 19:00, then a few trains until 2:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', seeOpen: 'See open stations', hideOpen: 'Hide open stations', strikeOpen: 'Strike on 31 December: open from 19:00 to 2:00.', strikeClosed: 'Strike on 31 December: this station is closed.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike on 31 December. Closed from 6:30 to 19:00, then a few trains until 2:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', strikeCarris: 'Carris buses and trams are on the map.', seeOpen: 'See open stations', hideOpen: 'Hide open stations', strikeOpen: 'Strike on 31 December: open from 19:00 to 2:00.', strikeClosed: 'Strike on 31 December: this station is closed.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
@@ -26,10 +26,10 @@ const TXT = {
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
     about: 'About', tag: 'Every Lisbon metro train, live.',
-    howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable.',
+    howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable. Carris buses and trams are drawn where they last reported, usually less than a minute ago.',
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
     privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
-    dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
+    dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), Carris (live positions and timetable, CC BY 4.0), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa or Carris.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
     keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom'],
     layers: 'Layers', onMap: 'On the map', kinds: ['Buses', 'Trams'], vehicle: ['Bus', 'Tram'], count: [n => plural(n, 'bus', 'buses'), n => plural(n, 'tram', 'trams')],
@@ -43,7 +43,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro a 31 de dezembro. Fechado das 6:30 às 19:00, depois poucos comboios até às 2:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', seeOpen: 'Ver estações abertas', hideOpen: 'Esconder estações abertas', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 2:00.', strikeClosed: 'Greve a 31 de dezembro: esta estação está fechada.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro a 31 de dezembro. Fechado das 6:30 às 19:00, depois poucos comboios até às 2:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', strikeCarris: 'Os autocarros e elétricos da Carris estão no mapa.', seeOpen: 'Ver estações abertas', hideOpen: 'Esconder estações abertas', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 2:00.', strikeClosed: 'Greve a 31 de dezembro: esta estação está fechada.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
@@ -53,10 +53,10 @@ const TXT = {
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
     days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
     about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
-    howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário.',
+    howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário. Os autocarros e elétricos da Carris aparecem onde comunicaram pela última vez, em geral há menos de um minuto.',
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
     privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
-    dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
+    dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), Carris (posições em direto e horário, CC BY 4.0), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa nem à Carris.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
     keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom'],
     layers: 'Camadas', onMap: 'No mapa', kinds: ['Autocarros', 'Elétricos'], vehicle: ['Autocarro', 'Elétrico'], count: [n => plural(n, 'autocarro', 'autocarros'), n => plural(n, 'elétrico', 'elétricos')],
@@ -920,7 +920,7 @@ function strikeWarn() {
   if (!st) return '';
   const list = () => '<div class="opens">' + LINE_IDS.map(l => `<h4>${badge(l)}${esc(M.lines[l].name)}</h4><div>` +
     LO[l].filter(([id]) => st.open.includes(id)).map(([id]) => `<button data-station="${esc(id)}">${esc(ST[id].name)}</button>`).join('') + '</div>').join('') + '</div>';
-  return `<div><button class="alert warn" data-strike aria-expanded="${S.openList}">${ICON.warn}<span>${esc(tr.strike)}${st.on ? ' ' + esc(tr.strikeLive) : ''}<b>${S.openList ? tr.hideOpen : tr.seeOpen}</b></span></button>${S.openList ? list() : ''}</div>`;
+  return `<div><button class="alert warn" data-strike aria-expanded="${S.openList}">${ICON.warn}<span>${esc(tr.strike)}${st.on ? ' ' + esc(tr.strikeLive) : ''} ${esc(tr.strikeCarris)}<b>${S.openList ? tr.hideOpen : tr.seeOpen}</b></span></button>${S.openList ? list() : ''}</div>`;
 }
 // says so when a line follows the timetable while others are live
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
