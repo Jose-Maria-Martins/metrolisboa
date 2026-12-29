@@ -1,9 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readTrains, readStatus, lastHeard, isClosed } from './feed.js';
+import { readVehicles } from './carris.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000; // ms
 const PER_IP = 200, MAX = 20000; // open connections: many people can share one address (schools, mobile networks)
+const CARRIS = 'https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS/realtime/vehiclepositions';
+const CARRIS_BODY = 2e6, CARRIS_YOUNG = 30000; // bytes; how old an answer may be and still be handed to someone who just asked
 
 // One instance for everyone: Metro gets at most one arrivals call every ~10 s, however many people are watching, and none when nobody is.
 export class Live extends DurableObject {
@@ -13,6 +16,7 @@ export class Live extends DurableObject {
   token = null; tokenEnd = 0;
   busy = null;
   had = '';
+  vehicles = new Map(); carris = { at: 0, v: [] }; carrisTried = 0; carrisBusy = null;
 
   // asks Metro again, unless it was asked less than EVERY ago
   refresh() {
@@ -45,6 +49,7 @@ export class Live extends DurableObject {
   async alarm() {
     if (!this.ctx.getWebSockets().length) return;
     await this.ctx.storage.setAlarm(Date.now() + EVERY + 500);
+    if (this.wanting().length) this.pollCarris(); // never waited for: the metro goes out whatever Carris does
     await this.refresh();
     this.send(this.ctx.getWebSockets(), await this.get());
   }
@@ -54,8 +59,51 @@ export class Live extends DurableObject {
     for (const ws of sockets) try { ws.send(text); } catch {} // already closing
   }
 
-  webSocketMessage(ws) { ws.close(1008, 'Read only'); }
+  // the page only ever says whether it wants Carris too: 'carris' or 'metro'
+  webSocketMessage(ws, message) {
+    if (message !== 'carris' && message !== 'metro') return ws.close(1008, 'Read only');
+    const was = ws.deserializeAttachment(), carris = message === 'carris';
+    ws.serializeAttachment({ ...was, carris }); // survives hibernation
+    if (!carris) return;
+    if (Date.now() - this.carris.at < CARRIS_YOUNG && was?.sent !== this.carris.at) this.sendCarris([ws]);
+    else this.pollCarris();
+  }
   webSocketClose(ws) { ws.close(); }
+
+  wanting() { return this.ctx.getWebSockets().filter(ws => ws.deserializeAttachment()?.carris); }
+
+  // Carris is asked at most once every EVERY, whoever wants it, and every answer (or failure) goes to all who do
+  pollCarris() {
+    if (this.carrisBusy || Date.now() - this.carrisTried <= EVERY) return;
+    this.carrisTried = Date.now();
+    this.carrisBusy = this.readCarris()
+      .catch(e => console.error('carris failed:', e.message))
+      .then(() => this.sendCarris(this.wanting()))
+      .finally(() => { this.carrisBusy = null; });
+    this.ctx.waitUntil(this.carrisBusy);
+  }
+
+  async readCarris() {
+    const r = await fetch(CARRIS, { signal: AbortSignal.timeout(6000) });
+    if (r.status !== 200) throw new Error(`answer ${r.status}`);
+    const parts = [];
+    let size = 0;
+    for await (const part of r.body) {
+      if ((size += part.length) > CARRIS_BODY) throw new Error('answer too big');
+      parts.push(part);
+    }
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer()), at = Date.now();
+    this.carris = { at, v: readVehicles(bytes, at, this.vehicles) };
+  }
+
+  // a failed read still sends, with the old time, so the page can tell
+  sendCarris(sockets) {
+    const text = JSON.stringify({ now: Date.now(), carris: this.carris });
+    for (const ws of sockets) try {
+      ws.send(text);
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), sent: this.carris.at });
+    } catch {} // already closing
+  }
 
   async poll() {
     const status = Date.now() - this.linesTried > STATUS_EVERY;
