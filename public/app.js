@@ -90,10 +90,10 @@ function at(g, m) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 function clampHead(line, head, dir) { const g = G[line]; return dir > 0 ? Math.max(head, TRAIN_LEN) : Math.min(head, g.len - TRAIN_LEN); }
-// piece of track between two distances, shifted to the right-hand track: [x, y, dirX, dirY]
+// piece of track between two distances, shifted to the left-hand track, where Lisbon's trains run: [x, y, dirX, dirY]
 function piece(g, m0, m1, off) {
   const a = at(g, m0), b = at(g, m1), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-  return [(a[0] + b[0]) / 2 + uy * off, (a[1] + b[1]) / 2 - ux * off, ux, uy];
+  return [(a[0] + b[0]) / 2 - uy * off, (a[1] + b[1]) / 2 + ux * off, ux, uy];
 }
 // what the ride camera looks at (just behind the front car) and the compass heading there
 function trainPose(t) {
