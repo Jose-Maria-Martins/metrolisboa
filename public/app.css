@@ -386,6 +386,7 @@ h4+.go,h3+.go{border-top:0!important}
 .notice.open .first{height:0;margin:0;opacity:0}
 .notice .grow{min-width:0}
 .vh+.notice{margin-top:6px}
+.alerts .vh+.note{padding-top:8px}
 .notice>button>svg{transition:transform .36s var(--ease)}
 .notice.open>button>svg{transform:rotate(90deg)}
 /* the line, with how bad it is on its corner */
