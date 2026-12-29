@@ -92,6 +92,7 @@ h2{font-size:22px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.02em}
 h3{font-size:13px;font-weight:600;margin:14px 0 4px;color:var(--mute)}
 .ibtn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}
 .ibtn:hover{background:rgba(0,0,0,.06)}
+.ibtn[hidden]{display:none}
 .vh{display:flex;align-items:center;gap:6px;margin:0 -8px;padding:4px 0}
 .vh h2{margin:0;font-size:20px;overflow-wrap:anywhere}
 .vh p{margin:0}
@@ -191,6 +192,8 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
 .mk::before{content:"";position:absolute;inset:-11px}
 .mk::after{content:"\25B2"}.mk.dn::after{content:"\25BC"}
 @supports not (backdrop-filter:blur(1px)){:root{--panel:#eeeeed}}
+.note{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:8px 14px;background:var(--panel);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:var(--edge);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.12);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:4}
+.note:empty{opacity:0}
 
 /* station labels */
 .st{display:flex;align-items:flex-start;gap:6px;cursor:pointer;pointer-events:auto}
@@ -310,6 +313,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
   .riding .status .d{display:none}
   .riding .status .m{display:inline}
   .bar .ib{width:32px}
+  .note{top:calc(68px + env(safe-area-inset-top))}
 }
 @media(max-width:379px){.bar{gap:2px}.bar .near{padding:0 6px;font-size:13px}.bar .clock{padding:0 2px}.bar .src .dot{margin:0 4px 0 2px}.bar .ib{width:28px}}
 @media(prefers-reduced-motion:reduce){*,.panel.anim{transition:none!important}.slider.stopped li.cur::after{animation:none}}
@@ -334,6 +338,7 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
 </aside>
 
 <aside class="ride" id="ride" aria-label="Following train" hidden></aside>
+<div class="note" id="note" role="status"></div>
 
 <div class="bar">
   <button class="near" id="near"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 3L13.5 21z"/></svg><span class="d">Nearest station</span><span class="m">Near me</span></button>

@@ -33,7 +33,9 @@ const TXT = {
     madeBy: n => `Made by ${n}.`, source: 'Source code',
     keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom'],
     looking: 'Looking for the train…', noLive: 'No live data right now. The train opens here when it is back.', notListed: 'Metro isn’t listing this train right now. It opens here when it is back.',
-    tripOver: 'This train has finished its trip', expected: (s, t) => `Expected at ${s}: ${t}`
+    tripOver: 'This train has finished its trip', expected: (s, t) => `Expected at ${s}: ${t}`,
+    share: 'Share this train', onWay: (l, h) => `I'm on the ${l} to ${h}.`, onAt: (l, h, a) => `I'm on the ${l} to ${h}, at ${a}.`, onBetween: (l, h, a, b) => `I'm on the ${l} to ${h}, between ${a} and ${b}.`,
+    copied: 'Link copied', notCopied: 'Couldn’t copy the link'
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
@@ -59,7 +61,9 @@ const TXT = {
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
     keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom'],
     looking: 'A procurar o comboio…', noLive: 'Sem dados em direto neste momento. O comboio abre aqui quando voltarem.', notListed: 'O Metro não está a indicar este comboio neste momento. Abre aqui quando voltar.',
-    tripOver: 'Este comboio já terminou a viagem', expected: (s, t) => `Chegada prevista a ${s}: ${t}`
+    tripOver: 'Este comboio já terminou a viagem', expected: (s, t) => `Chegada prevista a ${s}: ${t}`,
+    share: 'Partilhar este comboio', onWay: (l, h) => `Estou na ${l} para ${h}.`, onAt: (l, h, a) => `Estou na ${l} para ${h}, na estação ${a}.`, onBetween: (l, h, a, b) => `Estou na ${l} para ${h}, entre ${a} e ${b}.`,
+    copied: 'Link copiado', notCopied: 'Não foi possível copiar o link'
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -692,6 +696,7 @@ const ICON = {
   back: svg('<path d="m15 5-7 7 7 7"/>'),
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   follow: svg('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),
+  share: svg('<path d="M12 15V3.5M8 7.5l4-4 4 4M8 11H5v9.5h14V11h-3"/>'),
   star: svg('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>'),
   warn: svg('<path d="M12 4 2.8 20h18.4zM12 10.5v4M12 17.2v.1"/>')
 };
@@ -912,7 +917,7 @@ function viewTrain() {
   for (let i = x.from; i < x.n; i++) rest.push(i);
   const slider = rest.map((i, k) => `<li${k ? '' : ' class="cur"'}><b>${esc(x.name(i))}</b><span>${x.eta(i)}${!k && x.metres(i) >= 5 ? ' · ' + x.dist(i) : ''}</span></li>`).join('');
   const shown = S.more ? rest : rest.slice(0, 6), hidden = rest.length - shown.length;
-  return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(tr.to(p.head))}</h2><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="${tr.followTrain}">${ICON.follow}</button></div>
+  return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(tr.to(p.head))}</h2><button class="ibtn" data-share aria-label="${tr.share}"${t.live && !t.gone ? '' : ' hidden'}>${ICON.share}</button><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="${tr.followTrain}">${ICON.follow}</button></div>
     <p class="status"><span class="dot" style="background:${COLOR[l]}"></span>${x.short ? `<span class="d">${esc(x.status)}</span><span class="m">${x.short}</span>` : `<span>${esc(x.status)}</span>`}</p>
     <div class="slider${stopped ? ' stopped' : ''}" data-from="${t.live ? rank(l, p.st[x.from]) * p.dir : x.from}" style="--c:${COLOR[l]}"><ol>${slider}</ol></div>
     ${x.prog}
@@ -932,6 +937,24 @@ function viewLink() {
     (text ? `<p>${text}</p>` : '') +
     (k.state === 'looking' || (over && day !== now().day) ? '' : `<p class="muted">${esc(tr.expected(end, hhmm(w - day * 86400)))}</p>`) +
     (k.state === 'looking' ? '' : `<div class="acts"><button data-line="${l}">${tr.wholeLine}</button></div>`);
+}
+
+// a short message, gone by itself
+const noteEl = document.getElementById('note');
+let noteT = 0;
+function say(s) { noteEl.textContent = s; clearTimeout(noteT); noteT = setTimeout(() => { noteEl.textContent = ''; }, 2500); }
+// the phone's share sheet on touch screens, the clipboard everywhere else
+function share() {
+  const t = findTrain(S.train), p = t.p, line = tr.line(M.lines[p.line].name), name = i => ST[p.st[i]].name;
+  const text = t.dwell ? tr.onAt(line, p.head, name(t.i)) : t.i ? tr.onBetween(line, p.head, name(t.i - 1), name(t.i)) : tr.onWay(line, p.head);
+  const url = location.origin + (lang === 'pt' ? '/pt' : '/') + '#t=' + linkText({ id: S.train.slice(1), ...tripOf(t) });
+  // asked at once, while the tap still counts
+  const copy = () => {
+    const failed = () => say(tr.notCopied);
+    try { navigator.clipboard.writeText(text + ' ' + url).then(() => say(tr.copied), failed); } catch { failed(); }
+  };
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
+  else copy();
 }
 
 // card at the top right while following (CSS shows it on wide screens only)
@@ -1193,6 +1216,7 @@ body.addEventListener('click', e => {
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) toggleFollow();
+  else if ('share' in b.dataset) share();
   else if ('strike' in b.dataset) { S.openList = !S.openList; render(); if (S.openList && narrow()) setExpanded(true); }
   else if ('fit' in b.dataset) { if (narrow()) setExpanded(false); fitLine(S.line); }
   else if ('save' in b.dataset) toggleSaved(S.station);
