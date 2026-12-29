@@ -3,58 +3,70 @@ boot('app');
 const M = window.METRO;
 const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
 const LINE_IDS = ['A', 'B', 'C', 'D'];
-const CODE = { A: 'Az', B: 'Am', C: 'Vd', D: 'Vm' };
+const symbol = l => `<svg viewBox="0 0 1000 1000" aria-hidden="true"><use href="#sym-${l}"/></svg>`; // from symbols.js
 
 // ---------- language ----------
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: 'Metropolitano', other: 'PT', otherCode: 'pt-PT', switchLabel: 'Mudar para português',
-    map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Panel details', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
-    following: 'Following train', north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station', nearMe: 'Near me', ago: s => `Live · ${s} s ago`,
-    line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
+    code: 'en', dec: '.', title: 'Metropolitano',
+    map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
+    north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station',
+    near: 'Near me', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
+    noStatusText: 'Metro isn’t telling us about its lines right now. This doesn’t mean everything is running normally.', alertsFrom: 'From Metropolitano de Lisboa', showMap: 'Show on the map',
+    kinds: { halted: 'Service suspended', delays: 'Delays', special: 'Special service', closed: 'Service closed', notice: 'Notice', strike: 'Strike' },
+    causes: { signal: 'signal fault', train: 'train fault', power: 'power failure', outside: 'cause outside Metro', passenger: 'incident with a passenger', station: 'fault at a station' },
+    dateLocale: 'en-GB',
+    to: h => `to ${h}`, next: 'Next', nextIs: s => `Next: ${s}`, directions: 'Directions', share: 'Share', copied: 'Link copied', walk: m => `${m} min walk`, today: 'First and last today', nextTt: 'Next, by the timetable', moreStops: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`, fewerStops: 'Fewer stops', openRide: 'Show this train',
+    settings: 'Map and settings', theme: 'Appearance', themes: ['Automatic', 'Light', 'Dark'], mapType: 'Map type', mapTypes: ['Standard', 'Terrain'], sceneHead: 'Scene', scenes: { plain: 'Plain', auto: 'By the hour', dusk: 'Sunset', night: 'Night', snow: 'Snow', rain: 'Rain' }, explore: 'Explore', exploreSub: 'Let the map show you around', musicHead: 'Music', tunes: { off: 'None', calm: 'Calm', guitar: 'Guitar', jolly: 'Jolly' }, tuneSub: { calm: 'Soft organ and keys', guitar: 'Slow, the Lisbon way', jolly: 'Bells and guitar' }, playing: s => `Music: ${s}`, soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exit: 'Exit', running: n => n === 1 ? '1 train running now' : `${n} trains running now`, city: 'Lisbon', onMap: 'On the map', showAll: 'Show all', shows: { trains: 'Trains', stations: 'Stations', names: 'Station names', tracks: 'Metro lines', colours: 'Metro line colors', build: '3D buildings' }, language: 'Language',
+    line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
-    trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
+    trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
     firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
-    fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
-    to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
-    movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
-    stop: 'Stop', follow: 'Follow', stopFollow: 'Stop following', wholeLine: 'Whole line', nextStops: 'Next stops', more: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`,
+    fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.',
+    now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
+    waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`,
+    stop: 'Stop', follow: 'Follow', stopFollow: 'Stop following', wholeLine: 'See line', nextStops: 'Next stops',
     footLive: 'Times from Metro. The position between stations is an estimate.', footTt: 'From the timetable. Positions between stations are estimated.', stations: 'Stations',
-    noGeo: 'Location isn’t available in this browser.', geoFail: 'Location seems to be off. Turn it on in your browser and try again.',
+    noGeo: 'Location isn’t available in this browser.', geoFail: 'Location sharing is off.', geoMiss: 'Couldn’t find your location just now.', retry: 'Try again', searchStations: 'Search stations', close: 'Close', arrivesIn: t => t === 'now' ? 'arriving' : `arrives in ${t}`,
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
-    days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
-    about: 'About', tag: 'Every Lisbon metro train, live.',
-    howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable.',
+    about: 'About', tag: 'The Lisbon metro, live.', lead: 'Every train, where it is right now. Tap one and ride along.',
+    howHead: 'How it works', howText: 'Metro publishes when the next trains reach each platform, and the map works out where each one is. Between stations that’s an estimate. Without live data, it follows the timetable.',
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
-    privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
-    dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
-    madeBy: n => `Made by ${n}.`, source: 'Source code',
-    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom']
+    privacyHead: 'Privacy', privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
+    dataHead: 'Data', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Heights: ${dem}. Not affiliated with Metropolitano de Lisboa.`,
+    madeBy: 'Made by', editedBy: 'Edited by', source: 'Source code',
+    keysHead: 'Shortcuts', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move (or the arrows)', 'Turn', 'Faster', 'Zoom', 'Shortcuts'], or: 'or'
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
-    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Detalhes do painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
-    following: 'Comboio que estás a seguir', north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa, e créditos', nearest: 'Estação mais próxima', nearMe: 'Perto de mim', ago: s => `Em direto · há ${s} s`,
-    line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
+    code: 'pt-PT', dec: ',', title: 'Metropolitano',
+    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
+    north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa e créditos', nearest: 'Estação mais próxima',
+    near: 'Perto de mim', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
+    noStatusText: 'Neste momento, o Metro não nos dá o estado das linhas. Isto não quer dizer que esteja tudo normal.', alertsFrom: 'Do Metropolitano de Lisboa', showMap: 'Ver no mapa',
+    kinds: { halted: 'Circulação interrompida', delays: 'Perturbações', special: 'Serviço especial', closed: 'Serviço encerrado', notice: 'Aviso', strike: 'Greve' },
+    causes: { signal: 'avaria na sinalização', train: 'avaria de comboio', power: 'falha de energia', outside: 'causa alheia ao Metro', passenger: 'incidente com passageiro', station: 'anomalia numa estação' },
+    dateLocale: 'pt-PT',
+    to: h => `para ${h}`, next: 'Próxima', nextIs: s => `A seguir: ${s}`, directions: 'Direções', share: 'Partilhar', copied: 'Ligação copiada', walk: m => `${m} min a pé`, today: 'Primeiro e último de hoje', nextTt: 'Próximo, pelo horário', moreStops: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`, fewerStops: 'Menos estações', openRide: 'Mostrar este comboio',
+    settings: 'Mapa e definições', theme: 'Aspeto', themes: ['Automático', 'Claro', 'Escuro'], mapType: 'Tipo de mapa', mapTypes: ['Padrão', 'Relevo'], sceneHead: 'Ambiente', scenes: { plain: 'Simples', auto: 'Pela hora', dusk: 'Pôr do sol', night: 'Noite', snow: 'Neve', rain: 'Chuva' }, explore: 'Explorar', exploreSub: 'Deixa o mapa mostrar-te a cidade', musicHead: 'Música', tunes: { off: 'Sem som', calm: 'Calma', guitar: 'Guitarra', jolly: 'Alegre' }, tuneSub: { calm: 'Órgão suave e teclas', guitar: 'Lenta, à moda de Lisboa', jolly: 'Sinos e guitarra' }, playing: s => `Música: ${s}`, soundOn: 'Ligar o som', soundOff: 'Desligar o som', full: 'Ecrã inteiro', exit: 'Sair', running: n => n === 1 ? '1 comboio a circular' : `${n} comboios a circular`, city: 'Lisboa', onMap: 'No mapa', showAll: 'Mostrar tudo', shows: { trains: 'Comboios', stations: 'Estações', names: 'Nomes das estações', tracks: 'Linhas do metro', colours: 'Cores das linhas', build: 'Edifícios em 3D' }, language: 'Idioma',
+    line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
-    trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
+    trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
     firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
-    fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
-    to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
-    movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
-    stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Linha completa', nextStops: 'Próximas estações', more: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`,
+    fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.',
+    now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
+    waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`,
+    stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Ver linha', nextStops: 'Próximas estações',
     footLive: 'Tempos do Metro. Entre estações, a posição é estimada.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
-    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A localização parece estar desligada. Liga-a no navegador e tenta outra vez.',
+    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A partilha de localização está desligada.', geoMiss: 'Não encontrámos a tua localização.', retry: 'Tentar de novo', searchStations: 'Procurar estação', close: 'Fechar', arrivesIn: t => t === 'agora' ? 'a chegar' : `chega em ${t}`,
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
-    days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
-    about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
-    howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário.',
+    about: 'Sobre', tag: 'O metro de Lisboa, em direto.', lead: 'Cada comboio, no sítio onde está agora. Toca num e segue viagem com ele.',
+    howHead: 'Como funciona', howText: 'O Metro publica quando os próximos comboios chegam a cada cais, e o mapa calcula onde vai cada um. Entre estações é uma estimativa. Sem dados em direto, segue o horário.',
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
-    privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
-    dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
-    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom']
+    privacyHead: 'Privacidade', privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
+    dataHead: 'Dados', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Altitudes: ${dem}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
+    madeBy: 'Feito por', editedBy: 'Editado por', source: 'Código-fonte',
+    keysHead: 'Atalhos', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover (ou as setas)', 'Rodar', 'Mais depressa', 'Zoom', 'Atalhos'], or: 'ou'
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -101,9 +113,9 @@ function trainPose(t) {
   return { center: toLL([x, y]), bearing: Math.atan2(ux, uy) * 180 / Math.PI };
 }
 // trains are drawn at real size up close and thicker when zoomed out, so they stay visible
-const OFF = 1.75, WPX = [[11, 2.6], [12, 3.2], [13, 4.4], [14, 6], [15, 8], [16, 9]];
+const OFF = 1.75, WPX = [[9, 1.6], [10.5, 3], [12, 4.6], [13, 5.8], [14, 7], [15, 8.4], [16, 9]];
 function trainScale(z) {
-  let w = z <= 11 ? 2.6 : 9;
+  let w = z <= WPX[0][0] ? WPX[0][1] : 9;
   for (let i = 1; i < WPX.length; i++) if (z > WPX[i - 1][0] && z <= WPX[i][0]) w = WPX[i - 1][1] + (WPX[i][1] - WPX[i - 1][1]) * (z - WPX[i - 1][0]);
   return Math.max(1, w * MPP / 2 ** z / 2.8);
 }
@@ -245,7 +257,18 @@ function liveLines(tt) {
   for (const [k, t] of LT) if (!t.gone) has.add(k.slice(-1));
   return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
 }
-const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
+// Metro's notices, joined and explained (alerts.js); null while Metro isn't telling us
+let noticesFor = null, noticesNow = null;
+function notices() {
+  if (!feed?.lines || srv() - feed.at > 600000) return null;
+  if (noticesFor !== feed.lines) { noticesFor = feed.lines; noticesNow = Notices.list(feed.lines, l => LO[l].map(([id]) => [id, ST[id].name])); }
+  return noticesNow;
+}
+// what needs attention: not a line that is just closed for the night; a strike counts, even without live data
+const alerts = () => [...(strike(now().day) ? [{ kind: 'strike', lines: [], text: tr.strike, cause: '', between: null }] : []), ...(notices() || []).filter(n => n.kind !== 'closed')];
+const alertOf = l => alerts().find(n => n.lines.includes(l));
+const alertDot = n => `<span class="dot ${n.kind === 'halted' || n.kind === 'strike' ? 'bad' : n.kind === 'special' || n.kind === 'notice' ? 'info' : 'old'}"></span>`;
+const alertTitle = n => tr.kinds[n.kind] + (n.cause ? ' · ' + tr.causes[n.cause] : '');
 // back from another app, the live data needs a moment before a ride is judged lost
 let shownAt = 0;
 document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
@@ -259,20 +282,24 @@ function refresh() {
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && findTrain(S.train).p.line;
   if (l && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > 5000) {
-    if (S.view !== 'about') pickLine(l, true);
+    if ((over(S.view) ? S.under : S.view) !== 'train') { S.train = null; S.follow = false; }
+    else if (!over(S.view)) pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
   paintSrc();
 }
-let srcHtml = '';
+const bar = document.getElementById('bar'), statusEl = document.getElementById('status'), alertBtn = document.getElementById('alertBtn');
 function paintSrc() {
   const age = isLive ? Math.round((srv() - feed.at) / 1000) : 0, old = age > 45;
-  const [wide, small] = !isLive ? tr.srcTt : old ? tr.srcOld(age) : tr.srcLive;
-  const h = (isLive ? `<span class="dot${old ? ' old' : ''}"></span>` : '') + `<span class="d">${wide}</span><span class="m">${narrow() && isLive ? tr.ago(Math.max(0, age)) : small}</span>`;
-  if (h === srcHtml) return;
-  const el = document.querySelector('.bar .src');
-  el.innerHTML = srcHtml = h;
-  if (narrow() && isLive && el.scrollWidth > el.clientWidth) el.querySelector('.m').textContent = tr.srcLive[1];
+  const [long, short] = !isLive ? tr.srcTt : old ? tr.srcOld(age) : tr.srcLive;
+  const dot = 'dot' + (!isLive ? ' off' : old ? ' old' : ''), src = document.querySelector('.run .src');
+  for (const d of document.querySelectorAll('.bar .dot, .run .dot')) if (d.className !== dot) d.className = dot;
+  if (src.textContent !== short) src.textContent = short;
+  const n = alerts().length, mark = alertBtn.lastElementChild;
+  mark.hidden = !n;
+  if (mark.textContent !== String(n)) mark.textContent = n;
+  alertBtn.setAttribute('aria-label', n ? tr.nAlerts(n) : tr.alerts);
+  if (statusEl.title !== long) { statusEl.title = long; statusEl.setAttribute('aria-label', `${long}. ${tr.aboutBtn}`); }
 }
 function receive(j) {
   if (!Array.isArray(j.trains)) return;
@@ -336,15 +363,82 @@ function applyStatic() {
   document.documentElement.lang = tr.code;
   document.title = tr.title;
   label('#map', tr.map); label('#handle', tr.panel); label('#q', tr.search); label('#sclose', tr.closeSearch);
-  label('#ride', tr.following); label('#compass', tr.north); label('#infoBtn', tr.aboutBtn);
+  label('#compass', tr.north); label('#setBtn', tr.settings); label('#near', tr.nearest); label('#bar', tr.canvas); label('#credit', tr.aboutBtn);
+  for (const [id, v] of [['#compass', tr.north], ['#setBtn', tr.settings], ['#alertBtn', tr.alerts], ['#near', tr.nearest]]) $(id).title = v;
+  for (const [id, v] of [['#near', tr.near], ['#alertBtn', tr.alertsBtn], ['#setBtn', tr.canvas]]) $(id + ' span').textContent = v;
   $('#q').placeholder = tr.placeholder;
-  $('#near .d').textContent = tr.nearest; $('#near .m').textContent = tr.nearMe;
-  for (const b of document.querySelectorAll('.lng')) { b.textContent = tr.other; b.lang = tr.otherCode; b.setAttribute('aria-label', tr.switchLabel); }
-  srcHtml = ''; paintSrc();
+  paintSrc();
   document.documentElement.classList.add('ready');
 }
 applyStatic();
 boot('panel');
+
+// ---------- light or dark, flat or terrain ----------
+const kept = (k, all) => { try { const v = localStorage.getItem(k); return all.includes(v) ? v : all[0]; } catch { return all[0]; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const THEMES = ['auto', 'light', 'dark'], MAPS = ['standard', 'terrain'], SYS = matchMedia('(prefers-color-scheme: dark)');
+let themePick = kept('theme', THEMES), mapType = kept('map', MAPS);
+let scenePick = kept('scene', Scene.ALL), scene = Scene.now(scenePick);
+// sunset and night are dark by nature; the other scenes come in both
+const theme = () => Scene.dark(scene) ? 'dark' : themePick !== 'auto' ? themePick : SYS.matches ? 'dark' : 'light';
+const lit = () => scene !== 'plain' && theme() === 'dark'; // windows and trains lit
+// what the visitor took off the map: kinds of things and lines. What they open shows all the same
+const SHOWS = ['trains', 'stations', 'names', 'tracks', 'colours', 'build']; // colours belongs to tracks
+const off = new Set();
+try { for (const k of JSON.parse(localStorage.getItem('off')) || []) if (SHOWS.includes(k) || LINE_IDS.includes(k)) off.add(k); } catch {}
+const lineOn = l => !off.has(l) || S.line === l;
+const trainOn = t => t.key === S.train || (!off.has('trains') && lineOn(t.p.line));
+const stationOn = s => s.id === S.station || (!off.has('stations') && s.lines.some(lineOn));
+function setOff(k) {
+  if (!k) off.clear(); else if (!off.delete(k)) off.add(k);
+  keep('off', JSON.stringify([...off]));
+  document.getElementById('setBtn').classList.toggle('cut', off.size > 0);
+  // each thing fades by itself, so the page stays still
+  applyLine(); lastLab = 0; render();
+  if (k && k !== 'build') return;
+  if (off.has('build')) { solid(); setTimeout(() => { if (off.has('build')) dress(); }, 400); } else dress();
+}
+// buildings step back while you ride along; with lit windows they stay whole, or you'd see one house through the next
+const solid = () => {
+  const none = off.has('build');
+  map.setPaintProperty('b3d', 'fill-extrusion-opacity', none ? 0 : scene !== 'plain' ? 1 : faded ? 0.7 : 0.85);
+  map.setPaintProperty('roofs', 'fill-extrusion-opacity', none ? 0 : 1);
+  Scene.lower(map, tour.on || (faded && scene !== 'plain'));
+};
+function dress() {
+  document.documentElement.dataset.theme = theme();
+  document.querySelector('meta[name=theme-color]').content = MapStyle.paintOf('background', theme(), mapType, scene)['background-color'];
+  document.getElementById('setBtn').classList.toggle('cut', off.size > 0);
+  if (!map.getLayer('track')) return;
+  MapStyle.apply(map, theme(), mapType, scene);
+  trainGL.night(lit() ? 1 : 0); solid();
+  if (off.has('build')) for (const l of ['b3d', 'roofs']) map.setLayoutProperty(l, 'visibility', 'none');
+  map.setLayerZoomRange('building', 13, off.has('build') ? 24 : 15); // without the 3D ones their outlines stay on the ground
+}
+// a picture of the map as it was lies over it until the new look has loaded, then melts away. The page itself stays live,
+// and its colours turn along with it (--ink and the others in app.css)
+let was = null;
+function soften(change) {
+  if (RM.matches || document.hidden || !map.getLayer('track')) return change();
+  const real = map.getCanvas(), pic = document.createElement('canvas'), g = pic.getContext('2d');
+  pic.className = 'was'; pic.width = real.width; pic.height = real.height; pic.style.cssText = `width:${real.style.width};height:${real.style.height}`;
+  map.redraw(); g.drawImage(real, 0, 0); // a WebGL picture can only be copied right after it is drawn
+  if (was) { g.globalAlpha = +getComputedStyle(was).opacity; g.drawImage(was, 0, 0); was.remove(); }
+  was = pic; real.after(pic);
+  change();
+  const t0 = performance.now(); let n = 0;
+  const wait = () => {
+    if (was !== pic) return;
+    const moving = map.isMoving(), T = performance.now() - t0;
+    if (!moving && T < 500 && (++n < 4 || !map.areTilesLoaded())) return requestAnimationFrame(wait);
+    const end = () => { pic.remove(); if (was === pic) was = null; };
+    pic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: moving ? 450 : 900, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }).onfinish = end; // an old picture of a moving map goes sooner
+  };
+  requestAnimationFrame(wait);
+}
+SYS.addEventListener?.('change', () => soften(dress));
+function setScene(k) { scenePick = k; keep('scene', k); scene = Scene.now(k); soften(() => { dress(); render(); }); }
+setInterval(() => { const s = Scene.now(scenePick); if (s !== scene) { scene = s; soften(dress); } }, 60000); // the sun goes down while you watch
 
 // ---------- map ----------
 const mapEl = document.getElementById('map');
@@ -357,13 +451,14 @@ let last = null; // where this browser last looked, kept on the device
 try { const a = JSON.parse(localStorage.getItem('view')); if (Array.isArray(a) && a.length === 5 && a.every(Number.isFinite)) last = a; } catch {}
 const [lon0, lat0, zoom0, pitch0, bearing0] = last || [ST.BC.lon, ST.BC.lat, 14.6, 50, -20];
 const map = new maplibregl.Map({
-  container: 'map',
-  style: 'style.json', antialias: devicePixelRatio < 2,
+  container: 'map', antialias: devicePixelRatio < 2,
   center: [lon0, lat0], zoom: zoom0, pitch: pitch0, bearing: bearing0, maxPitch: 75,
   // phones: room south for the camera to centre a line above the sheet
-  maxBounds: [[-9.34, narrow() ? 38.52 : 38.62], [-8.98, 38.86]], minZoom: 10.5, keyboard: false,
-  hash: 'c', attributionControl: false // the credits are in About
+  maxBounds: [[-10, 38.2], [-8.3, 39.3]], minZoom: 9, keyboard: false,
+  hash: 'c', attributionControl: false // the credits are in About, behind our own link
 });
+map.setStyle('style.json', { transformStyle: (_, next) => MapStyle.themed(next, theme(), mapType, M.stations.flatMap(s => s.name.split(' / ')), scene) });
+dress();
 boot('map');
 // phones drop the graphics of a page left in the background, and the tracks and trains don't come back by themselves
 map.on('webglcontextrestored', () => location.reload());
@@ -381,7 +476,7 @@ map.on('error', e => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden || (S.follow && S.train)) return; // the ride camera is too close to come back to
+  if (!document.hidden || tour.on || (S.follow && S.train)) return; // the ride camera is too close to come back to
   const c = map.getCenter();
   try { localStorage.setItem('view', JSON.stringify([c.lng, c.lat, map.getZoom(), map.getPitch(), map.getBearing()])); } catch {}
 });
@@ -398,39 +493,44 @@ if (!hasCam) {
   }).catch(() => {});
 }
 
-const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false };
+const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, list: 0, all: false, open: null, q: '', userPos: null };
 
-map.on('load', () => {
+// not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
+map.once('style.load', () => {
   const layers = map.getStyle().layers;
   const firstSym = layers.find(l => l.type === 'symbol')?.id;
   const bsrc = layers.find(l => l['source-layer'] === 'building')?.source || 'openmaptiles';
   map.addLayer({
     id: 'b3d', type: 'fill-extrusion', source: bsrc, 'source-layer': 'building', minzoom: 14,
     paint: {
-      'fill-extrusion-color': '#ebe7e0',
       'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['coalesce', ['get', 'render_height'], 8]],
       'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
       'fill-extrusion-opacity': 0.8
     }
   }, firstSym);
+  Scene.add(map, bsrc, firstSym);
 
-  map.setLight({ anchor: 'map', position: [1.3, 215, 35], intensity: 0.32 });
-  map.addSource('tracks', { type: 'geojson', data: { type: 'FeatureCollection', features: LINE_IDS.map(id => ({ type: 'Feature', properties: { id, color: COLOR[id] }, geometry: { type: 'LineString', coordinates: G[id].xs.map(toLL) } })) } });
+  map.addSource('tracks', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: LINE_IDS.map(id => ({ type: 'Feature', properties: { id, color: COLOR[id] }, geometry: { type: 'LineString', coordinates: G[id].xs.map(toLL) } })) } });
   const wz = (...s) => ['interpolate', ['exponential', 2], ['zoom'], ...s];
   const metres = (m, from = 17) => wz(from, mpx(m, from), 22, mpx(m, 22));
   // track bed: wide enough for both directions at every zoom, real metres from z17
-  const bed = extra => ['interpolate', ['exponential', 2], ['zoom'], ...WPX.flatMap(([z, w]) => [z, w * 2.5 + extra]), 17, mpx(9.4, 17) + extra, 22, mpx(9.4, 22) + extra];
+  const bed = extra => ['interpolate', ['exponential', 2], ['zoom'], ...WPX.flatMap(([z, w]) => [z, w * 2.3 + extra]), 17, mpx(9.4, 17) + extra, 22, mpx(9.4, 22) + extra];
   const round = { 'line-join': 'round', 'line-cap': 'round' };
-  map.addLayer({ id: 'track-edge', type: 'line', source: 'tracks', layout: round, paint: { 'line-color': '#fff', 'line-width': bed(3), 'line-opacity': 0.9 } });
-  map.addLayer({ id: 'track-case', type: 'line', source: 'tracks', layout: round, paint: { 'line-color': '#474c54', 'line-width': bed(0) } });
+  map.addLayer({ id: 'track-edge', type: 'line', source: 'tracks', layout: round, paint: { 'line-width': bed(3), 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'track-case', type: 'line', source: 'tracks', layout: round, paint: { 'line-width': bed(0) } });
   for (const s of [-1, 1]) {
-    map.addLayer({ id: 'ties' + s, type: 'line', source: 'tracks', minzoom: 17, paint: { 'line-color': '#5f656e', 'line-width': metres(2.3), 'line-offset': metres(s * OFF), 'line-dasharray': [0.12, 0.2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 17, 0, 17.6, 1] } });
-    for (const r of [-0.72, 0.72]) map.addLayer({ id: 'rail' + s + r, type: 'line', source: 'tracks', minzoom: 16.5, paint: { 'line-color': '#aab0b8', 'line-width': wz(17, 0.7, 22, mpx(0.11, 22)), 'line-offset': metres(s * OFF + r), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 16.5, 0, 17.2, 1] } });
+    map.addLayer({ id: 'ties' + s, type: 'line', source: 'tracks', minzoom: 17, paint: { 'line-width': metres(2.3), 'line-offset': metres(s * OFF), 'line-dasharray': [0.12, 0.2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 17, 0, 17.6, SEEN] } });
+    for (const r of [-0.72, 0.72]) map.addLayer({ id: 'rail' + s + r, type: 'line', source: 'tracks', minzoom: 16.5, paint: { 'line-width': wz(17, 0.7, 22, mpx(0.11, 22)), 'line-offset': metres(s * OFF + r), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 16.5, 0, 17.2, SEEN] } });
   }
-  map.addLayer({ id: 'track', type: 'line', source: 'tracks', layout: round, paint: { 'line-color': ['get', 'color'], 'line-width': wz(11, 1.8, 13, 2.4, 15, 3, 17, 3, 22, mpx(0.5, 22)) } });
-  map.addLayer(trainGL.layer);
+  map.addLayer({ id: 'track', type: 'line', source: 'tracks', layout: round, paint: { 'line-color': ['get', 'color'], 'line-width': wz(11, 2, 13, 2.2, 15, 2.8, 17, 3, 22, mpx(0.5, 22)), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.85, 15, 1] } });
+  map.addLayer(trainGL.layer, 'weather'); // the snow falls in front of the trains
+  dress(); // the colours of the layers above
   map.on('render', placeBadges);
+  // stations appear together with the tracks, not before them
+  const reveal = () => { if (map.isSourceLoaded('tracks')) { map.off('render', reveal); mapEl.classList.add('drawn'); } };
+  map.on('render', reveal);
   applyLine();
+  limitZoom();
   requestAnimationFrame(frame);
   boot('done'); // from here on an error no longer means it didn't start
 });
@@ -439,15 +539,19 @@ map.on('load', () => {
 const markers = {}, dots = []; // markers: the labelled one per station; dots: every marker as [station, element]
 function addDot(s, lngLat, html) {
   const el = document.createElement('button');
-  el.className = 'st';
+  el.className = s.lines.length > 1 ? 'st hub' : 'st';
   el.innerHTML = html;
   el.addEventListener('click', e => { e.stopPropagation(); openStation(s.id, true); });
   dots.push([s, el]);
-  new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-6, -9] }).setLngLat(lngLat).addTo(map);
+  const m = new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-6, -9] });
+  // on the terrain map MapLibre reads the screen back for every marker on every frame, to fade those behind a hill.
+  // Stations always show, and the wait for the GPU held up everything else, timers included.
+  m._updateOpacity = () => {};
+  m.setLngLat(lngLat).addTo(map);
   return el;
 }
 for (const s of M.stations) {
-  const el = markers[s.id] = addDot(s, [s.lon, s.lat], '<i></i><div><b></b><span class="chip">' + s.lines.map(l => `<span class="bdg ${l}">${CODE[l]}</span>`).join('') + '</span></div>');
+  const el = markers[s.id] = addDot(s, [s.lon, s.lat], `<i></i><div><span class="syms" style="--n:${s.lines.length}">${s.lines.map(l => `<span class="${l}">${symbol(l)}</span>`).join('')}</span><b></b></div>`);
   el.querySelector('b').textContent = s.name;
   if (s.alt) { const twin = addDot(s, s.alt, '<i></i>'); twin.setAttribute('aria-hidden', 'true'); twin.tabIndex = -1; twin.removeAttribute('aria-label'); }
 }
@@ -457,12 +561,22 @@ function mapLang() {
   for (const s of M.stations) markers[s.id].setAttribute('aria-label', tr.station(s.name));
 }
 mapLang();
-const zoomCls = () => mapEl.classList.toggle('zoomed-out', map.getZoom() < 13.2);
+document.fonts?.ready.then(() => { for (const id in markers) markers[id].w = 0; }); // measured in the fallback font
+// how much the map says at each zoom: every name up close, then interchanges only, then no other dots, and at last
+// only the trains, as lights. What goes fades on the way, so nothing drops out at once
+const MID = 13.4, FAR = 12.3, LIGHTS = 10.9, NAMES = 11.1;
+const FADES = { '--syms': [12.9, 12.901], '--names': [NAMES, 11.4], '--mark': [12.4, 13.2], '--pin': [11.6, 13.4], '--light': [12.5, 10.7] };
+const zoomCls = () => {
+  const z = map.getZoom();
+  mapEl.classList.toggle('mid', z < MID); mapEl.classList.toggle('far', z < FAR); mapEl.classList.toggle('lights', z < LIGHTS);
+  for (const k in FADES) { const [a, b] = FADES[k], v = Math.max(0, Math.min(1, (z - a) / (b - a))).toFixed(2); if (mapEl.style.getPropertyValue(k) !== v) mapEl.style.setProperty(k, v); }
+};
 map.on('zoom', zoomCls); zoomCls();
 map.on('dragstart', e => { if (!(e.originalEvent?.touches?.length > 1)) S.follow = false; });
-const compass = document.querySelector('#compass svg');
-map.on('rotate', () => { compass.style.transform = `rotate(${-map.getBearing()}deg)`; });
-compass.style.transform = `rotate(${-map.getBearing()}deg)`;
+// the compass is only there when the map is turned
+const compass = document.getElementById('compass'), toast = document.getElementById('toast');
+function turn() { const b = map.getBearing(); compass.firstElementChild.style.transform = `rotate(${-b}deg)`; compass.classList.toggle('north', Math.abs(b) < 1); }
+map.on('rotate', turn); turn();
 
 // ---------- trains on the map ----------
 const RGB = Object.fromEntries(LINE_IDS.map(l => [l, [1, 3, 5].map(i => parseInt(COLOR[l].slice(i, i + 2), 16) / 255)]));
@@ -470,20 +584,30 @@ boot('markers');
 const trainGL = TL.create(), BLACK = [0.05, 0.06, 0.08], BEAM = [1, 0.96, 0.82];
 let live = activeTrains(), shown = live;
 
+// height of the ground as drawn, in metres: 0 on the flat map
+const LLc = maplibregl.LngLat;
+const ground = ([x, y]) => map.terrain ? map.terrain.getElevationForLngLatZoom(new LLc(...toLL([x, y])), map.transform.tileZoom) : 0;
 function drawTrain(t, s, z) {
   const g = G[t.p.line], dir = t.p.dir, head = clampHead(t.p.line, t.m, dir), rgb = RGB[t.p.line], off = OFF * s;
-  const a = S.line && S.line !== t.p.line ? 0.28 : 1, moving = !t.dwell && !t.held && !t.gone;
+  const a = (S.line && S.line !== t.p.line ? 0.28 : 1) * (sight.get(t.key) ?? 1), moving = !t.dwell && !t.held && !t.gone;
   t.xy = [];
+  // the ground where the cars meet; from afar one height does for the whole train
+  const near = map.terrain && z > 14, z0 = ground(at(g, head)), hs = Array.from({ length: NCARS + 1 }, (_, k) => near && k ? ground(at(g, head - dir * k * STEP)) : z0);
+  t.z = hs;
+  let zf = hs[NCARS];
   if (moving && z > 11.5) for (let k = 0; k < 8; k++) {
     const m = head - dir * (NCARS * STEP + k * 24), [x, y, ux, uy] = piece(g, m - dir * 24, m, off);
-    trainGL.flat(2, x, y, ux, uy, 12, 0.9 * s, rgb, a * 0.6 * (1 - (k + 1) / 8), a * 0.6 * (1 - k / 8));
+    const zb = near ? ground(at(g, m - dir * 24)) : z0;
+    trainGL.flat(2, x, y, ux, uy, 12, 0.9 * s, rgb, a * 0.6 * (1 - (k + 1) / 8), a * 0.6 * (1 - k / 8), zf, zb);
+    zf = zb;
   }
   for (let k = 0; k < NCARS; k++) {
     const m = head - dir * k * STEP, [x, y, ux, uy] = piece(g, m - dir * CAR, m, off);
     t.xy.push([x, y]);
-    trainGL.flat(0, x, y, ux, uy, CAR / 2 + 0.7, 2.3 * s, BLACK, 0.42 * a, 0.42 * a);
-    trainGL.car(x, y, ux, uy, rgb, a, k === 0 ? 1 : k === 3 ? 3 : 0, k === 5 ? 2 : k === 2 ? 3 : 0);
-    if (k === 0) { t.dir = [ux, uy]; if (z > 15) trainGL.flat(1, x + ux * (CAR / 2 + 15), y + uy * (CAR / 2 + 15), ux, uy, 15, 2.6 * s, BEAM, 0.55 * a, 0.55 * a); }
+    if (trainGL.dark && z > 14.5) trainGL.flat(3, x, y, ux, uy, CAR / 2 + 4, 6.5 * s, BEAM, 0.34 * a, 0.34 * a, hs[k], hs[k + 1]);
+    trainGL.flat(0, x, y, ux, uy, CAR / 2 + 0.7, 2.3 * s, BLACK, 0.42 * a, 0.42 * a, hs[k], hs[k + 1]);
+    trainGL.car(x, y, ux, uy, rgb, a, k === 0 ? 1 : k === 3 ? 3 : 0, k === 5 ? 2 : k === 2 ? 3 : 0, hs[k], hs[k + 1]);
+    if (k === 0) { t.dir = [ux, uy]; if (z > 15) trainGL.flat(1, x + ux * (CAR / 2 + 15), y + uy * (CAR / 2 + 15), ux, uy, 15, 2.6 * s, BEAM, (trainGL.dark ? 0.8 : 0.55) * a, (trainGL.dark ? 0.8 : 0.55) * a, near ? ground([x + ux * (CAR / 2 + 30), y + uy * (CAR / 2 + 30)]) : z0, z0); }
   }
 }
 
@@ -527,20 +651,32 @@ function rideCam(t, dt) {
 }
 
 let lastT = performance.now(), lastUp = 0, faded = false;
+const sight = new Map(); // how much of a train is seen while it comes or goes, by the switches in the settings
+let fading = false;
 function frame() {
   requestAnimationFrame(frame);
   const T = performance.now();
   if (document.hidden) { lastT = T; return; }
-  const z = map.getZoom(), following = S.follow && S.train;
+  const z = map.getZoom(), following = tour.on || (S.follow && S.train);
   // every frame while riding, otherwise about as often as the fastest train moves one pixel (75 ms at zoom 15)
-  if (T - lastUp < (following ? 0 : Math.min(95, Math.max(30, 75 * 2 ** (15 - z))))) return;
+  if (T - lastUp < (following || fading ? 0 : Math.min(95, Math.max(30, 75 * 2 ** (15 - z))))) { if (Scene.falling) map.triggerRepaint(); return; }
   lastUp = T;
   const dt = Math.min(T - lastT, 250); lastT = T;
   advance(live);
   // a selected train that finished its run or stopped reporting stays parked until you leave it
   shown = !S.train || live.some(t => t.key === S.train) ? live : [...live, findTrain(S.train)];
-  if (following) { const t = shown.find(x => x.key === S.train); if (t) rideCam(t, dt); } else fly = null;
-  if (!!following !== faded) { faded = !!following; map.setPaintProperty('b3d', 'fill-extrusion-opacity', faded ? 0.45 : 0.8); }
+  fading = false;
+  for (const t of shown) {
+    const to = +trainOn(t), was = sight.get(t.key) ?? to, is = RM.matches ? to : was + Math.sign(to - was) * Math.min(Math.abs(to - was), Math.min(dt, 50) / 300);
+    sight.set(t.key, is);
+    if (is !== to) fading = true;
+  }
+  if (sight.size > shown.length) for (const k of sight.keys()) if (!shown.some(t => t.key === k)) sight.delete(k);
+  shown = shown.filter(t => sight.get(t.key) > 0);
+  if (tour.on) tour.step(T, dt);
+  else if (following) { const t = shown.find(x => x.key === S.train); if (t) rideCam(t, dt); } else fly = null;
+  const fade = !!following && !tour.on;
+  if (fade !== faded) { faded = fade; solid(); }
   const s = trainScale(map.getZoom()), b = z > 14 ? map.getBounds() : null;
   trainGL.begin(s);
   for (const t of shown) {
@@ -550,54 +686,90 @@ function frame() {
   map.triggerRepaint();
 }
 
-// ---------- train badges: direction pin plus "next stop · distance" ----------
+// ---------- train badges: a small pin that points ahead, and a tag for the train under the mouse or the chosen one ----------
 const tb = document.createElement('div'); tb.className = 'tbs'; mapEl.appendChild(tb);
 const badges = new Map(); let lastLab = 0;
 const mTxt = m => m < 995 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : km(m);
+const DOTS = M.stations.flatMap(s => [[s, [s.lon, s.lat], true], ...(s.alt ? [[s, s.alt]] : [])]); // main dot, then the one of the other platform
+const TAGS = [...M.stations].sort((a, b) => b.lines.length - a.lines.length);
 const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+// the train under the mouse, by its pin or anywhere along its cars; a finger opens it at once instead
+let mouse = null, onPin = null, hov = null;
+const point = () => { const k = onPin || (mouse && trainAt(mouse)) || null; if (k !== hov) { hov = k; lastLab = 0; } };
+// what the tag says: everything while pointed at, one short line otherwise
+function tagOf(t, open, far) {
+  const next = ST[t.p.st[t.i]].name, dist = mTxt(Math.abs(t.p.ms[t.i] - t.m)), at = t.dwell ? tr.atStation(next) : '';
+  const line = at ? `<b>${esc(at)}</b>` : `<b>${esc(next)}</b> · ${dist}`;
+  if (!open) return line;
+  if (far) return `<em class="one">${symbol(t.p.line)}<span>${line}</span></em>`;
+  return `<b>${esc(tr.to(t.p.head))}</b><em>${at ? esc(at) : `${tr.next} ${esc(next)} · ${dist} · ${trainInfo(t).eta(t.i)}`}</em>`;
+}
 function placeBadges() {
-  const T = performance.now(), z = map.getZoom(), s = trainScale(z), up = 3.6 * s, relabel = T - lastLab > 300, seen = new Set();
-  const boxes = [];
+  const T = performance.now(), z = map.getZoom(), s = trainScale(z), up = 3.6 * s, relabel = T - lastLab > 300, seen = new Set(), far = z < FAR;
   if (relabel) {
     lastLab = T;
-    for (const t of badges.values()) if (t.sel) boxes.push(t.box);
-    if (z >= 13.2) for (const st of M.stations) { const p = map.project([st.lon, st.lat]), w = markers[st.id].w ||= markers[st.id].offsetWidth; boxes.push([p.x - 8, p.y - 10, p.x - 8 + w, p.y + 30]); }
+    point();
+    const covers = [panel, bar, compass, ride, toast, document.getElementById('credit')].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+    // names that would overlap, cover another dot, or be cut by the panel or the edge, move to the other side of their dot. Without room
+    // there either they give way: to the open station first, then to interchanges
+    {
+      for (const [s, el] of dots) el.classList.toggle('gone', !stationOn(s));
+      const pts = DOTS.filter(([s]) => stationOn(s)).filter(([s]) => !far || s.lines.length > 1 || s.lines.includes(S.line)).map(([s, at, main]) => { const p = map.project(at); return { own: main && s, b: [p.x - 4, p.y - 4, p.x + 4, p.y + 4] }; });
+      const syms = +mapEl.style.getPropertyValue('--syms') || 0; // no room taken once they fold away
+      const tags = [...covers], tag = st => {
+        const el = markers[st.id], c = el.classList, p = map.project([st.lon, st.lat]), sel = st.id === S.station;
+        const w = (el.w ||= el.querySelector('b').offsetWidth) + 18 + (sel ? 1 : syms) * (st.lines.length * 17 + 4);
+        // a name keeps its side while it fits, and a hidden one needs a little extra room, so none flickers as the map moves
+        const m = c.contains('crowd') ? 6 : 0, left = c.contains('left');
+        const box = l => l ? [p.x - w - m, p.y - 9 - m, p.x + 6 + m, p.y + 9 + m] : [p.x - 6 - m, p.y - 9 - m, p.x + w + m, p.y + 9 + m];
+        const fits = l => { const b = box(l), name = l ? [b[0], b[1], p.x - 8, b[3]] : [p.x + 8, b[1], b[2], b[3]]; return b[0] >= 0 && b[2] <= innerWidth && !tags.some(o => hit(o, b)) && !pts.some(o => o.own !== st && hit(o.b, name)); };
+        const side = fits(left) ? left : fits(!left) ? !left : null, crowd = side === null && !sel;
+        c.toggle('crowd', crowd);
+        if (crowd) return;
+        c.toggle('left', side ?? left);
+        tags.push(box(side ?? left));
+      };
+      if (S.station) tag(ST[S.station]);
+      const named = st => stationOn(st) && !off.has('names') && (z >= MID || (z > LIGHTS && st.lines.includes(S.line)) || (z > NAMES && st.lines.length > 1));
+      for (const st of TAGS) if (st.id !== S.station) { if (named(st)) tag(st); else markers[st.id].classList.add('crowd'); }
+    }
   }
   for (const t of shown) {
-    const p = t.xy && trainGL.screen(t.xy[0][0], t.xy[0][1], up);
+    const p = t.xy && trainGL.screen(t.xy[0][0], t.xy[0][1], up + t.z[0]);
     if (!p || p[0] < -60 || p[1] < -40 || p[0] > innerWidth + 60 || p[1] > innerHeight + 40) continue;
     seen.add(t.key);
     let B = badges.get(t.key);
     if (!B) {
       const el = document.createElement('button');
-      el.className = 'tb'; el.tabIndex = -1; el.innerHTML = `<i class="${t.p.line}"></i><b class="${t.p.line}">${CODE[t.p.line]}</b><span></span>`;
+      el.className = 'tb'; el.tabIndex = -1; el.style.setProperty('--c', COLOR[t.p.line]); el.innerHTML = `<i></i><b class="${t.p.line}">${symbol(t.p.line)}</b><span></span>`;
+      el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { onPin = t.key; point(); } });
+      el.addEventListener('pointerleave', () => { onPin = null; point(); });
       el.addEventListener('click', e => { e.stopPropagation(); openTrain(t.key, true); });
       tb.appendChild(el); B = { el, pin: el.children[0], lab: el.children[2], txt: '' }; badges.set(t.key, B);
     }
-    const q = trainGL.screen(t.xy[0][0] + t.dir[0] * 12 * s, t.xy[0][1] + t.dir[1] * 12 * s, up);
+    const q = trainGL.screen(t.xy[0][0] + t.dir[0] * 12 * s, t.xy[0][1] + t.dir[1] * 12 * s, up + t.z[0]);
     B.el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
-    if (q) B.pin.style.transform = `rotate(${(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI + 45).toFixed(0)}deg)`;
+    if (q && z < 15.5) B.pin.style.transform = `rotate(${(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI + 45).toFixed(0)}deg)`;
+    const see = sight.get(t.key) ?? 1, op = see < 1 ? see.toFixed(2) : '';
+    if (B.op !== op) { B.op = op; B.el.style.opacity = op; }
     if (!relabel) continue;
-    const next = ST[t.p.st[t.i]].name, txt = t.dwell ? tr.atStation(next) : next + ' · ' + mTxt(Math.abs(t.p.ms[t.i] - t.m));
-    if (txt !== B.txt) {
-      B.txt = txt; const [n, d] = txt.split(' · '); B.lab.textContent = n; if (d) { const e = document.createElement('em'); e.textContent = ' · ' + d; B.lab.append(e); }
-      B.el.setAttribute('aria-label', tr.trainAria(M.lines[t.p.line].name, t.p.head, txt)); B.w = B.lab.offsetWidth;
+    const sel = t.key === S.train, open = t.key === hov, dim = S.line && S.line !== t.p.line, html = sel || open ? tagOf(t, open, far) : '';
+    if (html && html !== B.txt) { B.txt = html; B.lab.innerHTML = html; B.w = B.lab.offsetWidth; B.h = B.lab.offsetHeight; }
+    if (html) { // stays on the map: clear of the panel and the edges, and under the train when there is no room above
+      const r = panel.getBoundingClientRect(), min = !narrow() && p[1] - B.h - 20 < r.bottom ? r.right + 8 : 8, half = B.w / 2;
+      B.lab.style.setProperty('--dx', Math.round(Math.max(min + half - p[0], Math.min(0, innerWidth - 8 - half - p[0]))) + 'px');
     }
-    const sel = t.key === S.train, dim = S.line && S.line !== t.p.line, w = B.w / 2 + 4;
-    B.box = [p[0] - w, p[1] - 50, p[0] + w, p[1] - 14];
-    const show = sel || (z >= 13.6 && !dim && !boxes.some(o => hit(o, B.box)));
-    if (show) boxes.push(B.box);
-    B.sel = sel;
-    const cls = 'tb' + (sel ? ' sel' : '') + (show ? ' lab' : '') + (dim ? ' dim' : '') + (z < 12.6 ? ' min' : '');
+    B.el.setAttribute('aria-label', tr.trainAria(M.lines[t.p.line].name, t.p.head, t.dwell ? tr.atStation(ST[t.p.st[t.i]].name) : ST[t.p.st[t.i]].name));
+    const cls = 'tb' + (sel ? ' sel' : '') + (html ? ' lab' : '') + (open ? ' open' : '') + (html && p[1] < B.h + 24 ? ' below' : '') + (dim ? ' dim' : '') + (far ? ' min' : z < 15.5 ? '' : ' roof');
     if (B.el.className !== cls) B.el.className = cls;
   }
-  for (const [k, B] of badges) if (!seen.has(k)) { B.el.remove(); badges.delete(k); }
+  for (const [k, B] of badges) if (!seen.has(k)) { if (onPin === k) onPin = null; B.el.remove(); badges.delete(k); }
 }
 // tapping anywhere on a train opens it
 function trainAt({ x, y }) {
   const s = trainScale(map.getZoom()), r = Math.max(13, mpx(1.4 * s, map.getZoom()) + 8); let best = null, bd = r;
   for (const t of shown) for (let k = 0; t.xy && k < NCARS; k++) {
-    const p = trainGL.screen(t.xy[k][0], t.xy[k][1], 1.8 * s), q = trainGL.screen(t.xy[Math.max(0, k - 1)][0], t.xy[Math.max(0, k - 1)][1], 1.8 * s);
+    const p = trainGL.screen(t.xy[k][0], t.xy[k][1], 1.8 * s + t.z[k]), q = trainGL.screen(t.xy[Math.max(0, k - 1)][0], t.xy[Math.max(0, k - 1)][1], 1.8 * s + t.z[Math.max(0, k - 1)]);
     if (!p || !q) continue;
     const vx = q[0] - p[0], vy = q[1] - p[1], f = Math.max(0, Math.min(1, ((x - p[0]) * vx + (y - p[1]) * vy) / (vx * vx + vy * vy || 1))), d = Math.hypot(p[0] + vx * f - x, p[1] + vy * f - y);
     if (d < bd) { bd = d; best = t.key; }
@@ -605,7 +777,9 @@ function trainAt({ x, y }) {
   return best;
 }
 map.on('click', e => { const k = trainAt(e.point); if (k) openTrain(k, true); });
-map.on('mousemove', e => { map.getCanvas().style.cursor = trainAt(e.point) ? 'pointer' : ''; });
+const HOVER = matchMedia('(hover:hover)');
+map.on('mousemove', e => { mouse = HOVER.matches && !e.originalEvent.buttons ? e.point : null; point(); map.getCanvas().style.cursor = hov ? 'pointer' : ''; });
+map.on('mouseout', () => { mouse = null; point(); });
 
 // ---------- panel ----------
 const body = document.getElementById('body');
@@ -614,29 +788,46 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // what visitors type in English
 const ENGLISH = { A: 'blueline', B: 'yellowline', C: 'greenline', D: 'redline', AP: 'airport' };
-const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(tr.line(M.lines[l].name))}">${CODE[l]}</span>`;
-const svg = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(tr.line(M.lines[l].name))}">${symbol(l)}</span>`;
+const svg = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
   back: svg('<path d="m15 5-7 7 7 7"/>'),
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
-  follow: svg('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),
+  way: svg('<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5 19 9l-4.5 4.5"/>'),
+  x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4M6 11.5H5v9h14v-9h-1"/>'),
+  map: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+  note: svg('<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
+  calm: svg('<path d="M3 9c3 0 3 2.5 6 2.5S12 9 15 9s3 2.5 6 2.5M3 14.5c3 0 3 2.5 6 2.5s3-2.5 6-2.5 3 2.5 6 2.5"/>'),
+  guitar: svg('<path d="m20.5 3.5-8.2 8.2M18.6 2.6l2.8 2.8M12.6 10.4c-1.6-1.6-3.6-1.4-4.5-.2-.7 1-.6 1.7-1.900 2.100-2.800.9-3.900 3.900-1.900 6.700s5.800 2.500 7.300.2c.8-1.300.7-1.900 1.700-2.500 1.500-.9 1.500-3-.7-6.300z"/><circle cx="9.300" cy="14.700" r="1.400"/>'),
+  jolly: svg('<path d="M6 16.500c1.300-1.300 1.500-3 1.500-6a4.500 4.500 0 0 1 9 0c0 3 .2 4.700 1.500 6zM10.200 19.500a2 2 0 0 0 3.600 0M12 6V4"/>'),
+  tick: svg('<path d="m5.500 12.500 4.200 4.200 8.800-9.200"/>'),
+  sound: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
+  mute: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'),
+  tour: svg('<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
+  aim: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'),
+  line: svg('<path d="M7.5 12h9"/><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/>'),
+  out: svg('<path d="M8 16 17 7M9.5 7H17v7.5"/>'),
   star: svg('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>'),
-  warn: svg('<path d="M12 4 2.8 20h18.4zM12 10.5v4M12 17.2v.1"/>')
+  // a tick for lines that run as they should
+  ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
 };
 const backBtn = () => `<button class="ibtn" data-back aria-label="${tr.back}">${ICON.back}</button>`;
-const chev = '<span class="chev" aria-hidden="true">›</span>';
+const chev = '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
-const ride = document.getElementById('ride');
-const bar = document.querySelector('.bar');
 const handle = document.getElementById('handle');
-let expanded = false, peekH = 0;
-const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: peekH || innerHeight * 0.35, left: 0, right: 0 } : { top: 0, bottom: 0, left: 334, right: 0 };
+const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe });
+// the part of the map the sheet or the panel leaves free
+const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
+// on a ride the train stays in the middle of what the sheet leaves free
+function reframe() { if (S.follow && S.train) { S.settle = 500; S.tz = map.getZoom(); S.tp = map.getPitch(); fly = null; } }
+const over = v => v === 'about' || v === 'settings' || v === 'alerts' || v === 'keys'; // they open on top of a view and close back to it
 const clearQ = () => { S.q = ''; q.value = ''; q.blur(); panel.classList.remove('sopen'); };
-function openSearch() { panel.classList.add('sopen'); q.focus(); setExpanded(true); syncHash(); }
+function openSearch() { panel.classList.add('sopen'); q.focus(); layout('full'); syncHash(); }
 const searching = () => !!S.q || panel.classList.contains('sopen');
-function closeSearch() { clearQ(); render(); setExpanded(false); }
+function closeSearch() { clearQ(); render(); layout(REST[S.view]); }
 
 // saved stations: kept in memory too, because storage can be blocked
 let savedIds = [];
@@ -665,21 +856,71 @@ function patch(a, b) {
 }
 function patchHtml(el, h) { const t = document.createElement('template'); t.innerHTML = h; patch(el, t.content); }
 
-let lastHtml = '', lastRide = '', drag = null;
+// where the sheet stops when a view opens
+const REST = { home: 'peek', station: 'mid', line: 'mid', train: 'peek', search: 'full', about: 'full', settings: 'full', alerts: 'full', lines: 'full', keys: 'full' };
+let lastHtml = '', drag = null;
+// a view leaves as the next one arrives: deeper ones come in from the right, and Back brings them in from the left.
+// Takes the old view out of the panel; what it returns runs once the new one is in place.
+let wasDeep = 0;
+const EASE = 'cubic-bezier(.32,.72,0,1)', header = ['.brand', '.search', '.run'].map(s => panel.querySelector('header ' + s));
+let grow = null;
+function leave() {
+  const deep = depth(), dx = 14 * Math.sign(deep - wasDeep); wasDeep = deep;
+  if (!body.dataset.vk || RM.matches) return null;
+  panel.querySelector('.ghost')?.remove();
+  const box = panel.getBoundingClientRect(), g = document.createElement('div');
+  g.className = 'ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
+  const pin = (el, like) => {
+    const r = like.getBoundingClientRect();
+    el.style.cssText = `position:absolute;margin:0;left:${r.left - box.left}px;top:${r.top - box.top}px;width:${r.width}px;height:${r.height}px`;
+    g.append(el);
+    return el;
+  };
+  const tops = header.map(el => {
+    if (!el.offsetHeight) return null;
+    const c = pin(el.cloneNode(true), el);
+    for (const x of c.querySelectorAll('[id]')) x.removeAttribute('id');
+    return c;
+  });
+  const old = pin(document.createElement('div'), body), y = body.scrollTop;
+  old.className = 'body';
+  old.append(...body.childNodes); // moved, not copied, so nothing in it restarts
+  return () => {
+    // the title and the search box only fade when the new view does without them, or brings them back
+    header.forEach((el, i) => {
+      const here = !!el.offsetHeight;
+      if (here && tops[i]) tops[i].remove();
+      else if (here) el.animate({ opacity: [0, 1] }, { duration: 220, delay: 40, fill: 'backwards' });
+    });
+    panel.append(g); old.scrollTop = y;
+    old.animate({ transform: ['none', `translateX(${-dx}px)`] }, { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    g.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
+    body.animate({ opacity: [0, 1], transform: [`translateX(${dx}px)`, 'none'] }, { duration: 260, delay: 40, easing: EASE, fill: 'backwards' });
+    // on computers the panel is as tall as its content; on phones the sheet does this
+    grow?.cancel(); grow = null; panel.classList.remove('growing');
+    const to = panel.offsetHeight;
+    if (narrow() || Math.abs(to - box.height) < 1) return;
+    panel.classList.toggle('growing', body.scrollHeight <= body.clientHeight); // no scrollbar on the way to a height that needs none
+    const a = grow = panel.animate({ height: [box.height + 'px', to + 'px'] }, { duration: 280, easing: EASE });
+    a.onfinish = () => { panel.classList.remove('growing'); if (grow === a) grow = null; };
+  };
+}
 function render() {
   const v = S.q ? 'search' : S.view;
+  // a train is kept while its view is open, or while it is followed from somewhere else
+  if (S.train && !S.follow && (over(S.view) ? S.under : S.view) !== 'train') S.train = null;
   const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
   const fresh = body.dataset.vk !== key;
+  const arrive = fresh ? leave() : null;
   if (fresh) {
     body.dataset.vk = key;
-    expanded = v === 'search' || v === 'about' || panel.classList.contains('sopen');
-    panel.classList.toggle('ishome', v === 'home');
-    panel.classList.toggle('isabout', v === 'about');
-    panel.classList.remove('anim');
   }
+  panel.classList.toggle('ishome', S.view === 'home'); // also while searching from there
+  const total = tr.running(live.length, `<b>${live.length}</b>`), el = document.getElementById('total');
+  if (el.innerHTML !== total) el.innerHTML = total;
   if (v === 'line') renderLine(fresh);
   else if (!drag || fresh) { // a redraw would undo the slider's drag styles
-    const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'about' ? viewAbout() : viewHome();
+    const h = { search: viewSearch, station: viewStation, train: viewTrain, about: viewAbout, settings: viewSettings, alerts: viewAlerts, keys: viewKeys, lines: viewLines, home: viewHome }[v]();
     if (fresh) body.innerHTML = lastHtml = h;
     else if (h !== lastHtml) {
       const sl = body.querySelector('.slider'), left = sl?.scrollLeft, from = sl?.dataset.from;
@@ -690,8 +931,9 @@ function render() {
     }
   }
   if (fresh) body.scrollTop = 0;
+  layout(fresh ? searching() ? 'full' : REST[v] : null);
+  arrive?.();
   renderRide();
-  layout();
   syncHash();
 }
 setInterval(() => { refresh(); render(); }, 1000);
@@ -700,44 +942,67 @@ setInterval(() => { refresh(); render(); }, 1000);
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
 function viewHome() {
   const n = live.length;
-  const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
   const { day, sec } = now();
   let first = '';
   if (!n && !strike(day) && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
-  const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
-  const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
-  const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
-  return '<div class="home">' + (strike(day) ? `<div class="alert warn">${ICON.warn}<span>${esc(tr.strike)}</span></div>` : '') +
-    // phones: what the closed sheet ends on
-    `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
-    (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
-    `<div class="live">${count}</div>` +
-    (first ? `<p class="muted wide">${esc(first)}</p>` : '') +
-    (savedIds.length ? `<div class="sec"><h3>${tr.saved}</h3></div>` + savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow name">${esc(ST[id].name)}</span>${ST[id].lines.map(badge).join('')}${chev}</button>`).join('') + `<div class="sec"><h3>${tr.lines}</h3></div>` : '') +
-    LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
-      <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
-      <span class="muted trains">${tr.trains(per[l])}${ttNote(l)}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
-    '</div>';
+  const notes = [first].filter(Boolean).map(x => `<p class="note">${esc(x)}</p>`).join('');
+  const saved = savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span><span class="chip">${ST[id].lines.map(badge).join('')}</span>${chev}</button>`).join('');
+  const al = alerts(), on = [...new Set(al.flatMap(n => n.lines))], known = notices(), shut = known?.length && known.every(n => n.kind === 'closed');
+  // the closed sheet on phones ends on the lines, or on the notices when there are any
+  return `<div class="home">${notes}
+    <div class="row pick"${al.length ? '' : ' data-peek'}><button class="grow" data-go="lines">${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>
+    <button class="row" data-go="alerts"${al.length ? ' data-peek' : ''}>${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
+    ${saved ? `<h3>${tr.saved}</h3>${saved}` : ''}
+    <div class="more"><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
 }
+function viewLines() {
+  const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
+  return `<div class="lines"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.lines}</h2></div>` +
+    LINE_IDS.map(l => `<button class="line" data-line="${l}" style="--c:${COLOR[l]}">${badge(l)}<span class="name">${esc(M.lines[l].name)}</span><span class="n">${alertOf(l) ? alertDot(alertOf(l)) : ''}${tr.trains(per[l])}${ttNote(l)}</span>
+      <span class="strip" aria-hidden="true">${strip(l)}</span><span class="ends"><span>${esc(ends[l][0])}</span><span>${esc(ends[l][1])}</span></span></button>`).join('') + '</div>';
+}
+// every notice, shut to two lines until it is tapped; then the lines that run as they should
+// closed, a notice says what and where; open, also why, in Metro's own words, and a way to see it on the map
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function notice(n, open) {
+  const one = n.lines.length === 1, cause = n.cause ? cap(tr.causes[n.cause]) : '', where = n.between ? n.between.map(id => ST[id].name).join(' – ') : '';
+  const own = n.kind === 'strike' ? '' : ' lang="pt"', sub = where || cause;
+  const at = n.between ? ` data-from="${n.between[0]}" data-to="${n.between[1]}"` : '';
+  return `<div class="notice${open ? ' open' : ''}"><button data-notice="${esc(n.text)}" aria-expanded="${open}">
+      <span class="mark">${one ? badge(n.lines[0]) : ''}${alertDot(n)}</span>
+      <span class="grow"><b>${esc(tr.kinds[n.kind])}</b>${sub ? `<small>${esc(sub)}</small>` : `<small class="first"${own}>${esc(n.text)}</small>`}</span>${one ? '' : `<span class="chip">${n.lines.map(badge).join('')}</span>`}${chev}</button>
+    <div class="fold"><div>${where && cause ? `<p class="why">${esc(cause)}</p>` : ''}<p${own}>${esc(n.text)}</p>
+      ${n.lines.length ? `<div class="acts">${n.lines.map(l => `<button class="btn" data-line="${l}"${at}>${one ? ICON.map + tr.showMap : badge(l) + esc(M.lines[l].name)}</button>`).join('')}</div>` : ''}</div></div></div>`;
+}
+function viewAlerts() {
+  const al = alerts(), known = notices(), busy = new Set((known || []).flatMap(n => n.lines)), shut = (known || []).filter(n => n.kind === 'closed').flatMap(n => n.lines);
+  const open = S.open ?? (al.length === 1 ? al[0].text : '');
+  const calm = (ls, text, mark) => ls.length ? `<div class="calm">${mark}<span class="grow">${text}</span><span class="chip">${ls.map(badge).join('')}</span></div>` : '';
+  return `<div class="alerts"><div class="vh" data-grip>${backBtn()}<div class="grow"><h2>${tr.alerts}</h2><p>${tr.alertsFrom}</p></div></div>
+    ${al.map(n => notice(n, n.text === open)).join('')}
+    ${known ? calm(LINE_IDS.filter(l => !busy.has(l)), tr.good, `<span class="tick">${ICON.ok}</span>`) + calm(shut, tr.closed, '<span class="dot off"></span>') : `<p class="note"><b>${tr.noStatus}.</b> ${tr.noStatusText}</p>`}</div>`;
+}
+// the trains of a line where they are between its two ends, always in the same order so each mark keeps its train
+const strip = l => live.filter(t => t.p.line === l).sort((a, b) => a.key < b.key ? -1 : 1).map(t => `<i${t.p.dir < 0 ? ' class="up"' : ''} style="left:${(Math.max(0, Math.min(1, t.m / G[l].len)) * 100).toFixed(1)}%"></i>`).join('');
 
 function viewSearch() {
   const k = norm(S.q);
   const lines = LINE_IDS.filter(l => ENGLISH[l].startsWith(k) || [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
   const sts = M.stations.filter(s => norm(s.name).includes(k) || ENGLISH[s.id]?.startsWith(k)).sort((a, b) => norm(a.name).indexOf(k) - norm(b.name).indexOf(k));
-  if (!lines.length && !sts.length) return `<p class="muted" style="padding:12px 0">${tr.noMatch}</p>`;
+  if (!lines.length && !sts.length) return `<p class="note">${tr.noMatch}</p>`;
   return '<div class="results">' +
-    lines.map(l => `<button data-line="${l}">${badge(l)}${esc(tr.line(M.lines[l].name))}</button>`).join('') +
-    sts.map(s => `<button data-station="${esc(s.id)}"><span class="grow">${esc(s.name)}</span>${s.lines.map(badge).join('')}</button>`).join('') +
+    lines.map(l => `<button data-line="${l}">${badge(l)}<span>${esc(tr.line(M.lines[l].name))}</span></button>`).join('') +
+    sts.map(s => `<button data-station="${esc(s.id)}"><span class="grow">${esc(s.name)}</span><span class="chip">${s.lines.map(badge).join('')}</span></button>`).join('') +
     '</div>';
 }
 
 function departures(sid) {
   return [...(isLive ? liveDepartures(sid) : []).filter(d => on[d.line]), ...ttDepartures(sid).filter(d => !on[d.line])];
 }
-function ttDepartures(sid) {
+function ttDepartures(sid, reach = 3 * 3600) {
   const { day, sec } = now();
   const out = [];
   for (const [d, off] of serviceDays(day)) {
@@ -746,10 +1011,25 @@ function ttDepartures(sid) {
       const p = P[pi], i = p.idx[sid];
       if (i === undefined || i === p.st.length - 1) continue;
       const dep = t0 + p.times[2 * i + 1] + off;
-      if (dep >= sec - 20 && dep < sec + 3 * 3600) out.push({ line: p.line, head: p.head, dir: p.dir, dep, key: d + ':' + pi + ':' + t0, wait: dep - sec, startsHere: i === 0 });
+      if (dep >= sec - 20 && dep < sec + reach) out.push({ line: p.line, head: p.head, dir: p.dir, dep, key: d + ':' + pi + ':' + t0, wait: dep - sec, startsHere: i === 0 });
     }
   }
   return out.sort((a, b) => a.dep - b.dep);
+}
+
+// today's first and last timetable train each way: { 'A1': [first, last], ... }
+let edgesFor = '', edgesOf = null;
+function edges(sid) {
+  const { day } = now(), key = sid + day;
+  if (edgesFor === key) return edgesOf;
+  edgesFor = key; edgesOf = {};
+  if (!strike(day)) for (const [pi, t0] of M.trips[dayType(day)]) {
+    const p = P[pi], i = p.idx[sid];
+    if (i === undefined || i === p.st.length - 1) continue;
+    const dep = t0 + p.times[2 * i + 1], e = edgesOf[p.line + p.dir] ||= [dep, dep];
+    e[0] = Math.min(e[0], dep); e[1] = Math.max(e[1], dep);
+  }
+  return edgesOf;
 }
 
 function liveDepartures(sid) {
@@ -763,28 +1043,33 @@ function liveDepartures(sid) {
   return out.sort((a, b) => a.dep - b.dep);
 }
 
+// a notice inside another view: one row that opens them all
+const tellAlert = n => `<button class="tell" data-go="alerts">${alertDot(n)}<span class="grow">${esc(alertTitle(n))}</span>${n.lines.map(badge).join('')}${chev}</button>`;
+// "4 min" with the number standing out, or "now"
+const wait = txt => { const [n, unit] = txt.split(' '); return `<span class="in"><b>${n}</b>${unit ? `<small>${unit}</small>` : ''}</span>`; };
+const shareBtn = () => `<button class="btn sq" data-share aria-label="${tr.share}">${ICON.share}</button>`;
 function viewStation() {
-  const s = ST[S.station];
-  const deps = departures(s.id);
+  const s = ST[S.station], deps = departures(s.id), first = edges(s.id), saved = savedIds.includes(s.id);
   const dist = S.userPos ? Math.round(distM(S.userPos, [s.lon, s.lat])) : null;
-  let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
-    <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
-    (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
-    `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${s.lines.some(l => on[l]) ? '<span class="dot sm"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag}</span></div>`;
-  for (const l of s.lines) {
-    const groups = {};
-    for (const d of deps) if (d.line === l) (groups[d.head] ||= []).push(d);
-    const gs = Object.entries(groups).sort((a, b) => a[1][0].dir - b[1][0].dir || a[0].localeCompare(b[0]));
-    if (!gs.length) { html += `<h4>${esc(M.lines[l].name)}</h4><p class="muted">${on[l] || strike(now().day) ? tr.noTrains : tr.noMore}</p>`; continue; }
-    for (const [head, list] of gs) {
-      // arrows match the line diagram: direction 1 runs down it
-      html += `<h4>${list[0].dir > 0 ? '↓' : '↑'} ${esc(tr.to(head))}</h4>` + list.slice(0, 3).map(d => {
-        const m = minsTxt(d.wait).split(' ');
-        return `<button class="dep" data-train="${esc(d.key)}">${badge(l)}<span class="to">${esc(head)}</span><span class="t"><b>${m[0]}</b>${m[1] ? ` <span>${m[1]}</span>` : ''}</span></button>`;
-      }).join('');
-    }
+  const src = s.lines.some(l => on[l]) ? '<span class="dot"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag;
+  let html = `<div class="vh" data-grip>${backBtn()}<span class="lns">${s.lines.map(l => `<button data-line="${l}" title="${esc(tr.line(M.lines[l].name))}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</span><h2 class="grow">${esc(s.name)}</h2></div>
+    <div class="under">
+      ${dist != null && dist < 30000 ? `<p>${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}${dist < 4000 ? ' · ' + tr.walk(Math.max(1, Math.round(dist * 1.3 / 80))) : ''}</p>` : ''}
+      <div class="acts"><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${s.lat.toFixed(6)},${s.lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${ICON.way}${tr.directions}</a>${shareBtn()}<button class="btn sq star" data-save aria-pressed="${saved}" aria-label="${tr.save}">${ICON.star}</button></div></div>
+    ${alerts().filter(n => n.lines.some(l => s.lines.includes(l))).map(tellAlert).join('')}
+    <div class="sec" data-peek><h3>${tr.arrivals}</h3><span>${src}</span></div>`;
+  let later = null;
+  // one block for each way out of the station; each row is a train you can ride
+  for (const l of s.lines) for (const dir of [-1, 1]) {
+    const next = nb(l, s.id, dir); if (!next) continue;
+    const list = deps.filter(d => d.line === l && d.dir === dir).slice(0, 3), end = ends[l][dir > 0 ? 1 : 0];
+    const then = list.length ? null : (later ||= ttDepartures(s.id, 30 * 3600)).find(d => d.line === l && d.dir === dir);
+    html += `<div class="way"><h4><i aria-hidden="true">${dir > 0 ? '↓' : '↑'}</i>${esc(tr.nextIs(ST[next].name))}</h4>` + (list.length
+      ? list.map(d => `<button class="go" data-train="${esc(d.key)}" aria-label="${esc(tr.trainTo(d.head))}: ${minsTxt(d.wait)}">${badge(l)}<span class="grow">${esc(d.head)}</span>${wait(minsTxt(d.wait))}</button>`).join('')
+      : `<div class="go none">${badge(l)}<span class="grow">${esc(then ? then.head : end)}<small>${then ? tr.nextTt : tr.noTrains}</small></span>${then ? `<span class="in"><b>${hhmm(then.dep)}</b></span>` : ''}</div>`) + '</div>';
   }
-  return html;
+  const hours = s.lines.flatMap(l => [-1, 1].filter(d => first[l + d]).map(d => `<div class="go">${badge(l)}<span class="grow">${esc(ends[l][d > 0 ? 1 : 0])}</span><span class="in">${hhmm(first[l + d][0])} – ${hhmm(first[l + d][1])}</span></div>`));
+  return html + (hours.length ? `<div class="way hours"><h3>${tr.today}</h3>${hours.join('')}</div>` : '');
 }
 
 // everything the train view and the ride card say about where a train is
@@ -792,67 +1077,78 @@ function trainInfo(t) {
   const p = t.p, n = p.st.length, name = i => ST[p.st[i]].name;
   const metres = i => Math.abs(p.ms[i] - t.m);
   const dist = i => { const r = Math.round(metres(i) / 10) * 10; return r < 1000 ? r + ' m' : km(metres(i)); };
-  const eta = i => t.gone ? '–' : minsTxt(p.times[2 * i] - t.rel);
-  const moving = !t.done && !t.gone && !t.dwell && !t.held && t.rel >= 0;
-  let a, f = 0; // progress bar: from stop a to stop a + 1
-  if (t.done) { a = n - 2; f = 1; }
-  else if (t.dwell) { a = Math.min(t.i, n - 2); if (t.i === n - 1) f = 1; }
-  else { a = Math.max(0, t.i - 1); f = Math.max(0, Math.min(1, (t.m - p.ms[a]) / ((p.ms[a + 1] - p.ms[a]) || 1))); }
+  // the last minute counts in seconds
+  const left = s => s < 10 ? tr.now : s < 55 ? Math.round(s / 10) * 10 + ' s' : Math.max(1, Math.round(s / 60)) + ' min';
+  const eta = i => t.gone ? '–' : left(p.times[2 * i] - t.rel);
   const status = t.gone ? tr.gone
     : t.rel < 0 ? tr.leaves(name(0), hhmm(t.t0 + (t.d - now().day) * 86400))
     : t.done ? tr.arrived(name(n - 1))
     : t.dwell ? tr.stopped(name(t.i))
     : t.held ? tr.waiting(name(t.i))
-    : tr.moving(name(t.i), eta(t.i));
-  // phones show just this: the slider right below already says which stop, how far and when
-  const short = t.gone || t.rel < 0 || t.done || t.dwell ? '' : t.held ? tr.waitingShort : tr.movingShort;
-  const prog = `<div class="prog" style="--c:${COLOR[p.line]}"><div class="trk"><i style="transform:scaleX(${f.toFixed(3)})"></i></div><div class="ends"><span>${esc(name(a))}</span><span>${esc(name(a + 1))}</span></div></div>`;
-  return { n, name, metres, dist, eta, moving, status, short, prog, from: t.done ? n - 1 : t.i };
+    : tr.moving(name(t.i), (metres(t.i) >= 5 ? dist(t.i) + ' · ' : '') + eta(t.i));
+  // from the stop behind to the next one, or from the one it is standing at
+  const m = M.lines[p.line].m, wait = t.dwell && !t.done && t.i < n - 1, a = wait ? p.st[t.i] : nb(p.line, p.st[t.i], -p.dir), b = p.st[wait ? t.i + 1 : t.i];
+  const part = !a || t.rel < 0 ? 0 : t.done ? 1 : Math.max(0, Math.min(1, (t.m - m[a]) / (m[b] - m[a])));
+  // to the end of its run: live trains only give a time for the next stops, so the rest is the usual running time
+  let end = p.times[2 * (n - 1)] - t.rel;
+  for (let id = p.st[n - 1], to; ST[id].name !== p.head && (to = nb(p.line, id, p.dir)); id = to) end += DW + run(p.line, id, to);
+  return { n, name, metres, dist, eta, status, from: t.done ? n - 1 : t.i, a: a ? ST[a].name : '', b: ST[b].name, soon: t.done || t.gone || t.rel < 0 ? '' : eta(wait ? t.i + 1 : t.i), part, end: t.done || t.gone || t.rel < 0 ? '' : left(end) };
 }
 
+const progress = (x, t, time) => `<div class="prog" style="--c:${COLOR[t.p.line]}"><div><i style="width:${(x.part * 100).toFixed(1)}%"></i></div><p><span>${esc(x.a)}</span><span>${esc(x.b)}</span>${time && x.soon ? `<b>${x.soon}</b>` : ''}</p></div>`;
 function viewTrain() {
   const t = findTrain(S.train), p = t.p, l = p.line, x = trainInfo(t), stopped = t.dwell && !t.done && !t.gone;
   const rest = [];
   for (let i = x.from; i < x.n; i++) rest.push(i);
-  const slider = rest.map((i, k) => `<li${k ? '' : ' class="cur"'}><b>${esc(x.name(i))}</b><span>${x.eta(i)}${!k && x.metres(i) >= 5 ? ' · ' + x.dist(i) : ''}</span></li>`).join('');
-  const shown = S.more ? rest : rest.slice(0, 6), hidden = rest.length - shown.length;
-  return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(tr.to(p.head))}</h2><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="${tr.followTrain}">${ICON.follow}</button></div>
-    <p class="status"><span class="dot" style="background:${COLOR[l]}"></span>${x.short ? `<span class="d">${esc(x.status)}</span><span class="m">${x.short}</span>` : `<span>${esc(x.status)}</span>`}</p>
+  const slider = rest.map((i, k) => `<li${k ? '' : ' class="cur"'}><b>${esc(x.name(i))}</b><span>${x.eta(i)}</span></li>`).join('');
+  // the stops we have a time for, then the others up to the end of its run
+  const last = rank(l, p.st[x.n - 1]), stops = rest.map(i => [p.st[i], x.eta(i)]);
+  for (let r = last + p.dir; LO[l][r] && ST[LO[l][r - p.dir][0]].name !== p.head; r += p.dir) stops.push([LO[l][r][0], '']);
+  const long = stops.length > 7, few = S.all || !long ? stops : stops.slice(0, 6).filter(s => s[1]);
+  return `<div class="vh" data-grip>${backBtn()}<span class="lns"><button data-line="${l}" title="${esc(tr.line(M.lines[l].name))}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button></span><h2 class="grow">${esc(tr.to(p.head))}</h2>${shareBtn()}</div>
+    <p class="state" style="--c:${COLOR[l]}"><span class="dot${stopped ? ' ring' : ''}"></span><span>${esc(x.status)}</span></p>
+    ${progress(x, t)}
     <div class="slider${stopped ? ' stopped' : ''}" data-from="${t.live ? rank(l, p.st[x.from]) * p.dir : x.from}" style="--c:${COLOR[l]}"><ol>${slider}</ol></div>
-    ${x.prog}
-    <div class="acts"><button class="primary" data-follow>${S.follow ? tr.stopFollow : tr.follow}</button><button data-line="${l}">${tr.wholeLine}</button></div>
-    <div class="sec"><h3>${tr.nextStops}</h3></div>
-    <ol class="next" style="--c:${COLOR[l]}">${shown.map(i => `<li><button data-station="${esc(p.st[i])}"><span class="grow">${esc(x.name(i))}</span><span class="muted">${x.eta(i)}</span></button></li>`).join('')}</ol>
-    ${hidden ? `<button class="more" data-more>${esc(tr.more(hidden, p.head))}</button>` : ''}
-    <p class="muted foot">${t.live ? tr.footLive : tr.footTt}</p>`;
+    <div class="acts" data-peek><button class="btn${S.follow ? '' : ' main'}" data-follow>${ICON.aim}${S.follow ? tr.stopFollow : tr.follow}</button><button class="btn" data-line="${l}">${ICON.line}${tr.wholeLine}</button></div>
+    <h3 class="cap">${tr.nextStops}</h3>
+    <ol class="next${few === stops ? '' : ' cut'}" style="--c:${COLOR[l]}">${few.map(([id, eta]) => `<li><button data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span>${eta ? wait(eta) : ''}</button></li>`).join('')}</ol>
+    ${!long ? '' : `<button class="rest" data-all aria-expanded="${S.all}"><span class="grow">${esc(S.all ? tr.fewerStops : tr.moreStops(stops.length - few.length, p.head))}</span>${chev}</button>`}
+    <p class="foot">${t.live ? tr.footLive : tr.footTt}</p>`;
 }
-
-// card at the top right while following (CSS shows it on wide screens only)
+// the train being followed, in a card of its own on computers: it stays while you look at other things in the panel
+const ride = document.getElementById('ride'); let rideHtml = '';
 function renderRide() {
-  const on = !!(S.follow && S.train);
-  ride.hidden = !on;
-  if (!on) return;
-  const t = findTrain(S.train), p = t.p, x = trainInfo(t);
-  const next = x.moving ? `${tr.next(`<b>${esc(x.name(t.i))}</b>`)} · ${x.dist(t.i)} · ${x.eta(t.i)}` : esc(x.status);
-  const h = `<div class="vh">${badge(p.line)}<h2 class="grow">${esc(tr.to(p.head))}</h2><button class="stop" data-stop>${tr.stop}</button></div><p>${next}</p>${x.prog}`;
-  if (h !== lastRide) patchHtml(ride, lastRide = h);
+  const t = S.follow && S.train && !narrow() && findTrain(S.train);
+  ride.classList.toggle('on', !!t);
+  if (!t) return;
+  const x = trainInfo(t), l = t.p.line, going = !t.gone && !t.done && !t.dwell && !t.held && t.rel >= 0;
+  const h = `<div class="top"><button class="who" data-ride aria-label="${tr.openRide}">${badge(l)}<span><span class="to"><b>${esc(tr.to(t.p.head))}</b>${x.end ? `<small>${tr.arrivesIn(x.end)}</small>` : ''}</span><span>${going ? `${tr.next} <em>${esc(x.name(t.i))}</em> · ${x.dist(t.i)}` : esc(x.status)}</span></span></button><button class="btn" data-stop aria-label="${tr.stopFollow}">${tr.stop}</button></div>${progress(x, t, true)}`;
+  if (h !== rideHtml) patchHtml(ride, rideHtml = h);
 }
+ride.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('stop' in b.dataset) stopRide();
+  else if (over(S.view) && S.under === 'train') closeOver();
+  else if (S.view !== 'train') openTrain(S.train, true);
+});
 
 function renderLine(fresh) {
   const l = S.line, ord = LO[l], trains = live.filter(t => t.p.line === l), n = trains.length;
   if (fresh) {
-    body.innerHTML = `<div class="vh">${backBtn()}${badge(l)}<div class="grow"><h2>${esc(tr.line(M.lines[l].name))}</h2><p class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</p></div><button class="ibtn" data-fit aria-label="${tr.showWhole}">${ICON.fit}</button></div>
-      <div class="alert" lang="pt" data-al></div>
-      <p class="count" data-n></p>
-      <div class="sec"><h3>${tr.stations}</h3><span class="muted">${tr.stops(ord.length)}</span></div>
-      <div class="diag" style="--c:${COLOR[l]}"><ol>${ord.map(([id]) => {
+    body.innerHTML = `<div class="vh" data-grip>${backBtn()}${badge(l)}<div class="grow"><h2>${esc(tr.line(M.lines[l].name))}</h2><p>${esc(ends[l][0])} – ${esc(ends[l][1])}</p></div><button class="ibtn" data-fit aria-label="${tr.showWhole}">${ICON.fit}</button></div>
+      <div class="sec" data-peek><span data-n></span><span>${tr.stops(ord.length)}</span></div>
+      <div data-al></div>
+      <div class="diag" style="--c:${COLOR[l]};--n:${ord.length}"><div data-cut></div><ol>${ord.map(([id]) => {
         const other = ST[id].lines.filter(x => x !== l);
-        return `<li><button class="stn${other.length ? ' x' : ''}" data-station="${esc(id)}"><b class="grow">${esc(ST[id].name)}</b>${other.map(badge).join('')}</button></li>`;
+        return `<li><button class="stn${other.length ? ' x' : ''}" data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span>${other.map(badge).join('')}</button></li>`;
       }).join('')}</ol><div data-mk></div></div>`;
   }
-  const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const al = body.querySelector('[data-al]');
-  set(al, alertOf(l)); al.hidden = !al.textContent;
+  const n1 = alertOf(l), told = n1 ? tellAlert(n1) : '', cut = body.querySelector('[data-cut]');
+  if (al.dataset.of !== told) { al.dataset.of = told; al.innerHTML = told; }
+  // the closed stretch, as a broken line
+  const gap = n1?.kind === 'halted' && n1.between?.map(id => rank(l, id)), dash = gap ? `<i style="--from:${gap[0]};--to:${gap[1]}"></i>` : '';
+  if (cut.dataset.of !== dash) { cut.dataset.of = dash; cut.innerHTML = dash; }
   const count = body.querySelector('[data-n]'), ct = tr.running(n, `<b>${n}</b>`) + ttNote(l);
   if (count.innerHTML !== ct) count.innerHTML = ct;
   const mk = body.querySelector('[data-mk]'), have = new Map([...mk.children].map(e => [e.dataset.train, e]));
@@ -869,87 +1165,105 @@ function renderLine(fresh) {
   for (const e of have.values()) e.remove();
 }
 
-const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −']; // labels in TXT, same order
+const KEYS = ['N', 'F', '/', 'Esc', 'W A S D', 'Q E', 'Shift', '+ −', `? | ${/Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'} K`]; // labels in TXT, same order; | stands for "or"
+const FORK = 'https://github.com/Rodaviva29/metrolisboa';
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><div class="ab"><p class="muted sub">Metropolitano</p>
-    <p class="tag">${tr.tag}</p>
-    <p>${tr.howText}</p>
-    ${expired ? `<p>${tr.expired}</p>` : ''}
-    <p>${tr.privacyText}</p>
-    <p class="muted">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
-    <p class="muted">${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
-    <div class="langs">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
-    <div class="keys"><h3>${tr.keysHead}</h3>${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join('')}</span>${tr.keys[i]}</div>`).join('')}</div></div></div>`;
+  const out = (u, a, b) => `<a class="row" href="${u}" target="_blank" rel="noopener"><span class="grow">${a}</span>${b ? `<span class="muted">${b}</span>` : ''}${ICON.out}</a>`;
+  return `<div class="about"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.about}</h2></div>
+    <p class="tag">${tr.tag}</p><p class="lead">${tr.lead}</p>
+    ${expired ? `<p class="tell">${tr.expired}</p>` : ''}
+    <h3>${tr.howHead}</h3><p>${tr.howText}</p>
+    <h3>${tr.privacyHead}</h3><p>${tr.privacyText}</p>
+    <h3>${tr.dataHead}</h3><p class="fine">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'), link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Terrain Tiles'))}</p>
+    <div class="links">${out('https://portfolio.jose-maria-martins.workers.dev/', tr.madeBy, 'José Maria Martins')}${out(FORK, tr.editedBy, 'Rodaviva29')}
+      <div class="row"><span class="grow">${tr.source}</span>${[['https://github.com/Jose-Maria-Martins/metrolisboa', 'GitHub'], [FORK, 'Fork']].map(([u, t]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ICON.out}</a>`).join('')}</div></div></div>`;
+}
+const viewKeys = () => `<div class="keys"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.keysHead}</h2></div>${KEYS.map((k, i) => `<div><span class="grow">${tr.keys[i]}</span>${k.split(' ').map(x => x === '|' ? `<small>${tr.or}</small>` : `<kbd>${esc(x)}</kbd>`).join('')}</div>`).join('')}</div>`;
+
+// little pictures of the two map types, in the colours of the current theme
+const ROADS = '<path d="M-4 52 52 30l34 14 60-30M52 30 40-4M86 44l10 34" fill="none" stroke="var(--t-road)" stroke-width="5"/>';
+const METRO = '<path d="M14 80 62 40l74 6" fill="none" stroke="var(--A)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="40" r="4.5" fill="var(--surface)" stroke="var(--A)" stroke-width="2.5"/>';
+// a skyline under the sky of each scene
+const SKY = (sky, over, far, near, on) => `<path d="M0 0h100v60H0z" fill="${sky}"/>${over}<path d="M0 60V42h12v-7h13v9h12V30h11v12h14v-8h12v10h13v-6h13v22z" fill="${far}"/><path d="M0 60v-9h18v-6h16v8h15v-7h17v6h16v-8h18v16z" fill="${near}"/>${on ? '<path d="M41 34h2m3 3h2m-31 2h2m49 0h2M22 49h2m4 0h2m24 1h2m31-2h2m4 0h2" stroke="#ffd79a" stroke-width="2"/>' : ''}`;
+const THUMB = {
+  standard: `<path d="M96-4h50v26z" fill="var(--t-park)"/><path d="M-4 60q50 10 76 24H-4z" fill="var(--t-water)"/>${ROADS}${METRO}`,
+  plain: SKY('#e6eaee', '', '#c3c9d1', '#aeb6c0'),
+  auto: SKY('#2b3350', '<path d="M0 0h80L60 60H0z" fill="#f3c08a"/><circle cx="26" cy="22" r="7" fill="#fff3da"/><path d="M75 14a7 7 0 1 0 5 9 6 6 0 0 1-5-9z" fill="#e8ecf6"/>', '#4a5170', '#343a55'),
+  dusk: SKY('#514d80', '<path d="M0 26h100v34H0z" fill="#d98a6a"/><circle cx="66" cy="36" r="8" fill="#ffd9a3"/>', '#5b4654', '#463745', 1),
+  night: SKY('#131724', '<path d="M72 9a7 7 0 1 0 6 10 6 6 0 0 1-6-10z" fill="#e8ecf6"/>', '#2a303d', '#1d222d', 1),
+  snow: SKY('#8fa2ba', '<g fill="#fff"><circle cx="14" cy="12" r="1.6"/><circle cx="34" cy="22" r="1.3"/><circle cx="52" cy="9" r="1.8"/><circle cx="72" cy="19" r="1.4"/><circle cx="88" cy="8" r="1.6"/><circle cx="24" cy="31" r="1.2"/><circle cx="62" cy="28" r="1.3"/></g>', '#e9eef5', '#d3dce8'),
+  rain: SKY('#56626f', '<path d="m16 6-3 9m20-4-3 9m21-15-3 9m22-3-3 9m21-14-3 9M24 24l-3 9m42-7-3 9" stroke="#c4d3e2" stroke-width="1.2" stroke-linecap="round"/>', '#3b444f', '#2d353f', 1),
+  terrain: `<path d="M-4 34Q20 4 48 22t46-8 52 6v60H-4z" fill="var(--t-park)"/><g fill="none" stroke="var(--t-shade)" stroke-width="1.5"><path d="M-4 44Q22 14 48 32t46-8 52 6M-4 54Q24 26 48 42t46-8 52 6M-4 64Q26 40 48 52t46-8 52 6"/></g><path d="M-4 66q50 8 76 18H-4z" fill="var(--t-water)"/>${METRO}`
+};
+const BARS = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>'; // dancing, while music plays
+function viewSettings() {
+  const seg = (name, keys, labels, cur, attr = () => '') => `<div class="seg" role="group" aria-label="${name}" style="--n:${keys.length};--i:${keys.indexOf(cur)}">${keys.map((k, i) => `<button data-${attr.key}="${k}"${attr(k)} aria-pressed="${k === cur}">${labels[i]}</button>`).join('')}</div>`;
+  const plain = key => Object.assign(() => '', { key }), langAttr = Object.assign(k => ` lang="${TXT[k].code}"`, { key: 'lang' });
+  return `<div class="set"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.settings}</h2></div>
+    <h3>${tr.mapType}</h3><div class="cards" role="group" aria-label="${tr.mapType}">${MAPS.map((k, i) => `<button data-map="${k}" aria-pressed="${k === mapType}"><svg viewBox="0 0 140 80" aria-hidden="true">${THUMB[k]}</svg>${tr.mapTypes[i]}</button>`).join('')}</div>
+    <h3>${tr.sceneHead}</h3><div class="cards small" role="group" aria-label="${tr.sceneHead}">${Scene.ALL.map(k => `<button data-scene="${k}" aria-pressed="${k === scenePick}"><svg viewBox="0 0 100 60" aria-hidden="true">${THUMB[k]}</svg>${tr.scenes[k]}</button>`).join('')}</div>
+    <button class="lead-in" data-tour>${ICON.tour}<span class="grow"><b>${tr.explore}</b><small>${tr.exploreSub}</small></span></button>
+    <h3>${tr.musicHead}${Music.on ? BARS : ''}</h3>${seg(tr.musicHead, ['off', ...Music.ALL], ['off', ...Music.ALL].map(k => tr.tunes[k]), Music.on || 'off', plain('tune'))}
+    <div class="shows"><h3>${tr.onMap}</h3><button class="all" data-show=""${off.size ? '' : ' disabled'}>${tr.showAll}</button></div>
+    ${SHOWS.map(k => `<button class="sw${k === 'colours' ? ' sub' : ''}" role="switch" data-show="${k}" aria-checked="${!off.has(k)}"${k === 'colours' && off.has('tracks') ? ' disabled' : ''}><span class="grow">${tr.shows[k]}</span><i></i></button>`).join('')}
+    <div class="picks" role="group" aria-label="${tr.lines}">${LINE_IDS.map(l => `<button data-show="${l}" aria-pressed="${!off.has(l)}" aria-label="${esc(tr.line(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div>
+    <h3>${tr.theme}</h3>${seg(tr.theme, THEMES, tr.themes, themePick, plain('theme'))}
+    <h3>${tr.language}</h3>${seg(tr.language, ['pt', 'en'], ['Português', 'English'], lang, langAttr)}
+    <button class="row" data-go="about"><span>${tr.about}</span>${chev}</button></div>`;
 }
 
-// ---------- mobile bottom sheet ----------
-// peek shows everything down to this element; the rest sits below the screen
-function peekEl() {
-  switch (body.dataset.vk.split(':')[0]) {
-    case 'home': return body.querySelector('.peek');
-    case 'train': return body.querySelector(S.follow ? '.slider' : '.acts');
-    case 'station': case 'line': return body.lastElementChild; // as tall as it is, up to half the screen
-    default: return body.querySelector('.vh, button, p');
-  }
+// all the stops of a train, or the first few again: the list grows and shrinks, and what is below goes along
+function foldStops() {
+  const list = body.querySelector('.next'), from = list.offsetHeight, open = !S.all;
+  const slide = to => {
+    list.style.overflow = 'clip';
+    const a = list.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
+    a.onfinish = a.oncancel = () => { list.style.overflow = ''; layout(); };
+    return a;
+  };
+  if (list.getAnimations().length) return;
+  S.all = open; render();
+  const to = list.offsetHeight;
+  if (RM.matches || from === to) return layout('full');
+  if (open) { layout('full'); slide(to); return; }
+  // on the way back the stops that go stay in the list until it has closed over them
+  S.all = true; render();
+  const key = S.train, a = slide(to), done = a.onfinish;
+  body.querySelector('.rest').setAttribute('aria-expanded', false);
+  a.onfinish = () => { done(); if (S.view !== 'train' || S.train !== key) return; S.all = false; render(); layout('full'); };
 }
-const sheetY = () => expanded ? 0 : Math.max(0, panel.offsetHeight - peekH);
-function layout() {
-  handle.setAttribute('aria-expanded', expanded);
-  panel.classList.toggle('exp', expanded);
-  panel.classList.toggle('riding', S.follow);
-  if (!narrow()) { panel.style.transform = ''; return; }
-  const el = peekEl(), was = peekH;
-  if (el) {
-    const h = el.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + body.scrollTop + (body.dataset.vk === 'home:' ? 0 : 8) + parseFloat(getComputedStyle(panel).paddingBottom);
-    peekH = Math.round(Math.min(innerHeight * 0.5, h));
-  }
-  if (!sheet?.moved) panel.style.transform = `translateY(${sheetY()}px)`;
-  if (peekH !== was && S.follow && S.train) map.setPadding(pad4());
+
+// how much taller the notices end up once they have finished opening and closing
+const unfolding = () => [...body.querySelectorAll('.notice')].reduce((sum, n) => {
+  const open = n.classList.contains('open'), fold = n.querySelector('.fold > div'), first = n.querySelector('.first');
+  return sum + (open ? fold.scrollHeight : 0) - fold.offsetHeight + (first ? (open ? 0 : first.scrollHeight) - first.offsetHeight : 0);
+}, 0);
+
+// ---------- the sheet's stops, on phones ----------
+// peek ends on the element marked data-peek, mid is half the screen, full is all of the content (sheet.js does the moving)
+function layout(stop, more = 0) {
+  if (!narrow()) return sheet.off();
+  if (body.querySelector('.next')?.getAnimations().length) return; // half open is not its height: foldStops() measures before and after
+  const v = body.dataset.vk.split(':')[0], first = body.firstElementChild, mark = body.querySelector('[data-peek]') || first.querySelector('.vh') || first;
+  const top = panel.getBoundingClientRect().top, foot = parseFloat(getComputedStyle(body).paddingBottom);
+  const end = el => el.getBoundingClientRect().bottom - top + (el.matches('.vh') ? 0 : body.scrollTop) + foot;
+  const full = searching() ? panel.offsetHeight : Math.min(panel.offsetHeight, end(body.lastElementChild) + more);
+  const peek = Math.min(full, innerHeight * 0.6, end(mark));
+  // these are short: nothing useful to stop at half way
+  sheet.measure({ peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
 }
-function setExpanded(v) {
-  expanded = v;
-  if (!v) body.scrollTop = 0;
-  panel.classList.add('anim');
-  layout();
-}
-let sheet = null, dragged = false;
-// the title drags the sheet; until it is fully open its content can't scroll, so that drags it too
-panel.addEventListener('pointerdown', e => {
-  if (!narrow() || e.button || e.target.closest('input, label')) return;
-  const top = e.target.closest('header, .vh');
-  if (top ? e.target.closest('button:not(.handle)') : expanded || drag) return;
-  sheet = { y: e.clientY, from: sheetY(), moved: false };
-});
-// on window: a quick mouse drag leaves the panel before the first move arrives
-addEventListener('pointermove', e => {
-  if (!sheet) return;
-  const dy = e.clientY - sheet.y;
-  if (!sheet.moved) {
-    if (Math.abs(dy) < 6) return;
-    sheet.moved = true; panel.classList.remove('anim');
-  }
-  panel.style.transform = `translateY(${Math.max(0, Math.min(panel.offsetHeight - peekH, sheet.from + dy))}px)`;
-});
-function endSheet(e) {
-  if (!sheet) return;
-  const { y, moved } = sheet, dy = e.clientY - y; sheet = null;
-  if (!moved) return;
-  dragged = true; setTimeout(() => { dragged = false; }); // swallow the click that ends a drag
-  setExpanded(e.type === 'pointercancel' || Math.abs(dy) < 30 ? expanded : dy < 0);
-}
-addEventListener('pointerup', endSheet); addEventListener('pointercancel', endSheet);
-panel.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
-handle.addEventListener('click', () => setExpanded(!expanded));
 // keyboard focus moving below the fold opens the sheet
-panel.addEventListener('focusin', e => { if (narrow() && !expanded && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) setExpanded(true); });
-addEventListener('resize', () => { srcHtml = ''; paintSrc(); render(); });
+body.addEventListener('focusin', e => { if (narrow() && sheet.stop === 'peek' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
+addEventListener('resize', () => { paintSrc(); render(); });
+// iPhones draw the keyboard over the page: keep the last results above it
+visualViewport?.addEventListener('resize', () => { body.style.paddingBottom = innerHeight - visualViewport.height > 80 ? innerHeight - visualViewport.height + 16 + 'px' : ''; });
 
 // ---------- URL ----------
 // our own "s" parameter next to MapLibre's "c", which is left alone
 function syncHash() {
-  const v = S.view === 'about' ? S.under : S.view;
+  const v = over(S.view) ? S.under : S.view;
   const id = { line: S.line, station: S.station, train: S.train }[v];
   const parts = location.hash.slice(1).split('&').filter(x => x && !x.startsWith('s='));
   if (id) parts.push(`s=${v}:${id}`);
@@ -964,7 +1278,8 @@ function syncHash() {
 // the browser's Back button does what the back arrow does: one history entry per step away from home
 let leaving = ''; // the address to keep while our own back arrow drops entries
 const depth = () => level(S.view) + (searching() ? 1 : 0);
-const level = v => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
+// S.list: the line was opened from the list of lines, which is then one more step
+const level = v => v === 'home' ? 0 : v === 'lines' ? 1 : v === 'line' ? 1 + S.list : over(v) ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 + S.list : 1) : S.prev ? (S.ret ? 3 + S.list : 2) : S.pl ? 2 + S.list : 1;
 addEventListener('popstate', () => {
   if (!history.state) { // a link pasted into this tab
     history.replaceState({ d: 0 }, '');
@@ -994,55 +1309,108 @@ function restore() {
 }
 
 // ---------- actions ----------
+// the camera to a station. flyTo takes as long as the way is far, which from close by is a jump, so there it glides instead
+function approach(s) {
+  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(z, 15.8);
+  const far = Math.hypot(p.x - (innerWidth + pad.left - pad.right) / 2, p.y - (innerHeight + pad.top - pad.bottom) / 2) / Math.max(innerWidth, innerHeight);
+  const to = { center: [s.lon, s.lat], zoom, padding: pad, essential: true };
+  if (far > 1.2 || zoom - z > 2) map.flyTo(mo({ ...to, speed: 1.4 }));
+  else map.easeTo(mo({ ...to, duration: 900 + 500 * Math.min(1, far + (zoom - z) / 2), easing: x => x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2 }));
+}
 function openStation(id, fly) {
   S.ret = S.view === 'line' ? S.line : S.view === 'train' ? S.ret : null;
   clearQ(); S.view = 'station'; S.station = id; S.follow = false; S.train = null;
   for (const [s, el] of dots) el.classList.toggle('sel', s.id === id);
   render();
-  if (fly) { const s = ST[id]; map.flyTo(mo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true })); }
+  if (fly) approach(ST[id]);
 }
 function openTrain(key, follow) {
   if (S.view !== 'train') { S.prev = S.view === 'station' ? S.station : null; S.pl = S.view === 'line'; }
-  if (S.train !== key) S.more = false;
-  clearQ(); S.view = 'train'; S.train = key; S.follow = !!follow;
+  clearQ(); S.view = 'train'; if (S.train !== key) S.all = false; S.train = key; S.follow = !!follow;
+  const l = findTrain(key)?.p.line;
+  if (S.line && l && S.line !== l) { S.line = l; applyLine(); } // or the train would stay dimmed, as part of another line
   if (follow) { S.settle = 1800; S.tz = narrow() ? 18.3 : 18.9; S.tp = 68; }
   render();
 }
+// leaving a ride: the camera backs away from the train and looks straight down, with north up
+function overview(key) {
+  const t = key && findTrain(key); if (!t) return;
+  map.easeTo(mo({ center: trainPose(t).center, zoom: 14.6, pitch: 0, bearing: 0, padding: pad4(), duration: 1500, essential: true }));
+}
+function stopRide() { const key = S.train; S.follow = false; render(); overview(key); } // render() may forget the train
 function toggleFollow() {
-  if (S.follow) S.follow = false;
+  if (S.follow) return stopRide();
   else if (S.view === 'train') return openTrain(S.train, true);
   else { S.follow = true; S.settle = 1000; }
   render();
 }
-function openAbout() { if (S.view !== 'about') S.under = S.view; clearQ(); S.view = 'about'; render(); }
-function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
-function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
+function openOver(v) { if (v === 'alerts') S.open = null; if (!over(S.view)) S.under = S.view; clearQ(); S.view = v; render(); }
+function closeOver() { S.view = S.under; render(); }
+const toggleOver = v => S.view === v ? closeOver() : openOver(v);
+function goLines() { goHome(true); S.view = 'lines'; render(); }
+function goHome(quiet) { S.view = 'home'; S.list = 0; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); if (quiet !== true) render(); }
 function goBack() {
   if (searching()) closeSearch();
-  else if (S.view === 'about') closeAbout();
-  else if (S.view === 'train' && S.prev) openStation(S.prev, false);
-  else if ((S.view === 'train' && S.pl) || (S.view === 'station' && S.ret)) pickLine(S.view === 'train' ? S.line : S.ret);
+  else if (over(S.view)) closeOver();
+  else if (S.follow && !narrow()) keepRiding(leaveTrain);
+  else leaveTrain();
+}
+// Back while a train is being followed: the panel goes back, the camera stays with the train
+function keepRiding(back) {
+  const key = S.train;
+  back(true);
+  S.train = key; S.follow = true; render();
+}
+function leaveTrain(riding = false) {
+  const rode = S.follow && !riding && S.train;
+  if (S.view === 'train' && S.prev) openStation(S.prev, false);
+  else if ((S.view === 'train' && S.pl) || (S.view === 'station' && S.ret)) pickLine(S.view === 'train' ? S.line : S.ret, riding, S.list);
+  else if (S.view === 'line' && S.list) goLines();
   else goHome();
+  if (rode && S.view !== 'line') overview(rode); // a line is shown whole instead
+}
+// how much of each line's track is seen, and of its colour: kept per line on the map, so they can fade
+const SEEN = ['number', ['feature-state', 'seen'], 1], INKED = ['number', ['feature-state', 'inked'], 1];
+const tracks = Object.fromEntries(LINE_IDS.map(l => [l, { seen: 1, inked: 1 }]));
+let trackRun = 0;
+function fadeTracks() {
+  const run = ++trackRun, from = structuredClone(tracks), ms = RM.matches || !mapEl.classList.contains('drawn') ? 0 : 320;
+  const to = l => ({ seen: +(S.line === l || (!off.has('tracks') && lineOn(l))), inked: +(S.line === l || !off.has('colours')) });
+  if (LINE_IDS.every(l => { const n = to(l); return n.seen === tracks[l].seen && n.inked === tracks[l].inked; })) return;
+  let f = 0, last = performance.now();
+  const step = () => {
+    if (run !== trackRun) return;
+    const T = performance.now(), e = 1 - (1 - (f = ms ? Math.min(1, f + Math.min(T - last, 34) / ms) : 1)) ** 3; // a slow frame doesn't skip the fade
+    last = T;
+    for (const l of LINE_IDS) {
+      const n = to(l);
+      for (const k in n) tracks[l][k] = f === 1 ? n[k] : from[l][k] + (n[k] - from[l][k]) * e;
+      map.setFeatureState({ source: 'tracks', id: l }, { ...tracks[l] });
+    }
+    if (f < 1) requestAnimationFrame(step);
+  };
+  step();
 }
 function applyLine() {
   mapEl.classList.toggle('dimmed', !!S.line);
   for (const [s, el] of dots) el.classList.toggle('on', !!S.line && s.lines.includes(S.line));
   if (!map.getLayer('track')) return;
   const dim = (on, off) => S.line ? ['case', ['==', ['get', 'id'], S.line], on, off] : on;
-  map.setPaintProperty('track', 'line-opacity', dim(1, 0.3));
-  map.setPaintProperty('track-case', 'line-opacity', dim(1, 0.22));
-  map.setPaintProperty('track-edge', 'line-opacity', dim(0.9, 0.2));
+  map.setPaintProperty('track', 'line-opacity', ['*', SEEN, INKED, dim(1, 0.3)]);
+  map.setPaintProperty('track-case', 'line-opacity', ['*', SEEN, dim(1, 0.22)]);
+  map.setPaintProperty('track-edge', 'line-opacity', ['*', SEEN, dim(0.9, 0.2)]);
   for (const { id } of map.getStyle().layers) if (/^(ties|rail-?1)/.test(id)) map.setFilter(id, S.line ? ['==', ['get', 'id'], S.line] : null);
+  fadeTracks();
 }
 // room left round a fit: beside the panel on wide screens
-const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 352, right: 110 };
-// zoom out no further than where the whole network fits this screen
+const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 338, right: 60 };
+// zoom out well past where the whole network fits this screen: from there the trains are lights
 const NET = M.stations.reduce((b, s) => b.extend([s.lon, s.lat]), new maplibregl.LngLatBounds());
 function limitZoom() {
   const pad = fitPad(), own = map.getPadding(); // cameraForBounds adds the map's own padding on top
   for (const k in pad) pad[k] -= own[k];
   const cam = map.cameraForBounds(NET, { padding: pad });
-  if (cam) map.setMinZoom(Math.max(10.5, cam.zoom - 0.3));
+  if (cam) map.setMinZoom(Math.max(8.5, cam.zoom - 1.7));
 }
 // a first visit starts above Baixa-Chiado, then glides down to the nearest train
 function glideIn() {
@@ -1053,45 +1421,59 @@ function glideIn() {
 }
 if (!hasCam && !last) {
   map.setPadding(pad4());
-  Promise.all([map.once('load'), Promise.race([first, new Promise(r => setTimeout(r, 2500))])]).then(glideIn);
+  Promise.all([map.once('style.load'), Promise.race([first, new Promise(r => setTimeout(r, 2500))])]).then(glideIn);
 }
-map.on('load', limitZoom);
 map.on('resize', limitZoom);
-function fitLine(l) {
+function fitLine(l, from, to) { // or only the stretch between two stations
   const b = new maplibregl.LngLatBounds();
-  for (const pt of M.lines[l].pts) b.extend(pt);
+  if (from) for (const [id] of LO[l].slice(rank(l, from), rank(l, to) + 1)) b.extend([ST[id].lon, ST[id].lat]);
+  else for (const pt of M.lines[l].pts) b.extend(pt);
   const pad = pad4();
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // fitBounds adds its own on top
   map.fitBounds(b, mo({ padding: fitPad(pad.top + 20, pad.bottom + 20), pitch: 45, duration: 900 }));
 }
-function pickLine(l, stay) {
+function pickLine(l, stay, list = 0) {
   if (!stay) clearQ();
-  S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
+  S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; S.list = list;
   for (const [, el] of dots) el.classList.remove('sel');
   applyLine();
   S.view = 'line'; render();
   if (!stay) fitLine(l);
 }
+// the phone's own share sheet, or the link on the clipboard
+async function share(b) {
+  const url = location.href;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: document.title, url }).catch(() => {});
+  try { await navigator.clipboard.writeText(url); } catch { return; }
+  b.classList.add('done'); b.dataset.said = tr.copied; b.setAttribute('aria-label', tr.copied);
+  setTimeout(() => { b.classList.remove('done'); b.setAttribute('aria-label', tr.share); }, 1600);
+}
 function distM(a, b) { return Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY); }
 
 body.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.line) pickLine(b.dataset.line);
+  if (b.dataset.line) { pickLine(b.dataset.line, false, S.view === 'lines' ? 1 : 0); if (b.dataset.from) fitLine(b.dataset.line, b.dataset.from, b.dataset.to); }
+  else if (b.dataset.go === 'lines') goLines();
+  else if (b.dataset.go) openOver(b.dataset.go);
+  else if (b.dataset.notice) { S.open = b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.notice; render(); layout('full', unfolding()); }
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) toggleFollow();
-  else if ('fit' in b.dataset) { if (narrow()) setExpanded(false); fitLine(S.line); }
+  else if ('all' in b.dataset) foldStops();
+  else if ('share' in b.dataset) share(b);
+  else if ('fit' in b.dataset) { if (narrow()) sheet.to('peek'); fitLine(S.line); }
   else if ('save' in b.dataset) toggleSaved(S.station);
-  else if ('more' in b.dataset) {
-    S.more = true; render();
-    if (!e.detail) body.querySelectorAll('.next button')[6]?.focus({ preventScroll: true }); // keyboard: the button is gone
-  }
   else if ('back' in b.dataset) goBack();
+  else if ('show' in b.dataset) setOff(b.dataset.show);
   else if (b.dataset.lang) setLang(b.dataset.lang);
+  else if (b.dataset.scene) setScene(b.dataset.scene);
+  else if ('tour' in b.dataset) tour.start();
+  else if (b.dataset.tune) pickTune(b.dataset.tune);
+  else if (b.dataset.theme) { themePick = b.dataset.theme; keep('theme', themePick); if (Scene.dark(scene) && themePick !== 'dark') { scenePick = scene = 'plain'; keep('scene', 'plain'); } soften(() => { dress(); render(); }); }
+  else if (b.dataset.map) { mapType = b.dataset.map; keep('map', mapType); soften(() => { dress(); render(); }); }
 });
-ride.addEventListener('click', e => { if (e.target.closest('[data-stop]')) { S.follow = false; render(); } });
 // dragging or rotating the map stops following (handled above): show it at once
-map.on('dragstart', () => render());
+map.on('dragstart', () => { render(); if (narrow() && sheet.stop !== 'peek') sheet.to('peek'); }); // and give the map the room
 map.on('rotatestart', e => { if (e.originalEvent) render(); });
 // mouse drag-to-scroll for the stops slider (touch and trackpad scroll natively)
 body.addEventListener('pointerdown', e => {
@@ -1101,51 +1483,102 @@ body.addEventListener('pointerdown', e => {
 body.addEventListener('pointermove', e => { if (drag) drag.sl.scrollLeft = drag.l - (e.clientX - drag.x); });
 const endDrag = () => { if (drag) { drag.sl.style.scrollSnapType = ''; drag.sl.style.cursor = ''; drag = null; } };
 body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', endDrag);
-q.addEventListener('input', () => { S.q = q.value.trim(); render(); });
+q.addEventListener('input', () => { S.q = q.value.trim(); if (S.q) panel.classList.add('sopen'); render(); });
+body.addEventListener('scroll', () => panel.classList.toggle('scrolled', body.scrollTop > 4), { passive: true });
 q.addEventListener('focus', () => { if (narrow() && !panel.classList.contains('sopen')) openSearch(); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Enter') { body.querySelector('.results button')?.click(); q.blur(); }
   if (e.key === 'Escape') { e.stopPropagation(); q.blur(); closeSearch(); }
 });
+// moving the map with the keyboard: it glides while a key is down, faster with Shift
+const MOVES = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyQ: [0, 0, -1], KeyE: [0, 0, 1] };
+const glide = { held: new Map(), v: [0, 0, 0], fast: false, on: false, last: 0 };
+function glideOn(T) {
+  const g = glide, dt = Math.min(0.1, Math.max(0, (T - g.last) / 1000)), want = [0, 0, 0];
+  g.last = T;
+  for (const [code, k] of g.held) if (T > k.up) g.held.delete(code); else MOVES[code].forEach((n, i) => { want[i] += n; });
+  const len = Math.hypot(want[0], want[1]) || 1, by = g.fast ? 2.5 : 1, px = Math.min(innerWidth, innerHeight) * 0.8;
+  [want[0] / len * px, want[1] / len * px, want[2] * 70].forEach((n, i) => { g.v[i] += (n * by - g.v[i]) * (1 - Math.exp(-dt / (n ? 0.12 : 0.2))); });
+  const [x, y, turn] = g.v;
+  if (!g.held.size && Math.hypot(x, y) < 4 && Math.abs(turn) < 1) { g.v = [0, 0, 0]; g.on = false; return; }
+  if (Math.hypot(x, y) >= 1) map.panBy([x * dt, y * dt], { animate: false });
+  if (Math.abs(turn) >= 0.5) hold(80), map.jumpTo({ bearing: map.getBearing() + turn * dt });
+  requestAnimationFrame(glideOn);
+}
+function keyMove(code) {
+  const g = glide;
+  if (g.held.get(code)?.up === Infinity) return; // the key repeating
+  if (S.follow && (MOVES[code][0] || MOVES[code][1])) { S.follow = false; render(); } // turning keeps the ride
+  g.held.set(code, { at: performance.now(), up: Infinity });
+  if (!g.on) { g.on = true; g.last = performance.now(); map.stop(); requestAnimationFrame(glideOn); }
+}
+addEventListener('keyup', e => {
+  const k = glide.held.get(e.code);
+  glide.fast = e.shiftKey;
+  if (k) k.up = Math.max(performance.now(), k.at + 150); // a tap still moves a little
+  if (e.key === 'Meta') glide.held.clear(); // a Mac says nothing when a letter is let go under Command
+});
+addEventListener('blur', () => { glide.held.clear(); glide.fast = false; });
 addEventListener('keydown', e => {
+  glide.fast = e.shiftKey;
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault(); // browsers would go to their own search
+    if (tour.on || e.repeat) return;
+    if (searching() || document.activeElement === q) { q.blur(); closeSearch(); }
+    return toggleOver('keys');
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  const k = e.key, pan = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] }[k];
+  if (tour.on) { if (e.key === 'Escape') tour.stop(); return; }
+  const k = e.key;
   if (k === '/') { e.preventDefault(); openSearch(); }
   else if (k === 'Escape') {
-    if (S.view === 'about') closeAbout();
-    else if (S.follow) { S.follow = false; render(); }
+    if (!toast.hidden) toast.hidden = true;
+    else if (over(S.view)) closeOver();
+    else if (S.follow) stopRide();
     else if (S.view !== 'home') goBack();
   }
   else if (k === 'n' || k === 'N') document.getElementById('near').click();
   else if (k === 'f' || k === 'F') { if (S.train) toggleFollow(); }
-  else if (pan) { e.preventDefault(); S.follow = false; render(); map.panBy(pan, mo({ duration: 300 })); }
-  else if (k === '+' || k === '=') map.zoomIn();
-  else if (k === '-' || k === '_') map.zoomOut();
-  else if (k === '?') openAbout();
+  else if (MOVES[e.code]) { e.preventDefault(); keyMove(e.code); }
+  else if (k === '+' || k === '=') { hold(350); map.zoomIn(); }
+  else if (k === '-' || k === '_') { hold(350); map.zoomOut(); }
+  else if (k === '?') toggleOver('keys');
 });
 
+// a short message over the map, with what to do next
+function say(msg) {
+  toast.innerHTML = `<p>${esc(tr[msg])}</p>${msg === 'noGeo' ? '' : `<button class="btn" data-do="retry">${tr.retry}</button>`}<button class="btn" data-do="search">${tr.searchStations}</button><button class="shut" data-do="close" aria-label="${tr.close}">${ICON.x}</button>`;
+  toast.hidden = false;
+}
+toast.addEventListener('click', e => {
+  const what = e.target.closest('[data-do]')?.dataset.do; if (!what) return;
+  toast.hidden = true;
+  if (what === 'retry') document.getElementById('near').click();
+  if (what === 'search') openSearch();
+});
 document.getElementById('near').addEventListener('click', () => {
-  if (!navigator.geolocation) { S.msg = 'noGeo'; goHome(); return; }
+  toast.hidden = true;
+  if (!navigator.geolocation) return say('noGeo');
   navigator.geolocation.getCurrentPosition(pos => {
     const u = [pos.coords.longitude, pos.coords.latitude];
     S.userPos = u;
     const best = M.stations.reduce((a, s) => distM(u, [s.lon, s.lat]) < distM(u, [a.lon, a.lat]) ? s : a);
-    S.near = best.id; S.msg = '';
+    S.near = best.id;
     openStation(best.id, true);
-  }, () => { S.msg = 'geoFail'; goHome(); }, { enableHighAccuracy: true, timeout: 10000 });
+  }, e => say(e.code === 1 ? 'geoFail' : 'geoMiss'), { enableHighAccuracy: true, timeout: 10000 });
 });
 document.getElementById('sclose').addEventListener('click', closeSearch);
-document.getElementById('compass').addEventListener('click', () => map.easeTo(mo({ bearing: 0, duration: 600 })));
-document.getElementById('infoBtn').addEventListener('click', () => { if (S.view === 'about') closeAbout(); else openAbout(); });
+compass.addEventListener('click', () => map.easeTo(mo({ bearing: 0, duration: 600 })));
+document.getElementById('setBtn').addEventListener('click', () => toggleOver('settings'));
+alertBtn.addEventListener('click', () => toggleOver('alerts'));
+for (const el of [statusEl, document.getElementById('credit')]) el.addEventListener('click', () => toggleOver('about'));
 
-// clock + feed note
+// Lisbon time
 function tick() {
-  const { day, sec } = now();
-  document.getElementById('clock').textContent = hhmm(sec - 30);
-  const d = new Date(day * 864e5);
-  document.getElementById('date').textContent = tr.date(tr.days[d.getUTCDay()], d.getUTCDate(), tr.months[d.getUTCMonth()]);
+  document.getElementById('clock').textContent = hhmm(now().sec - 30);
+  document.getElementById('date').textContent = new Intl.DateTimeFormat(tr.dateLocale, { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }).format().replace(/\./g, '');
 }
 tick(); setInterval(tick, 5000);
 
@@ -1154,15 +1587,78 @@ function setLang(l) {
   if (l === lang) return;
   lang = l; tr = TXT[l];
   try { localStorage.setItem('lang', l); } catch {}
-  applyStatic(); mapLang(); tick();
+  applyStatic(); mapLang(); tick(); paintMusic();
   for (const B of badges.values()) B.el.remove();
   badges.clear(); lastLab = 0;
-  lastHtml = lastRide = '';
+  lastHtml = '';
   if (body.dataset.vk.startsWith('line:')) { const y = body.scrollTop; renderLine(true); body.scrollTop = y; } // built once, so build it again
   render();
   map.triggerRepaint();
 }
-for (const b of document.querySelectorAll('.lng')) b.addEventListener('click', () => setLang(lang === 'pt' ? 'en' : 'pt'));
+
+// ---------- music and Explore ----------
+let tune = null; // the one picked by hand; until then each scene brings its own
+const OWN = { plain: 'calm', dusk: 'guitar', night: 'calm', snow: 'jolly', rain: 'calm' };
+const tuneEl = document.getElementById('tune'), tourEl = document.getElementById('tour');
+function paintMusic() {
+  const [btn, menu] = tuneEl.children, k = Music.on, [sound, full, exit] = tourEl.querySelector('.tools').children;
+  btn.innerHTML = k ? BARS : ICON.note; btn.title = tr.playing(tr.tunes[k || 'off']); btn.setAttribute('aria-label', btn.title);
+  menu.setAttribute('aria-label', tr.musicHead);
+  patchHtml(menu, ['off', ...Music.ALL].map(t => `<button data-tune="${t}" aria-pressed="${t === (k || 'off')}">${t === 'off' ? ICON.mute : ICON[t]}<span class="grow"><b>${tr.tunes[t]}</b>${tr.tuneSub[t] ? `<small>${tr.tuneSub[t]}</small>` : ''}</span>${t === k ? BARS : t === (k || 'off') ? ICON.tick : ''}</button>`).join(''));
+  sound.innerHTML = k ? ICON.sound : ICON.mute; sound.setAttribute('aria-label', k ? tr.soundOff : tr.soundOn); sound.setAttribute('aria-pressed', !!k);
+  full.innerHTML = ICON.fit; full.setAttribute('aria-label', tr.full); full.hidden = !document.fullscreenEnabled; exit.textContent = tr.exit;
+  tuneEl.classList.toggle('on', !!k);
+}
+const toggleMusic = () => Music.on ? Music.stop() : Music.play(tune || OWN[scene]);
+Music.onchange(() => { paintMusic(); if (S.view === 'settings') render(); });
+const pickTune = k => { if (k === 'off') Music.stop(); else Music.play(tune = k); };
+const openTunes = open => { tuneEl.classList.toggle('open', open); tuneEl.firstElementChild.setAttribute('aria-expanded', open); };
+openTunes(false);
+tuneEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tune) pickTune(b.dataset.tune); else openTunes(!tuneEl.classList.contains('open')); // stays open, to try them out
+});
+document.addEventListener('pointerdown', e => { if (!tuneEl.contains(e.target)) openTunes(false); }, true);
+tuneEl.addEventListener('focusout', e => { if (e.relatedTarget && !tuneEl.contains(e.relatedTarget)) openTunes(false); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !tuneEl.classList.contains('open')) return;
+  e.stopPropagation(); openTunes(false); tuneEl.firstElementChild.focus();
+}, true);
+document.addEventListener('visibilitychange', () => Music.hush(document.hidden));
+
+let wasPlaying = false, names = [];
+const tour = Tour.create({
+  map, el: tourEl, trains: () => shown, pose: trainPose, stations: M.stations, calm: () => RM.matches,
+  ofTrain: t => badge(t.p.line) + `<span>${esc(tr.to(t.p.head))}</span>`,
+  ofStation: s => s.lines.map(badge).join('') + `<span>${esc(s.name)}</span>`,
+  ofCity: () => `<span>${esc(tr.city)}${shown.length ? ' · ' + esc(tr.running(shown.length)) : ''}</span>`,
+  start() {
+    if (over(S.view)) closeOver();
+    S.follow = false; render(); if (narrow()) sheet.to('peek');
+    document.body.classList.add('touring'); solid();
+    for (const e of [panel, document.getElementById('bar'), tuneEl, mapEl]) e.inert = true;
+    // the city without its names, as from a window
+    names = map.getStyle().layers.filter(l => l.type === 'symbol').map(l => l.id);
+    for (const id of names) map.setLayoutProperty(id, 'visibility', 'none');
+    wasPlaying = !!Music.on;
+    if (!wasPlaying && kept('sound', ['on', 'off']) === 'on') toggleMusic();
+    paintMusic(); tourEl.querySelector('.exit').focus({ preventScroll: true });
+  },
+  end() {
+    document.body.classList.remove('touring'); solid();
+    for (const e of [panel, document.getElementById('bar'), tuneEl, mapEl]) e.inert = false;
+    for (const id of names) map.setLayoutProperty(id, 'visibility', 'visible');
+    if (!wasPlaying) Music.stop();
+    render();
+  }
+});
+tourEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('exit')) tour.stop();
+  else if (b.classList.contains('full')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  else { toggleMusic(); keep('sound', Music.on ? 'on' : 'off'); }
+});
+paintMusic();
 connect();
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();

@@ -2,7 +2,7 @@
 // The car is modelled on Metro de Lisboa stock: ribbed steel sides, blue doors, red cab, roof in the line colour.
 // Positions are metres (x east, y north) in a local Mercator frame, see `frame`.
 window.TrainLayer = (() => {
-  const LEN = 16.5, HL = LEN / 2, MAX = 720, CF = 10, FF = 12;
+  const LEN = 16.5, HL = LEN / 2, MAX = 720, CF = 12, FF = 14;
 
   const O = maplibregl.MercatorCoordinate.fromLngLat([-9.15, 38.745]), UNIT = 1 / O.meterInMercatorCoordinateUnits();
   const frame = {
@@ -40,7 +40,7 @@ window.TrainLayer = (() => {
 
   const CAR_VS = `#version 300 es
   layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float mat;
-  layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec2 iCab;
+  layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec2 iCab; layout(location=7) in vec2 iZ;
   uniform mat4 uM; uniform highp float uS;
   out vec3 vL; out vec3 vN; out vec4 vC; flat out float vMat; flat out float vCab;
   void main(){
@@ -56,15 +56,15 @@ window.TrainLayer = (() => {
     }
     vec2 r = vec2(iDir.y, -iDir.x);
     vN = vec3(r * m.x + iDir * m.y, m.z);
-    gl_Position = uM * vec4(iPos + iDir * q.y + r * q.x * uS, q.z * uS, 1.);
+    gl_Position = uM * vec4(iPos + iDir * q.y + r * q.x * uS, q.z * uS + mix(iZ.y, iZ.x, p.y / ${LEN.toFixed(1)} + .5), 1.);
   }`;
   const CAR_FS = `#version 300 es
   precision highp float;
-  in vec3 vL; in vec3 vN; in vec4 vC; flat in float vMat; flat in float vCab; out vec4 o; uniform float uS;
+  in vec3 vL; in vec3 vN; in vec4 vC; flat in float vMat; flat in float vCab; out vec4 o; uniform float uS, uN;
   // antialiased rounded rectangle, 1 inside
   float rr(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; float s = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; return clamp(.5 - s / max(fwidth(s), 1e-4), 0., 1.); }
   void main(){
-    vec3 L = vL, line = vC.rgb, c; float glow = 0., gloss = 0.;
+    vec3 L = vL, line = vC.rgb, c; float glow = 0., gloss = 0., lamp0 = 0.;
     const vec3 steel = vec3(.76,.78,.80), glass = vec3(.09,.11,.14), red = vec3(.82,.14,.12);
     float ay = abs(L.y), ax = abs(L.x);
     if (vMat > 2.5) c = vec3(.16,.17,.19);
@@ -101,6 +101,8 @@ window.TrainLayer = (() => {
       c = mix(c, vec3(.08,.13,.2), door * (1. - smoothstep(.012, .02 + fwidth(dy), abs(dy))) * .8);
       vec3 g = mix(glass, vec3(.34,.41,.48), smoothstep(1.5, 2.6, L.z) * .5);
       c = mix(c, g, clamp(win + pane, 0., 1.)); gloss = clamp(win + pane, 0., 1.) * .1;
+      lamp0 = clamp(win + pane, 0., 1.) * uN; // the lights are on inside
+      c = mix(c, vec3(1.,.95,.84), lamp0); glow = lamp0; gloss *= 1. - uN;
       c = mix(c, line, smoothstep(2.8 - fw, 2.8 + fw, L.z));
       if (vCab > .5) c = mix(c, red, smoothstep(${(HL - .62).toFixed(2)}, ${(HL - .58).toFixed(2)}, ay));
     }
@@ -108,20 +110,21 @@ window.TrainLayer = (() => {
     float far = smoothstep(1.25, 2.4, uS); c = mix(c, line, far); gloss *= 1. - far; glow *= 1. - far;
     vec3 N = normalize(vN);
     float d = max(dot(N, normalize(vec3(-.45, -.35, .82))), 0.);
-    vec3 lit = c * (.68 + .46 * d) + gloss;
+    vec3 lit = c * (.68 + .46 * d) * (1. - uN * (L.z > 2.95 || vMat < .5 && far > .5 ? .12 : .5) * (1. - far)) + gloss;
     o = vec4(mix(lit, c * 1.15, glow), 1.) * vC.a;
   }`;
 
-  // flat decals on the ground: 0 shadow, 1 headlight beam, 2 trail
+  // flat decals on the ground: 0 shadow, 1 headlight beam, 2 trail, 3 light from the windows
   const FLAT_VS = `#version 300 es
-  layout(location=0) in vec2 q; layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec4 iS;
+  layout(location=0) in vec2 q; layout(location=3) in vec2 iPos; layout(location=4) in vec2 iDir; layout(location=5) in vec4 iCol; layout(location=6) in vec4 iS; layout(location=7) in vec2 iZ;
   uniform mat4 uM; out vec2 vq; out vec4 vC; out float vA;
   void main(){ vq = q; vC = iCol; vA = mix(iS.z, iS.w, q.y * .5 + .5);
-    gl_Position = uM * vec4(iPos + iDir * q.y * iS.x + vec2(iDir.y, -iDir.x) * q.x * iS.y, 0., 1.); }`;
+    gl_Position = uM * vec4(iPos + iDir * q.y * iS.x + vec2(iDir.y, -iDir.x) * q.x * iS.y, mix(iZ.y, iZ.x, q.y * .5 + .5), 1.); }`;
   const FLAT_FS = `#version 300 es
   precision highp float; in vec2 vq; in vec4 vC; in float vA; out vec4 o;
   void main(){ float a = vA, x = abs(vq.x);
     if (vC.a < .5) a *= (1. - smoothstep(.45, 1., x)) * (1. - smoothstep(.93, 1., abs(vq.y)));
+    else if (vC.a > 2.5) { a *= (1. - smoothstep(.1, 1., x)) * (1. - smoothstep(.6, 1., abs(vq.y))); }
     else if (vC.a < 1.5) { float t = vq.y * .5 + .5, w = mix(.35, 1., t); a *= (1. - smoothstep(w * .4, w, x)) * (1. - t) * (1. - t); }
     else a *= 1. - smoothstep(.75, 1., x);
     o = vec4(vC.rgb, 1.) * a; }`;
@@ -130,7 +133,7 @@ window.TrainLayer = (() => {
     LEN, frame,
     create() {
       const cars = new Float32Array(MAX * CF), flats = new Float32Array(MAX * FF);
-      let nc = 0, nf = 0, scale = 1, map, gl, carP, flatP, carVAO, flatVAO, carBuf, flatBuf, count = 0, W = 1, H = 1;
+      let nc = 0, nf = 0, scale = 1, dark = 0, map, gl, carP, flatP, carVAO, flatVAO, carBuf, flatBuf, count = 0, W = 1, H = 1;
       const m = new Float64Array(16), m32 = new Float32Array(16);
       function program(vs, fs) {
         const p = gl.createProgram();
@@ -140,7 +143,7 @@ window.TrainLayer = (() => {
           gl.attachShader(p, s);
         }
         gl.linkProgram(p);
-        return { p, uM: gl.getUniformLocation(p, 'uM'), uS: gl.getUniformLocation(p, 'uS') };
+        return { p, uM: gl.getUniformLocation(p, 'uM'), uS: gl.getUniformLocation(p, 'uS'), uN: gl.getUniformLocation(p, 'uN') };
       }
       function vao(data, sizes, inst, isizes, stride) {
         const a = gl.createVertexArray(); gl.bindVertexArray(a);
@@ -154,10 +157,12 @@ window.TrainLayer = (() => {
         return [a, b];
       }
       return {
+        night(v) { dark = v; },
+        get dark() { return dark; },
         begin(s) { nc = nf = 0; scale = s; },
-        // cab ends: 0 none, 1 front (white lights), 2 tail (red lights), 3 coupled (off)
-        car(x, y, dx, dy, rgb, alpha, front, back) { if (nc < MAX) cars.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], alpha, front, back], CF * nc++); },
-        flat(type, x, y, dx, dy, halfLen, halfWid, rgb, a0, a1) { if (nf < MAX) flats.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], type, halfLen, halfWid, a0, a1], FF * nf++); },
+        // cab ends: 0 none, 1 front (white lights), 2 tail (red lights), 3 coupled (off); zf, zb: ground height at the front and back
+        car(x, y, dx, dy, rgb, alpha, front, back, zf, zb) { if (nc < MAX) cars.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], alpha, front, back, zf, zb], CF * nc++); },
+        flat(type, x, y, dx, dy, halfLen, halfWid, rgb, a0, a1, zf, zb) { if (nf < MAX) flats.set([x, y, dx, dy, rgb[0], rgb[1], rgb[2], type, halfLen, halfWid, a0, a1, zf, zb], FF * nf++); },
         // CSS pixel position of a point, or null behind the camera
         screen(x, y, z) {
           const w = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -171,14 +176,15 @@ window.TrainLayer = (() => {
             if (!gl.createVertexArray) return; // WebGL 1 (iOS 14 and older): the map and the train pins still work
             const ms = mesh(); count = ms.length / 7;
             carP = program(CAR_VS, CAR_FS); flatP = program(FLAT_VS, FLAT_FS);
-            [carVAO, carBuf] = vao(ms, [3, 3, 1], cars, [2, 2, 4, 2], CF);
-            [flatVAO, flatBuf] = vao(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [2], flats, [2, 2, 4, 4], FF);
+            [carVAO, carBuf] = vao(ms, [3, 3, 1], cars, [2, 2, 4, 2, 2], CF);
+            [flatVAO, flatBuf] = vao(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [2], flats, [2, 2, 4, 4, 2], FF);
           },
           render(g, mm) {
-            // Mercator matrix * translate(origin) * scale(metres), in doubles
+            // Mercator matrix * translate(origin) * scale(metres), in doubles; on the terrain map heights count from the centre's
+            const up = map.terrain ? map.transform.elevation : 0;
             for (let r = 0; r < 4; r++) {
               m[r] = mm[r] / UNIT; m[4 + r] = -mm[4 + r] / UNIT; m[8 + r] = mm[8 + r] / UNIT;
-              m[12 + r] = mm[r] * O.x + mm[4 + r] * O.y + mm[12 + r];
+              m[12 + r] = mm[r] * O.x + mm[4 + r] * O.y + mm[12 + r] - m[8 + r] * up;
             }
             m32.set(m); const cv = map.getCanvas(); W = cv.clientWidth; H = cv.clientHeight;
             if (!carP) return;
@@ -192,7 +198,7 @@ window.TrainLayer = (() => {
             if (nc) {
               // own depth, so trains always show, like the tracks do, even behind buildings
               gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.depthRange(0, 1); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
-              gl.useProgram(carP.p); gl.uniformMatrix4fv(carP.uM, false, m32); gl.uniform1f(carP.uS, scale);
+              gl.useProgram(carP.p); gl.uniformMatrix4fv(carP.uM, false, m32); gl.uniform1f(carP.uS, scale); gl.uniform1f(carP.uN, dark);
               gl.bindVertexArray(carVAO); gl.bindBuffer(gl.ARRAY_BUFFER, carBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cars, 0, nc * CF);
               gl.drawArraysInstanced(gl.TRIANGLES, 0, count, nc);
             }

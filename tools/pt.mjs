@@ -11,10 +11,11 @@ const SWAPS = [
   [/(<meta name="description" content=").*?"/, `$1${TEXT}"`],
   [/(<link rel="canonical" href=".*?)"/, '$1pt"'],
   [/(<meta property="og:locale" content=").*?"/, '$1pt_PT"'],
+  [/(<meta property="og:locale:alternate" content=").*?"/, '$1en_GB"'],
   [/(<meta property="og:description" content=").*?"/, `$1${TEXT}"`],
   [/(<meta property="og:url" content=".*?)"/, '$1pt"'],
   [/(<meta property="og:image" content=".*?)share\.jpg"/, '$1share-pt.jpg"'],
-  [/(<meta property="og:image:alt" content=").*?"/, '$1Um comboio do metro em 3D num mapa de Lisboa, com o nome Metropolitano"'],
+  [/(<meta property="og:image:alt" content=").*?"/, '$1Um comboio amarelo do metro em 3D num mapa escuro de Lisboa, com o nome Metropolitano e os símbolos das quatro linhas"'],
   [/(<p id="intro">).*?</, `$1${TEXT}<`],
   [/<a id="other".*?<\/a>/, '<a id="other" href="/" hreflang="en" lang="en">English</a>']
 ];

@@ -17,7 +17,15 @@ The browser gets a list of upcoming stops per train and works out where each tra
 
 - `src/worker.js`: serves `/api/live` and talks to Metro.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
-- `public/app.js`: map, train positions, ride camera, panels and all the text in both languages.
+- `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
+- `public/app.css`: the look of the page, light and dark.
+- `public/sheet.js`: the bottom sheet on phones: its three stops, dragging and flicks.
+- `public/alerts.js`: turns Metro's notices (`lines` in the live data) into the kind of problem, its cause and the closed stretch. The phrases come from [disturbancesmlx](https://github.com/underlx/disturbancesmlx). Tested in `test/alerts.test.mjs`.
+- `public/symbols.js`: the symbols of the four lines (gull, sunflower, caravel, compass rose) as vectors, used with `<use href="#sym-A">`. They belong to Metropolitano de Lisboa.
+- `public/mapstyle.js`: the colours of the map, light and dark, and the terrain map. Heights come from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, and load only when someone picks Terrain.
+- `public/scene.js`: sunset, night, snow and rain: lit windows, the sky and what falls. "By the hour" works out where the sun is over Lisbon. Tested by `test/scene.test.mjs`.
+- `public/tour.js`: Explore, the shots the map shows by itself.
+- `public/music.js`: three quiet tunes, made in the browser as they play. No recordings.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer. It needs WebGL 2. Without it (iOS 14 and older) the map shows train pins only.
 - `public/data.js`: tracks, stations and timetable, built by `tools/build.py`.
 - `public/llms.txt`, `public/robots.txt` and `public/sitemap.xml`: what AI tools and search engines read.
@@ -38,6 +46,8 @@ With live trains, using your own [Metro API](https://api.metrolisboa.pt/store/) 
 ## Deploy
 
 Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`.
+
+To run it on your own server, with Docker or Coolify, see [docker.md](docker.md).
 
 ## Refresh the timetable
 

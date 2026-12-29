@@ -5,7 +5,7 @@
   Tap one and ride along.
 </p>
 
-<p align="center"><a href="https://metropolitano.pt"><img src="public/share.jpg" width="720" alt="A pink metro train leaving Encarnação on a 3D map of Lisbon, with the name metropolitano"></a></p>
+<p align="center"><a href="https://metropolitano.pt"><img src="public/share.jpg" width="720" alt="A yellow 3D metro train on a dark map of Lisbon, with the name Metropolitano and the symbols of the four lines"></a></p>
 
 <p align="center"><b><a href="https://metropolitano.pt">Open the map</a></b>, on your phone or your computer. Nothing to install, no account.</p>
 
