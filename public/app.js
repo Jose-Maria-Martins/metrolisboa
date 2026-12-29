@@ -26,7 +26,7 @@ const TXT = {
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
     about: 'About', tag: 'Every Lisbon metro train, live.',
     howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable.',
-    expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
+    expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.', oldTt: 'Our timetable is out of date, so times and trains may be wrong.',
     privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
@@ -50,7 +50,7 @@ const TXT = {
     days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
     about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
     howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário.',
-    expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
+    expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.', oldTt: 'O horário que usamos já acabou, por isso os tempos e os comboios podem estar errados.',
     privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
@@ -143,7 +143,7 @@ function now() { const w = Date.now() + tzOff; const day = Math.floor(w / 864e5)
 const pad = n => String(n).padStart(2, '0');
 function ymd(day) { const d = new Date(day * 864e5); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()); }
 function dayType(day) {
-  if (M.holidays.includes(ymd(day))) return 'we';
+  if (ymd(day).endsWith('0101') || M.holidays.includes(ymd(day))) return 'we'; // 1 January, even when the timetable ends before it
   const w = new Date(day * 864e5).getUTCDay();
   return w === 0 || w === 6 ? 'we' : 'wd';
 }
@@ -169,6 +169,7 @@ function posOf(p, rel) {
 // days with a Metro strike: no timetable trains, only the ones Metro reports live
 const STRIKES = ['20261231'];
 const strike = day => STRIKES.includes(ymd(day));
+const expired = () => ymd(now().day) > M.feed.end;
 
 function activeTrains() {
   const { day, sec } = now();
@@ -248,6 +249,7 @@ function liveLines(tt) {
 const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
 // back from another app, the live data needs a moment before a ride is judged lost
 let shownAt = 0;
+const openedAt = Date.now();
 document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
@@ -698,6 +700,12 @@ setInterval(() => { refresh(); render(); }, 1000);
 
 // says so when a line follows the timetable while others are live
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
+// warns when any of these lines follows a timetable that has ended, once the live data had a moment to arrive
+function oldNote(lines) {
+  const old = lines.filter(l => !on[l]);
+  if (!old.length || !expired() || strike(now().day) || Date.now() - Math.max(openedAt, shownAt) < 5000) return '';
+  return `<div class="alert warn">${isLive ? old.map(badge).join('') : ICON.warn}<span>${esc(tr.oldTt)}</span></div>`;
+}
 // a saved station with the next train each way, on each of its lines
 function savedRow(id) {
   const deps = departures(id);
@@ -718,7 +726,7 @@ function viewHome() {
   const notes = [S.msg && tr[S.msg], first].filter(Boolean).map(esc);
   const count = `<span class="dot" ${n ? '' : 'style="background:#b0b5bb;box-shadow:none"'}></span><span>${tr.running(n, `<b>${n}</b>`)}</span>`;
   const pills = '<div class="pills">' + LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(M.lines[l].name)}: ${tr.trains(per[l])}${ttNote(l)}"${ttNote(l) ? ' class="tt"' : ''}>${badge(l)}${per[l]}${alertOf(l) ? '<i class="dot old"></i>' : ''}</button>`).join('') + '</div>';
-  return '<div class="home">' + (strike(day) ? `<div class="alert warn">${ICON.warn}<span>${esc(tr.strike)}</span></div>` : '') +
+  return '<div class="home">' + (strike(day) ? `<div class="alert warn">${ICON.warn}<span>${esc(tr.strike)}</span></div>` : '') + oldNote(LINE_IDS) +
     // phones: what the closed sheet ends on
     `<div class="peek"><div class="count">${count}</div>${notes.length ? notes.map(x => `<p class="muted">${x}</p>`).join('') : pills}</div>` +
     (S.msg ? `<p class="muted wide">${esc(tr[S.msg])}</p>` : '') +
@@ -778,7 +786,7 @@ function viewStation() {
   let html = `<div class="vh">${backBtn()}<h2 class="grow">${esc(s.name)}</h2><button class="ibtn star" data-save aria-pressed="${savedIds.includes(s.id)}" aria-label="${tr.save}">${ICON.star}</button></div>
     <div class="badges">${s.lines.map(l => `<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button>`).join('')}</div>` +
     (dist != null && S.near === s.id ? `<p class="muted">${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}</p>` : '') +
-    s.lines.filter(alertOf).map(l => `<div class="alert warn">${badge(l)}<span lang="pt">${esc(alertOf(l))}</span></div>`).join('') +
+    s.lines.filter(alertOf).map(l => `<div class="alert warn">${badge(l)}<span lang="pt">${esc(alertOf(l))}</span></div>`).join('') + oldNote(s.lines) +
     `<div class="sec"><h3>${tr.arrivals}</h3><span class="muted">${s.lines.some(l => on[l]) ? '<span class="dot sm"></span>' + tr.liveTag + s.lines.filter(l => !on[l]).map(l => ` · ${esc(M.lines[l].name)}: ${tr.ttTag}`).join('') : tr.ttTag}</span></div>`;
   for (const l of s.lines) {
     const groups = {};
@@ -826,7 +834,7 @@ function viewTrain() {
   const slider = rest.map((i, k) => `<li${k ? '' : ' class="cur"'}><b>${esc(x.name(i))}</b><span>${x.eta(i)}${!k && x.metres(i) >= 5 ? ' · ' + x.dist(i) : ''}</span></li>`).join('');
   const shown = S.more ? rest : rest.slice(0, 6), hidden = rest.length - shown.length;
   return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(tr.to(p.head))}</h2><button class="ibtn tog" data-follow aria-pressed="${S.follow}" aria-label="${tr.followTrain}">${ICON.follow}</button></div>
-    <p class="status"><span class="dot" style="background:${COLOR[l]}"></span>${x.short ? `<span class="d">${esc(x.status)}</span><span class="m">${x.short}</span>` : `<span>${esc(x.status)}</span>`}</p>
+    <p class="status"><span class="dot" style="background:${COLOR[l]}"></span>${x.short ? `<span class="d">${esc(x.status)}</span><span class="m">${x.short}</span>` : `<span>${esc(x.status)}</span>`}</p>${t.live ? '' : oldNote([l])}
     <div class="slider${stopped ? ' stopped' : ''}" data-from="${t.live ? rank(l, p.st[x.from]) * p.dir : x.from}" style="--c:${COLOR[l]}"><ol>${slider}</ol></div>
     ${x.prog}
     <div class="acts"><button class="primary" data-follow>${S.follow ? tr.stopFollow : tr.follow}</button><button data-line="${l}">${tr.wholeLine}</button></div>
@@ -851,7 +859,7 @@ function renderLine(fresh) {
   const l = S.line, ord = LO[l], trains = live.filter(t => t.p.line === l), n = trains.length;
   if (fresh) {
     body.innerHTML = `<div class="vh">${backBtn()}${badge(l)}<div class="grow"><h2>${esc(tr.line(M.lines[l].name))}</h2><p class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</p></div><button class="ibtn" data-fit aria-label="${tr.showWhole}">${ICON.fit}</button></div>
-      <div class="alert" lang="pt" data-al></div>
+      <div class="alert" lang="pt" data-al></div><div data-old></div>
       <p class="count" data-n></p>
       <div class="sec"><h3>${tr.stations}</h3><span class="muted">${tr.stops(ord.length)}</span></div>
       <div class="diag" style="--c:${COLOR[l]}"><ol>${ord.map(([id]) => {
@@ -862,6 +870,7 @@ function renderLine(fresh) {
   const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const al = body.querySelector('[data-al]');
   set(al, alertOf(l)); al.hidden = !al.textContent;
+  patchHtml(body.querySelector('[data-old]'), oldNote([l]));
   const count = body.querySelector('[data-n]'), ct = tr.running(n, `<b>${n}</b>`) + ttNote(l);
   if (count.innerHTML !== ct) count.innerHTML = ct;
   const mk = body.querySelector('[data-mk]'), have = new Map([...mk.children].map(e => [e.dataset.train, e]));
@@ -880,12 +889,11 @@ function renderLine(fresh) {
 
 const KEYS = ['N', 'F', '/', 'Esc', '← → ↑ ↓', '+ −']; // labels in TXT, same order
 function viewAbout() {
-  const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   return `<div class="about"><div class="vh">${backBtn()}<h2 class="grow">${tr.about}</h2></div><div class="ab"><p class="muted sub">Metropolitano</p>
     <p class="tag">${tr.tag}</p>
     <p>${tr.howText}</p>
-    ${expired ? `<p>${tr.expired}</p>` : ''}
+    ${expired() ? `<p>${tr.expired}</p>` : ''}
     <p>${tr.privacyText}</p>
     <p class="muted">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
     <p class="muted">${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>

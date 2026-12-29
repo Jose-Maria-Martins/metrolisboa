@@ -1,10 +1,12 @@
 """Build compact data.js for the Lisbon metro map from the GTFS feed and OSM relations.
-usage: python -I build.py <gtfs_dir> <osm.json> public/data.js
+usage: python -I build.py <gtfs_dir> <osm.json> public/data.js [period]
+period: start of the service IDs to keep, such as I2_21092026; only needed when the feed has more than one
 """
 import csv, json, math, sys, unicodedata, re
 from collections import defaultdict
 sys.stdout.reconfigure(encoding='utf-8')
 G, OSM, OUT = sys.argv[1:4]
+PERIOD = sys.argv[4] if len(sys.argv) > 4 else None
 
 def rd(name):
     with open(f'{G}/{name}', encoding='utf-8-sig', newline='') as f:
@@ -88,8 +90,21 @@ for s in stops:
         stations[sid] = dict(id=sid, name=s['stop_name'], lat=float(s['stop_lat']), lon=float(s['stop_lon']))
 
 routes = {r['route_id']: r for r in rd('routes.txt')}
-trips = [t for t in rd('trips.txt') if t['service_id'].startswith('I2_21092026')]
 cal = {c['service_id']: c for c in rd('calendar.txt')}
+trips = rd('trips.txt')
+# service IDs start with their timetable period, such as I2_21092026
+periods = defaultdict(list)
+for sid in {t['service_id'] for t in trips}:
+    m = re.match(r'[^_]+_\d{8}', sid)
+    periods[m[0] if m else sid].append(sid)
+if PERIOD is None and len(periods) == 1: PERIOD = next(iter(periods))
+trips = [t for t in trips if PERIOD and t['service_id'].startswith(PERIOD)]
+if not trips:
+    print('Pick a period and add it to the command:')
+    for p, ids in sorted(periods.items()):
+        c = [cal[i] for i in ids if i in cal]
+        print(' ', p, min((x['start_date'] for x in c), default='?'), 'to', max((x['end_date'] for x in c), default='?'))
+    sys.exit(1)
 trip_ids = {t['trip_id'] for t in trips}
 st = defaultdict(list)
 with open(f'{G}/stop_times.txt', encoding='utf-8-sig', newline='') as f:

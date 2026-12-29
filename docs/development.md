@@ -48,4 +48,6 @@ The timetable in `public/data.js` is valid to 31 Dec 2026. To rebuild it:
    `[out:json];rel["route"="subway"](38.65,-9.30,38.80,-9.05);out body;>;out skel qt;`
 3. Run `python tools/build.py <gtfs_dir> <osm.json> public/data.js`.
 
-`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter.
+A feed can hold more than one timetable period, and each service ID starts with its own, such as `I2_21092026`. If there are several, `build.py` lists them with their dates and stops: run it again with the one you want at the end of the command.
+
+When the timetable has ended, the map keeps using it for lines without live data and says so next to the times. 1 January always gets the weekend timetable.
