@@ -1525,6 +1525,8 @@ function layout(stop, more = 0) {
 }
 // keyboard focus moving below the fold opens the sheet
 body.addEventListener('focusin', e => { if (narrow() && sheet.stop !== 'full' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
+// browsers that draw their own scrollbar: how much room it takes (app.css, --sb)
+if (!CSS.supports('selector(::-webkit-scrollbar)')) { const fit = () => body.style.setProperty('--sb', body.offsetWidth - body.clientWidth + 'px'); fit(); addEventListener('resize', fit); }
 addEventListener('resize', () => { paintSrc(); render(); });
 // the keyboard lies over the page: keep the last results above it, and the page where it is
 for (const e of ['resize', 'scroll']) visualViewport?.addEventListener(e, () => {
