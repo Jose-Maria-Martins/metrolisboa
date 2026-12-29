@@ -29,7 +29,7 @@ export class Live extends DurableObject {
   async get() {
     const busy = this.refresh();
     if (busy && Date.now() - this.at > 2 * EVERY) await busy; // otherwise answer now and refresh behind
-    return Date.now() - this.at < KEEP ? { at: this.at, trains: this.trains, lines: this.closed ? closedLines(this.lines) : this.lines } : null;
+    return Date.now() - this.at < KEEP ? { at: this.at, trains: this.trains, closed: this.closed, lines: this.closed ? closedLines(this.lines) : this.lines } : null;
   }
 
   // Each visitor holds one WebSocket and gets every new answer through it: one request per visit instead of one per answer.

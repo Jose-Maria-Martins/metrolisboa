@@ -181,8 +181,8 @@ for (const f of readdirSync(PUBLIC, { recursive: true, withFileTypes: true })) {
   const full = `${f.parentPath}/${f.name}`.replaceAll('\\', '/'), path = full.slice(full.lastIndexOf('/public/') + 7).replace(/\/+/g, '/');
   const ext = f.name.split('.').pop();
   let body = readFileSync(full);
-  // visits counted by Cloudflare belong to the original site
-  if (ext === 'html') body = Buffer.from(body.toString().replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>\s*/, ''));
+  // visits counted by Cloudflare, and the other name, belong to the original site
+  if (ext === 'html') body = Buffer.from(body.toString().replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>\s*/, '').replace('"alternateName":"metropolitano.pt",', ''));
   const text = ['html', 'js', 'css', 'json', 'svg', 'txt', 'xml', 'webmanifest'].includes(ext);
   files.set(path.replace(/(^|\/)index\.html$/, '/').replace(/\.html$/, ''), pack(TYPES[ext] ?? 'application/octet-stream', body, text));
 }

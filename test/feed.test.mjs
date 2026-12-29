@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readTrains, readStatus, lastHeard } from '../src/feed.js';
+import { readTrains, readStatus, lastHeard, isClosed } from '../src/feed.js';
 
 const MS = Date.UTC(2026, 11, 21, 20, 0, 0), T = MS / 1000; // winter: Lisbon = UTC
 const row = (stop_id, destino, hora, ...a) => ({ stop_id, destino, hora, comboio: a[0], tempoChegada1: a[1], comboio2: a[2] ?? '', tempoChegada2: a[3] ?? '', comboio3: a[4] ?? '', tempoChegada3: a[5] ?? '' });
@@ -37,4 +37,8 @@ test('last heard: platforms and newest time per line, also when the line went qu
 });
 test('line status: Ok is empty, anything else is kept', () => {
   assert.deepEqual(readStatus({ azul: ' Ok', amarela: 'Ok ', verde: ' Perturbação', vermelha: ' Ok' }), { A: '', B: '', C: 'Perturbação', D: '' });
+});
+test('knows the sentence Metro sends when it is closed', () => {
+  assert.equal(isClosed('Circulação encerrada'), true);
+  assert.equal(isClosed([]), false); assert.equal(isClosed('Erro interno'), false); assert.equal(isClosed(undefined), false);
 });

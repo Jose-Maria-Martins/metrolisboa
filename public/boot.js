@@ -20,16 +20,20 @@
     p.textContent = (pt ? 'O mapa não abriu. Experimenta outro navegador ou atualiza o telemóvel.' :
       "The map didn't open. Try another browser or update your phone.") + ' (' + detail + ')';
     document.body.appendChild(p);
+    new Image().src = '/stopped/' + encodeURIComponent(detail); // a 404, seen only in Cloudflare's request counts: tells us where old phones stop
     return p;
   }
   addEventListener('error', function (e) {
-    var t = e.target, file = (e.filename || '').split('/').pop();
+    var t = e.target, name = (e.filename || '').split(/[?#]/)[0], file = name.split('/').pop();
     if (done || document.querySelector('.fail:not(.froze)')) return;
     if (ours(t)) show('no ' + t.src.split('/').pop());
-    else if (e.error || (e.filename || '').indexOf(location.origin) === 0) show(e.message + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
+    // only errors in our files: browsers such as Brave run scripts of their own in the page, and theirs may fail
+    else if (name.indexOf(location.origin) === 0 && /\.js$/.test(file)) show((/webgl/i.test(e.message) ? 'no WebGL' : e.message) + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
   }, true);
   document.addEventListener('load', function (e) { if (ours(e.target) && !done) window.boot(e.target.src.split('/').pop()); }, true);
   addEventListener('pagehide', function () { save(''); });
+  // phones close pages in the background without a word: that is not a freeze
+  document.addEventListener('visibilitychange', function () { save(document.hidden || done ? '' : step); });
   document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { if (!/ready/.test(document.documentElement.className) && !document.querySelector('.fail:not(.froze)')) show('stopped after ' + step); }, 10000);
   });

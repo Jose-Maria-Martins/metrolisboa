@@ -1,4 +1,5 @@
-{
+// a function, not a bare block: before iOS 17.4 Safari hides a block's constants from the functions in it
+(() => {
 boot('app');
 const M = window.METRO;
 const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
@@ -22,7 +23,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.',
     now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`,
@@ -57,7 +58,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.',
     now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`,
@@ -282,11 +283,12 @@ function step(t) {
   }
   Object.assign(t, { p, rel, m, i, dwell, held: held && !dwell, T });
 }
-// a line is live when Metro was read recently; one without trains only counts if that is believable
+// a line is live when Metro was read recently; one without trains only counts if that is believable.
+// When Metro says it is closed there are no trains to show, except at night: there the timetable has the first ones of the morning
 function liveLines(tt) {
   const fresh = !!feed && srv() - feed.at < 120000, has = new Set();
   for (const [k, t] of LT) if (!t.gone) has.add(k.slice(-1));
-  return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
+  return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (feed.closed ? tt.length > 0 : has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
 }
 // Metro's notices, joined and explained (alerts.js); null while Metro isn't telling us
 let noticesFor = null, noticesNow = null;
@@ -296,7 +298,8 @@ function notices() {
   return noticesNow;
 }
 // what needs attention: not a line that is just closed for the night; a strike counts, even without live data
-const alerts = () => [...(strike(now().day) ? [{ kind: 'strike', lines: [], text: tr.strike, cause: '', between: null }] : []), ...(notices() || []).filter(n => n.kind !== 'closed')];
+const strikeText = ({ day, sec } = now()) => strike(day) ? tr.strike : sec >= 14 * 3600 && strike(day + 1) ? tr.strikeSoon : ''; // the day before, from 14:00
+const alerts = () => [...(strikeText() ? [{ kind: 'strike', lines: [], text: strikeText(), cause: '', between: null }] : []), ...(notices() || []).filter(n => n.kind !== 'closed')];
 const alertOf = l => alerts().find(n => n.lines.includes(l));
 const alertDot = n => `<span class="dot ${n.kind === 'halted' || n.kind === 'strike' ? 'bad' : n.kind === 'special' || n.kind === 'notice' ? 'info' : 'old'}"></span>`;
 const alertTitle = n => tr.kinds[n.kind] + (n.cause ? ' · ' + tr.causes[n.cause] : '');
@@ -527,7 +530,9 @@ if (!hasCam) {
 const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, list: 0, all: false, open: null, q: '', userPos: null };
 
 // not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
-map.once('style.load', () => {
+map.once('style.load', () => { try { start(); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
+map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
+function start() {
   const layers = map.getStyle().layers;
   const firstSym = layers.find(l => l.type === 'symbol')?.id;
   const bsrc = layers.find(l => l['source-layer'] === 'building')?.source || 'openmaptiles';
@@ -563,8 +568,7 @@ map.once('style.load', () => {
   applyLine();
   limitZoom();
   requestAnimationFrame(frame);
-  boot('done'); // from here on an error no longer means it didn't start
-});
+}
 
 // station markers
 const markers = {}, dots = []; // markers: the labelled one per station; dots: every marker as [station, element]
@@ -1908,4 +1912,4 @@ Notify.start(() => { if (S.view === 'push' || S.view === 'home') render(); }, tr
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');
-}
+})();

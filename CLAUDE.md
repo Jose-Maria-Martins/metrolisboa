@@ -34,6 +34,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 ## Gotchas
 
 - `public/boot.js` runs before everything and reports where start-up stopped. Keep it in old-style JavaScript so it works where `app.js` doesn't, and keep the `boot('...')` calls in `app.js`.
+- `public/app.js` is wrapped in a function, `(() => { ... })()`. Don't turn it into a bare block `{ ... }`: iPhones before iOS 17.4 then stop at once.
 - The panel and the bar stay hidden until `applyStatic()` adds the class `ready` to `<html>`. If the script stops before that, the page is plain grey.
 - MapLibre is 4.7.1 and we use its internals (`map.style.sourceCaches`, `_tiles`, `_reloadTile`, `map.terrain`, a marker's `_updateOpacity`, the custom layer `render(gl, matrix)`). An upgrade needs testing, and version 6 drops older iPhones.
 - `connect-src` in `public/_headers` spells out the `wss://` address. Change it if the domain changes. A new tile server has to be added there too, or the browser blocks it.
@@ -76,5 +77,5 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The bar is one row on phones: check that it fits 375 px in both languages after adding to it. If it doesn't, the whole page gets wider.
 - After a deploy, Cloudflare can serve the old files for a minute or two. Check again before looking for a bug.
 - `public/pt.html` is made from `public/index.html`. After changing `index.html`, run `node tools/pt.mjs`.
-- Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day.
-- The timetable in `public/data.js` ends on 31 Jul 2027.
+- Metro strikes: add the date to `STRIKES` in `public/app.js`, so timetable trains don't show that day, and write what is known about it in `strikeSoon` in `TXT`: it shows from 14:00 the day before.
+- The timetable in `public/data.js` ends on 31 July 2027.

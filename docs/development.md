@@ -62,11 +62,11 @@ To run it on your own server, with Docker or Coolify, see [docker.md](docker.md)
 
 ## Refresh the timetable
 
-The timetable in `public/data.js` is valid to 31 Jul 2027. To rebuild it:
+The timetable in `public/data.js` is valid to 31 July 2027. To rebuild it:
 
 1. Download the latest Metro de Lisboa GTFS from https://www.metrolisboa.pt/google_transit/googleTransit.zip (or https://mobilitydatabase.org/feeds/gtfs/tld-716) and unzip it.
 2. Get the track geometry from Overpass:
    `[out:json];rel["route"="subway"](38.65,-9.30,38.80,-9.05);out body;>;out skel qt;`
 3. Run `python tools/build.py <gtfs_dir> <osm.json> public/data.js`.
 
-`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter.
+`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter. Add the coming public holidays to `HOLIDAYS` in the same file: Metro's file lists them only shortly before, and they run on weekend service.

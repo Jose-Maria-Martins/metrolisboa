@@ -137,8 +137,9 @@ for t in trips:
     out_trips[day].append([patterns[key], t0])
 for d in out_trips: out_trips[d].sort(key=lambda x: x[1])
 
-# calendar exceptions: dates where weekend service runs on a weekday
-holidays = sorted({r['date'] for r in rd('calendar_dates.txt') if r['exception_type'] == '1'})
+# dates where weekend service runs on a weekday: the ones in the feed, plus the public holidays it doesn't list yet
+HOLIDAYS = {'20270101', '20270326', '20270527', '20270610'}
+holidays = sorted({r['date'] for r in rd('calendar_dates.txt') if r['exception_type'] == '1'} | HOLIDAYS)
 
 feed = rd('feed_info.txt')[0]
 data = dict(lines=line_out, stations=[stations[s] for s in sorted(station_lines)], patterns=pat_list,
