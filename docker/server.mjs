@@ -1,0 +1,208 @@
+// Runs the site without Cloudflare: serves public/ and /api/live from one Node process, with no packages to install.
+// src/worker.js is used as it is. This file only stands in for what Cloudflare gives it: storage, alarms and WebSockets.
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
+import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
+
+const PUBLIC = new URL('../public/', import.meta.url);
+const PORT = Number(process.env.PORT ?? 8080);
+const IP_HEADER = (process.env.IP_HEADER || 'x-forwarded-for').toLowerCase();
+const PER_IP = 200, MAX = 20000; // open connections, the same limits as in src/worker.js
+const PING = 30000;
+
+// ---- Cloudflare's part
+
+const SHIM = 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }';
+registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: SHIM, shortCircuit: true } : next(name, ctx) });
+const { default: worker, Live } = await import('../src/worker.js');
+
+const sockets = new Set();
+let alarmAt = null, timer;
+const ctx = {
+  waitUntil: p => void Promise.resolve(p).catch(e => console.error(e.message)),
+  getWebSockets: ip => [...sockets].filter(s => ip === undefined || s.ip === ip),
+  storage: {
+    getAlarm: async () => alarmAt,
+    setAlarm: async at => {
+      clearTimeout(timer);
+      alarmAt = at;
+      timer = setTimeout(async () => {
+        alarmAt = null;
+        try { await live.alarm(); }
+        catch (e) { console.error('alarm failed:', e.message); alarmAt ?? ctx.storage.setAlarm(Date.now() + 10000); }
+      }, Math.max(0, at - Date.now()));
+    }
+  }
+};
+const live = new Live(ctx, process.env);
+const keys = process.env.METRO_CONSUMER_KEY?.trim() && process.env.METRO_CONSUMER_SECRET?.trim();
+if (!keys) live.refresh = () => null; // nothing to ask Metro with
+const env = { LIVE: { idFromName: name => name, get: () => live } };
+
+// ---- WebSockets: we only ever send, so all we read is close, ping and pong
+
+function frame(op, body) {
+  const n = body.length;
+  const head = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : Buffer.alloc(10);
+  if (n >= 65536) { head[0] = 0x80 | op; head[1] = 127; head.writeBigUInt64BE(BigInt(n), 2); }
+  return Buffer.concat([head, body]);
+}
+
+class Socket {
+  alive = true;
+  left = Buffer.alloc(0);
+
+  constructor(tcp, ip) {
+    this.tcp = tcp; this.ip = ip;
+    sockets.add(this);
+    tcp.setNoDelay(true);
+    tcp.setTimeout(0);
+    tcp.on('data', d => this.read(d)).on('error', () => tcp.destroy()).on('end', () => tcp.end()).on('close', () => sockets.delete(this));
+  }
+
+  send(text) {
+    if (this.tcp.writableLength > 1e6) return this.tcp.destroy(); // stopped reading
+    this.write(1, Buffer.from(text));
+  }
+
+  write(op, body) { if (this.tcp.writable) this.tcp.write(frame(op, body)); }
+
+  close(code, reason = '') {
+    sockets.delete(this);
+    const body = Buffer.alloc(2 + Buffer.byteLength(reason));
+    body.writeUInt16BE(code);
+    body.write(reason, 2);
+    this.write(8, body);
+    this.tcp.end();
+    setTimeout(() => this.tcp.destroy(), 2000).unref();
+  }
+
+  read(data) {
+    if (!sockets.has(this)) return;
+    let b = Buffer.concat([this.left, data]);
+    while (b.length >= 2) {
+      const op = b[0] & 15, n = b[1] & 127;
+      if (![8, 9, 10].includes(op)) return this.close(1008, 'Read only');
+      if (!(b[0] & 128) || !(b[1] & 128) || n > 125) return this.close(1002);
+      if (b.length < 6 + n) break;
+      const body = Buffer.from(b.subarray(6, 6 + n).map((x, i) => x ^ b[2 + i % 4]));
+      b = b.subarray(6 + n);
+      this.alive = true;
+      if (op === 8) return this.close(1000);
+      if (op === 9) this.write(10, body);
+    }
+    this.left = b;
+  }
+}
+
+setInterval(() => {
+  for (const s of sockets) {
+    if (!s.alive) { s.tcp.destroy(); continue; }
+    s.alive = false;
+    s.write(9, Buffer.alloc(0));
+  }
+}, PING).unref();
+
+// the proxy adds the visitor's address at the end; anything before it was written by the visitor
+const ipOf = req => String(req.headers[IP_HEADER] ?? '').split(',').pop().trim() || req.socket.remoteAddress;
+
+function upgrade(req, tcp) {
+  const refuse = status => tcp.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  tcp.on('error', () => tcp.destroy());
+  const key = req.headers['sec-websocket-key'], ip = ipOf(req);
+  let from = null;
+  try { from = new URL(req.headers.origin).host; } catch {}
+  if (req.url.split('?')[0] !== '/api/live') return refuse('404 Not Found');
+  if (req.method !== 'GET' || req.headers.upgrade?.toLowerCase() !== 'websocket' || !key || req.headers['sec-websocket-version'] !== '13') return refuse('400 Bad Request');
+  if (from !== req.headers.host?.toLowerCase()) return refuse('403 Forbidden'); // our own pages only
+  if (sockets.size >= MAX || ctx.getWebSockets(ip).length >= PER_IP) return refuse('429 Too Many Requests');
+
+  const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  tcp.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const s = new Socket(tcp, ip);
+  if (alarmAt === null) ctx.storage.setAlarm(Date.now() + 10000);
+  ctx.waitUntil(live.get().then(d => live.send([s], d)));
+}
+
+// ---- the files in public/, read once at the start
+
+const TYPES = {
+  html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml',
+  txt: 'text/plain; charset=utf-8', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2'
+};
+
+// public/_headers: a path (* at the end matches the rest), then its headers, indented
+const rules = [];
+for (const l of readFileSync(new URL('_headers', PUBLIC), 'utf8').split(/\r?\n/)) {
+  if (/^\S/.test(l)) rules.push([l.trim(), {}]);
+  else if (l.trim()) { const i = l.indexOf(':'); rules.at(-1)[1][l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+}
+const headersFor = path => Object.assign({}, ...rules.filter(([p]) => p.endsWith('*') ? path.startsWith(p.slice(0, -1)) : p === path).map(([, h]) => h));
+
+const files = new Map();
+for (const f of readdirSync(PUBLIC, { recursive: true, withFileTypes: true })) {
+  if (!f.isFile() || f.name.startsWith('_') || f.name.startsWith('.')) continue;
+  const full = `${f.parentPath}/${f.name}`.replaceAll('\\', '/'), path = full.slice(full.lastIndexOf('/public/') + 7).replace(/\/+/g, '/');
+  const ext = f.name.split('.').pop();
+  let body = readFileSync(full);
+  // visits counted by Cloudflare belong to the original site
+  if (ext === 'html') body = Buffer.from(body.toString().replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>\s*/, ''));
+  const text = ['html', 'js', 'css', 'json', 'svg', 'txt', 'xml'].includes(ext);
+  files.set(path.replace(/(^|\/)index\.html$/, '/').replace(/\.html$/, ''), {
+    type: TYPES[ext] ?? 'application/octet-stream',
+    etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`,
+    body,
+    br: text && brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+    gzip: text && gzipSync(body)
+  });
+}
+
+function file(req, res, path) {
+  const f = files.get(path);
+  if (!f) {
+    const to = path.endsWith('.html') && path.replace(/index\.html$/, '').replace(/\.html$/, '');
+    if (to && files.has(to)) return res.writeHead(307, { Location: to }).end();
+    return res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+  }
+  const h = { 'Cache-Control': 'public, max-age=0, must-revalidate', ...headersFor(path), ETag: f.etag, 'Content-Type': f.type };
+  // older Safari needs the address of the WebSocket spelled out: put this site's own there
+  const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '') ? req.headers.host : '';
+  const csp = 'Content-Security-Policy';
+  if (h[csp]) h[csp] = h[csp].replace(/( wss:\/\/\S+)+/, host && ` wss://${host}`);
+  if (f.br) h.Vary = 'Accept-Encoding';
+  if (req.headers['if-none-match']?.includes(f.etag)) return res.writeHead(304, h).end();
+  const enc = f.br && ['br', 'gzip'].find(e => new RegExp(`\\b${e}\\b(?!;q=0(\\.0*)?(,|$))`).test(req.headers['accept-encoding'] ?? ''));
+  const body = enc ? f[enc] : f.body;
+  if (enc) h['Content-Encoding'] = enc;
+  res.writeHead(200, { ...h, 'Content-Length': body.length }).end(req.method === 'HEAD' ? undefined : body);
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const path = req.url.split('?')[0];
+    if (path.startsWith('/api/')) {
+      const r = await worker.fetch(new Request('http://localhost' + path, { method: req.method }), env);
+      return res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    file(req, res, path);
+  } catch (e) {
+    console.error(e.message);
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  }
+}).on('upgrade', upgrade);
+
+server.listen(PORT, () => {
+  console.log(`metrolisboa on port ${server.address().port}, ${files.size} files`);
+  if (!keys) console.log('No Metro keys: trains follow the timetable');
+});
+
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
+  clearTimeout(timer);
+  for (const s of [...sockets]) s.close(1001);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+});
