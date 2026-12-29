@@ -13,6 +13,10 @@ If you move the site to another domain, change the `wss://` address in `public/_
 
 The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`. Each line decides for itself: one that Metro stops listing, without a notice, follows the timetable while the others stay live.
 
+## Shared trains
+
+A link to a train is `#t=29C-0-CS-hui0c`: Metro's number, the direction (1 runs towards the end of the line in `data.js`), the final station and the expected arrival there, in unix minutes, base 36. The number stays with the train when it turns round, so the rest is what tells this trip from the next. A train is the linked one while it goes the same way and is expected within 20 minutes of that time. Only live trains can be shared. Everything is after the `#`, so it never reaches the server.
+
 ## Files
 
 - `src/worker.js`: serves `/api/live` and talks to Metro.

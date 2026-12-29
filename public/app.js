@@ -31,7 +31,9 @@ const TXT = {
     privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
     dataText: (osm, ofm, omt) => `Data: Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Not affiliated with Metropolitano de Lisboa.`,
     madeBy: n => `Made by ${n}.`, source: 'Source code',
-    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom']
+    keysHead: 'Keys', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move', 'Zoom'],
+    looking: 'Looking for the train…', noLive: 'No live data right now. The train opens here when it is back.', notListed: 'Metro isn’t listing this train right now. It opens here when it is back.',
+    tripOver: 'This train has finished its trip', expected: (s, t) => `Expected at ${s}: ${t}`
   },
   pt: {
     code: 'pt-PT', dec: ',', title: 'Metropolitano', other: 'EN', otherCode: 'en', switchLabel: 'Switch to English',
@@ -55,7 +57,9 @@ const TXT = {
     privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
     dataText: (osm, ofm, omt) => `Dados: Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
     madeBy: n => `Feito por ${n}.`, source: 'Código-fonte',
-    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom']
+    keysHead: 'Teclas', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover', 'Zoom'],
+    looking: 'A procurar o comboio…', noLive: 'Sem dados em direto neste momento. O comboio abre aqui quando voltarem.', notListed: 'O Metro não está a indicar este comboio neste momento. Abre aqui quando voltar.',
+    tripOver: 'Este comboio já terminou a viagem', expected: (s, t) => `Chegada prevista a ${s}: ${t}`
   }
 };
 // the saved choice, else Portuguese on /pt, else whichever of Portuguese or English the browser lists first
@@ -206,9 +210,9 @@ const LT = new Map();
 let feed = null, skew = 0, isLive = false; // isLive: at least one line is
 let on = {}; // which lines are live; the others follow the timetable
 const srv = () => Date.now() + skew;
-function pattern(line, rows, dir, head) { // rows: [stop, arrival, departure]
+function pattern(line, rows, dir, dest) { // rows: [stop, arrival, departure]; dest: final station
   const st = rows.map(r => r[0]);
-  return { line, st, times: rows.flatMap(r => [r[1], r[2]]), head, ms: st.map(s => M.lines[line].m[s]), idx: Object.fromEntries(st.map((s, i) => [s, i])), dur: rows[rows.length - 1][2], dir };
+  return { line, st, times: rows.flatMap(r => [r[1], r[2]]), dest, head: ST[dest].name, ms: st.map(s => M.lines[line].m[s]), idx: Object.fromEntries(st.map((s, i) => [s, i])), dur: rows[rows.length - 1][2], dir };
 }
 function liveTrip(train) {
   const l = train.line, m = M.lines[l].m, [first, t0, dir, dest] = train.s[0], leg = [[first, t0]];
@@ -229,9 +233,9 @@ function liveTrip(train) {
   let roll = null;
   if (!back && q && q[2] === -dir && q[0] === ahead) {
     const a = q[1] + DW + run(l, ahead, first);
-    roll = { until: a + 5, p: pattern(l, [[ahead, q[1], q[1] + DW], [first, a, a]], q[2], ST[first].name) };
+    roll = { until: a + 5, p: pattern(l, [[ahead, q[1], q[1] + DW], [first, a, a]], q[2], first) };
   }
-  return { trip: pattern(l, rows, dir, ST[dest].name), roll, idle: !back && !q && t0 - srv() / 1000 > 600 };
+  return { trip: pattern(l, rows, dir, dest), roll, idle: !back && !q && t0 - srv() / 1000 > 600 };
 }
 // where a live train is shown: eases towards its estimate, and waits rather than reverse over small corrections
 function step(t) {
@@ -250,6 +254,59 @@ function step(t) {
   }
   Object.assign(t, { p, rel, m, i, dwell, held: held && !dwell, T });
 }
+// ---------- shared trains ----------
+// Metro's number names the train, not the trip, so a link also says which way it goes, where to and when it gets there
+// the trip a live train is showing: that end of it may be past the last stop listed
+function tripOf(t) {
+  const p = t.p, n = p.st.length;
+  let id = p.st[n - 1], end = p.times[2 * n - 2];
+  for (let next; id !== p.dest && (next = nb(p.line, id, p.dir)); id = next) end += DW + run(p.line, id, next);
+  return { dir: p.dir, dest: p.dest, end };
+}
+// #t=number-direction-final station-arrival there in unix minutes, base 36
+const linkText = k => `${k.id}-${k.dir > 0 ? 1 : 0}-${k.dest}-${Math.round(k.end / 60).toString(36)}`;
+function readLink() {
+  const m = /^(\d+([ABCD]))-([01])-([A-Z]+)-([0-9a-z]{1,6})$/.exec(new URLSearchParams(location.hash.slice(1)).get('t') || '');
+  return m && M.lines[m[2]].m.hasOwnProperty(m[4]) ? { id: m[1], line: m[2], dir: m[3] === '1' ? 1 : -1, dest: m[4], end: parseInt(m[5], 36) * 60 } : null;
+}
+// opens the shared train when there is one to show, and leaves its page when the trip is over or the live data goes
+function watchLink() {
+  const k = S.link;
+  if (!k) return;
+  const key = 'L' + k.id, t = LT.get(key);
+  let state = 'over';
+  if (!k.over && srv() / 1000 <= k.end + 1200) {
+    if (!on[k.line]) state = !feed && Date.now() - k.at < 4000 ? 'looking' : 'nodata';
+    else if (!t || t.gone) state = 'missing';
+    else {
+      step(t);
+      const trip = tripOf(t);
+      // its latest estimate replaces the link's, so a long delay seen as it happens isn't taken for another trip
+      if (trip.dir === k.dir && Math.abs(trip.end - k.end) < 1200) { state = 'found'; k.end = trip.end; }
+    }
+  }
+  k.state = state;
+  k.over = state === 'over'; // for good: the way back is never followed
+  if ((S.view === 'about' ? S.under : S.view) === 'train') {
+    k.placed = true;
+    // a missing train keeps its page, which says so; lost live data gets the same patience as below
+    if (state === 'over' || (state === 'nodata' && Date.now() - shownAt > 5000)) {
+      if (S.view === 'about') S.under = 'link'; else S.view = 'link';
+      S.train = null; S.follow = false;
+    }
+  } else if (S.view === 'link') {
+    if (state === 'found') { if (!searching()) { k.placed = true; openTrain(key, true); } }
+    else if (state !== 'looking' && !k.placed) { // nothing to show yet: go to where it was heading
+      k.placed = true; render();
+      const s = ST[k.dest]; map.flyTo(mo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true }));
+    }
+  }
+}
+function openLink(link) {
+  S.link = { ...link, at: Date.now(), state: 'looking' }; S.view = 'link';
+  render(); watchLink(); render();
+}
+
 // a line is live when Metro was read recently; one without trains only counts if that is believable.
 // When Metro says it is closed there are no trains to show, except at night: there the timetable has the first ones of the morning
 function liveLines(tt) {
@@ -270,10 +327,11 @@ function refresh() {
   for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && findTrain(S.train).p.line;
-  if (l && !document.hidden && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000)) {
+  if (l && !S.link && !document.hidden && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000)) {
     if (S.view !== 'about') pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
+  watchLink();
   paintSrc();
 }
 let srcHtml = '';
@@ -362,7 +420,7 @@ boot('panel');
 const mapEl = document.getElementById('map');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const mo = o => RM.matches ? { ...o, duration: 0 } : o;
-const hasCam = /[#&][cs]=/.test(location.hash);
+const hasCam = /[#&][cs]=/.test(location.hash) || !!readLink(); // a broken link is an ordinary visit
 // after our own back arrow the map stays where it is; registered before MapLibre's listener, which would move it
 addEventListener('hashchange', e => { if (new URL(e.newURL).hash !== location.hash) e.stopImmediatePropagation(); }, true);
 let last = null; // where this browser last looked, kept on the device
@@ -410,7 +468,7 @@ if (!hasCam) {
   }).catch(() => {});
 }
 
-const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false };
+const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, q: '', userPos: null, msg: '', more: false, openList: false, link: null };
 
 // not on 'load': that one waits for every tile, and a single slow one would keep the tracks and trains away
 map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
@@ -682,7 +740,7 @@ function patchHtml(el, h) { const t = document.createElement('template'); t.inne
 let lastHtml = '', lastRide = '', drag = null;
 function render() {
   const v = S.q ? 'search' : S.view;
-  const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
+  const key = v + ':' + ({ line: S.line, station: S.station, train: S.train, link: S.link?.id }[v] || '');
   const fresh = body.dataset.vk !== key;
   if (fresh) {
     body.dataset.vk = key;
@@ -693,7 +751,7 @@ function render() {
   }
   if (v === 'line') renderLine(fresh);
   else if (!drag || fresh) { // a redraw would undo the slider's drag styles
-    const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'about' ? viewAbout() : viewHome();
+    const h = v === 'search' ? viewSearch() : v === 'station' ? viewStation() : v === 'train' ? viewTrain() : v === 'link' ? viewLink() : v === 'about' ? viewAbout() : viewHome();
     if (fresh) body.innerHTML = lastHtml = h;
     else if (h !== lastHtml) {
       const sl = body.querySelector('.slider'), left = sl?.scrollLeft, from = sl?.dataset.from;
@@ -865,6 +923,17 @@ function viewTrain() {
     <p class="muted foot">${t.live ? tr.footLive : tr.footTt}</p>`;
 }
 
+// a shared link with no train to show
+function viewLink() {
+  const k = S.link, l = k.line, end = ST[k.dest].name, over = k.state === 'over';
+  const w = k.end + tzOff / 1000, day = Math.floor(w / 86400);
+  const text = { looking: tr.looking, nodata: tr.noLive, missing: tr.notListed }[k.state];
+  return `<div class="vh">${backBtn()}<button class="ibtn" data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button><h2 class="grow">${esc(over ? tr.tripOver : tr.to(end))}</h2></div>` +
+    (text ? `<p>${text}</p>` : '') +
+    (k.state === 'looking' || (over && day !== now().day) ? '' : `<p class="muted">${esc(tr.expected(end, hhmm(w - day * 86400)))}</p>`) +
+    (k.state === 'looking' ? '' : `<div class="acts"><button data-line="${l}">${tr.wholeLine}</button></div>`);
+}
+
 // card at the top right while following (CSS shows it on wide screens only)
 function renderRide() {
   const on = !!(S.follow && S.train);
@@ -928,7 +997,7 @@ function peekEl() {
   switch (body.dataset.vk.split(':')[0]) {
     case 'home': return body.querySelector('.peek');
     case 'train': return body.querySelector(S.follow ? '.slider' : '.acts');
-    case 'station': case 'line': return body.lastElementChild; // as tall as it is, up to half the screen
+    case 'station': case 'line': case 'link': return body.lastElementChild; // as tall as it is, up to half the screen
     default: return body.querySelector('.vh, button, p');
   }
 }
@@ -989,8 +1058,10 @@ addEventListener('resize', () => { srcHtml = ''; paintSrc(); render(); });
 function syncHash() {
   const v = S.view === 'about' ? S.under : S.view;
   const id = { line: S.line, station: S.station, train: S.train }[v];
-  const parts = location.hash.slice(1).split('&').filter(x => x && !x.startsWith('s='));
-  if (id) parts.push(`s=${v}:${id}`);
+  const link = (v === 'train' || v === 'link') && S.link; // a shared train keeps its own address
+  const parts = location.hash.slice(1).split('&').filter(x => x && !/^[st]=/.test(x));
+  if (link) parts.push('t=' + linkText(link));
+  else if (id) parts.push(`s=${v}:${id}`);
   const hash = parts.length ? '#' + parts.join('&') : '';
   if (leaving) return;
   let d = history.state?.d || 0;
@@ -1002,7 +1073,7 @@ function syncHash() {
 // the browser's Back button does what the back arrow does: one history entry per step away from home
 let leaving = ''; // the address to keep while our own back arrow drops entries
 const depth = () => level(S.view) + (searching() ? 1 : 0);
-const level = v => v === 'home' ? 0 : v === 'line' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
+const level = v => v === 'home' ? 0 : v === 'line' || v === 'link' ? 1 : v === 'about' ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 : 1) : S.prev ? (S.ret ? 3 : 2) : S.pl ? 2 : 1;
 addEventListener('popstate', () => {
   if (!history.state) { // a link pasted into this tab
     history.replaceState({ d: 0 }, '');
@@ -1021,6 +1092,8 @@ function runningTrain(key) {
   return Math.abs(d - day) <= 1 && M.trips[dayType(d)].some(([a, b]) => a === pi && b === t0) && !findTrain(key).done;
 }
 function restore() {
+  const link = readLink();
+  if (link) return openLink(link);
   const [kind, ...rest] = (new URLSearchParams(location.hash.slice(1)).get('s') || '').split(':'), id = rest.join(':');
   if (kind === 'line' && LINE_IDS.includes(id)) pickLine(id);
   else if (kind === 'station' && ST.hasOwnProperty(id)) openStation(id, true);
@@ -1034,7 +1107,7 @@ function restore() {
 // ---------- actions ----------
 function openStation(id, fly) {
   S.ret = S.view === 'line' ? S.line : S.view === 'train' ? S.ret : null;
-  clearQ(); S.view = 'station'; S.station = id; S.follow = false; S.train = null;
+  clearQ(); S.link = null; S.view = 'station'; S.station = id; S.follow = false; S.train = null;
   for (const [s, el] of dots) el.classList.toggle('sel', s.id === id);
   render();
   if (fly) { const s = ST[id]; map.flyTo(mo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.2), padding: pad4(), essential: true })); }
@@ -1042,6 +1115,8 @@ function openStation(id, fly) {
 function openTrain(key, follow) {
   if (S.view !== 'train') { S.prev = S.view === 'station' ? S.station : null; S.pl = S.view === 'line'; }
   if (S.train !== key) S.more = false;
+  // another train, or the shared one already on its way back
+  if (S.link && (key !== 'L' + S.link.id || S.link.over)) S.link = null;
   clearQ(); S.view = 'train'; S.train = key; S.follow = !!follow;
   if (follow) { S.settle = 1800; S.tz = narrow() ? 18.3 : 18.9; S.tp = 68; }
   render();
@@ -1054,7 +1129,7 @@ function toggleFollow() {
 }
 function openAbout() { if (S.view !== 'about') S.under = S.view; clearQ(); S.view = 'about'; render(); }
 function closeAbout() { S.view = S.under === 'about' ? 'home' : S.under; render(); }
-function goHome() { S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
+function goHome() { S.link = null; S.view = 'home'; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null; if (S.line) { S.line = null; applyLine(); } for (const [, el] of dots) el.classList.remove('sel'); render(); }
 function goBack() {
   if (searching()) closeSearch();
   else if (S.view === 'about') closeAbout();
@@ -1104,7 +1179,7 @@ function fitLine(l) {
 }
 function pickLine(l, stay) {
   if (!stay) clearQ();
-  S.line = l; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
+  S.line = l; S.link = null; S.station = null; S.train = null; S.follow = false; S.prev = null; S.pl = false; S.ret = null;
   for (const [, el] of dots) el.classList.remove('sel');
   applyLine();
   S.view = 'line'; render();
