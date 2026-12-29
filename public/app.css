@@ -106,6 +106,7 @@ html:not(.ready) :is(.panel,.bar,.ride,.toast){visibility:hidden}
 .status .dot{margin-left:2px}
 .pill{padding:0 12px 0 10px;background:var(--raised);font-weight:500}
 .pill i{min-width:18px;height:18px;padding:0 5px;margin-right:-5px;border-radius:9px;background:var(--old);color:#201400;font-size:11px;font-weight:600;font-style:normal;line-height:18px;text-align:center}
+.pill .dot{display:none} /* on phones it takes the place of the clock */
 .compass{width:30px}
 @media(hover:hover){:is(.status,.compass):hover{background:var(--raised)}.pill:hover{background:var(--press)}.near:hover{opacity:.88}}
 /* things you press give a little */
@@ -671,7 +672,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .cards svg{border-radius:9px}
   .slider{display:none} /* the bar and the list say the same */
   .panel:not(.ishome)>header{padding-top:7px}
-  .bar .near svg{margin-left:-1px}
+  .bar .near svg{margin-left:-2px}
   .panel{max-height:calc(100dvh - 32px)}
 }
 
@@ -719,18 +720,21 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .run .src{display:none}
   .sopen>header :is(.brand,.run){display:none}
 
-  .toast{top:calc(70px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;transform:none;flex-wrap:wrap;padding:6px 6px 10px 14px;font-size:var(--t2)}
+  .toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;left:12px;right:74px;transform:none;flex-wrap:wrap;padding:6px 6px 10px 14px;font-size:var(--t2)}
   .toast p{order:-2;flex:1 0 calc(100% - 50px);margin:0;white-space:normal}
   .toast .btn{min-height:38px}
   .toast .shut{order:-1;width:38px;height:38px}
-  .bar{top:calc(12px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;transform:none;justify-content:space-between;height:50px;font-size:13px}
-  .bar .status{padding:0 6px}
-  .pill:has(i:not([hidden])) svg,#setBtn span{display:none} /* the number says it */
-  #setBtn{width:38px;padding:0}
-  .bar button{height:38px;border-radius:19px}
-  #date{display:none}
-  .bar .compass{position:absolute;right:0;top:58px;width:44px;height:44px;border-radius:50%;background:var(--glass);box-shadow:var(--lift)}
-  .compass.north{opacity:0;visibility:hidden}
+  .bar{top:calc(12px + env(safe-area-inset-top));bottom:auto;left:auto;right:12px;transform:none;flex-direction:column;gap:6px;width:50px;height:auto;padding:5px;border-radius:25px}
+  /* a column of round buttons: nearest station, notices with the dot of the status, and north while the map is turned */
+  .bar :is(.status,#setBtn,span,i){display:none}
+  .bar button{position:relative;width:40px;height:40px;padding:0;border-radius:50%}
+  .bar button::after{content:"";position:absolute;inset:-3px -5px} /* easier to hit */
+  .bar button svg{width:18px;height:18px}
+  .pill .dot{display:block;position:absolute;top:8px;right:7px;width:8px;height:8px;outline:2px solid var(--raised)}
+  .pill .dot.off{background:var(--raised)}
+  .bar .compass{background:var(--raised);transition:transform .16s var(--ease),background-color .16s,opacity .2s,visibility .3s,height .3s var(--ease),margin .3s var(--ease)}
+  .bar .compass svg{width:22px;height:22px;flex:none}
+  .bar .compass.north{height:0;margin-top:-6px;opacity:0;visibility:hidden}
   .tune{display:none}
   .tour .says{left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom))}
   .tools{right:14px;bottom:calc(26px + env(safe-area-inset-bottom))}
@@ -740,7 +744,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .credit{transition:opacity .2s,visibility .2s}
   .isfull .credit{opacity:0;visibility:hidden}
 }
-@media(max-width:360px){.bar .near span{display:none}.bar .near{width:38px;padding:0}}
 /* a window with little room beside the panel */
 @media(min-width:601px) and (max-width:1080px){
   .bar{left:calc(320px + (100vw - 336px)/2)}

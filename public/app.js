@@ -325,7 +325,8 @@ function notices() {
 const strikeText = ({ day, sec } = now()) => strike(day) ? tr.strike : sec >= 14 * 3600 && strike(day + 1) ? tr.strikeSoon : ''; // the day before, from 14:00
 const alerts = () => [...(strikeText() ? [{ kind: 'strike', lines: [], text: strikeText(), cause: '', between: null }] : []), ...(notices() || []).filter(n => n.kind !== 'closed')];
 const alertOf = l => alerts().find(n => n.lines.includes(l));
-const alertDot = n => `<span class="dot ${n.kind === 'halted' || n.kind === 'strike' ? 'bad' : n.kind === 'special' || n.kind === 'notice' ? 'info' : 'old'}"></span>`;
+const alertTone = n => n.kind === 'halted' || n.kind === 'strike' ? 'bad' : n.kind === 'special' || n.kind === 'notice' ? 'info' : 'old';
+const alertDot = n => `<span class="dot ${alertTone(n)}"></span>`;
 const alertTitle = n => tr.kinds[n.kind] + (n.cause ? ' · ' + tr.causes[n.cause] : '');
 // back from another app, the live data needs a moment before a ride is judged lost
 let shownAt = 0;
@@ -351,12 +352,15 @@ function paintSrc() {
   const age = isLive ? Math.round((srv() - feed.at) / 1000) : 0, old = age > 45;
   const [long, short] = !isLive ? tr.srcTt : old ? tr.srcOld(age) : tr.srcLive;
   const dot = 'dot' + (!isLive ? ' off' : old ? ' old' : ''), src = document.querySelector('.run .src');
-  for (const d of document.querySelectorAll('.bar .dot, .run .dot')) if (d.className !== dot) d.className = dot;
+  for (const d of document.querySelectorAll('.status .dot, .run .dot')) if (d.className !== dot) d.className = dot;
   if (src.textContent !== short) src.textContent = short;
-  const n = alerts().length, mark = alertBtn.lastElementChild;
+  const al = alerts(), n = al.length, mark = alertBtn.lastElementChild;
+  // on phones there is no clock: the dot is on this button, and turns to the colour of a notice
+  const sign = n ? 'dot ' + alertTone(al[0]) : dot;
+  if (mark.previousElementSibling.className !== sign) mark.previousElementSibling.className = sign;
   mark.hidden = !n;
   if (mark.textContent !== String(n)) mark.textContent = n;
-  alertBtn.setAttribute('aria-label', n ? tr.nAlerts(n) : tr.alerts);
+  alertBtn.setAttribute('aria-label', (n ? tr.nAlerts(n) : tr.alerts) + (narrow() ? `. ${long}` : ''));
   if (statusEl.title !== long) { statusEl.title = long; statusEl.setAttribute('aria-label', `${long}. ${tr.aboutBtn}`); }
 }
 function receive(j) {
@@ -668,12 +672,11 @@ function drawTrain(t, s, z) {
   const lift = m => rise(t.p.line, m);
   for (let k = 0; k <= NCARS; k++) hs[k] += lift(head - dir * k * STEP);
   t.z = hs;
-  let zf = hs[NCARS];
-  if (moving && z > 11.5) for (let k = 0; k < 8; k++) {
-    const m = head - dir * (NCARS * STEP + k * 24), [x, y, ux, uy] = piece(g, m - dir * 24, m, off);
-    const zb = (near ? ground(at(g, m - dir * 24)) : z0) + lift(m - dir * 24);
-    trainGL.flat(2, x, y, ux, uy, 12, 0.9 * s, rgb, a * 0.6 * (1 - (k + 1) / 8), a * 0.6 * (1 - k / 8), zf, zb);
-    zf = zb;
+  // the trail: 192 m in pieces that each end right where the next one starts, or the track shows between them. Up close they are shorter, for the curves
+  if (moving && z > 11.5) for (let k = 0, n = z > 17 ? 32 : 8, d = 192 / n, zf = hs[NCARS], p; k <= n; k++) {
+    const m = Math.max(0, Math.min(g.len, head - dir * (NCARS * STEP + k * d))), [x, y] = piece(g, m - dir * 2, m + dir * 2, off), zb = k ? (near ? ground(at(g, m)) : z0) + lift(m) : zf, dx = k && p[0] - x, dy = k && p[1] - y, len = Math.hypot(dx, dy);
+    if (len > 0.01) trainGL.flat(2, (p[0] + x) / 2, (p[1] + y) / 2, dx / len, dy / len, len / 2, 0.9 * s, rgb, a * 0.6 * (1 - k / n), a * 0.6 * (1 - (k - 1) / n), zf, zb);
+    p = [x, y]; zf = zb;
   }
   for (let k = 0; k < NCARS; k++) {
     const m = head - dir * k * STEP, [x, y, ux, uy] = piece(g, m - dir * CAR, m, off);
@@ -928,7 +931,7 @@ const panel = document.getElementById('panel');
 const handle = document.getElementById('handle');
 const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: reframe, onSnap: () => Feel.buzz('snap'), onGrab: () => { if (seek) q.blur(); } });
 // the part of the map the sheet or the panel leaves free
-const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
+const pad4 = () => narrow() ? { top: bar.offsetTop + 50, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
 // on a ride the train stays in the middle of what the sheet leaves free
 function reframe() { if (S.follow && S.train) { S.settle = 500; S.tz = map.getZoom(); S.tp = map.getPitch(); fly = null; } }
 const over = v => v === 'about' || v === 'settings' || v === 'alerts' || v === 'keys' || v === 'push'; // they open on top of a view and close back to it
