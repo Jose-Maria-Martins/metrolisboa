@@ -7,6 +7,7 @@ import { askHolidays } from './holidays.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000, DAY = 864e5; // ms
+const DOCKS_EVERY = 118000, NOTICES_EVERY = 298000, AWAKE = [420, 1380]; // for notifications of Gira and of the buses; minutes of the day: from 7:00 to 23:00
 const PER_IP = 200, MAX = 20000; // open connections: many people can share one address (schools, mobile networks)
 
 // One instance for everyone: Metro gets at most one arrivals call every ~10 s, however many people are watching, and none when nobody is.
@@ -68,9 +69,26 @@ export class Live extends DurableObject {
   async notify() {
     const keys = this.env.METRO_CONSUMER_KEY?.trim() && this.env.METRO_CONSUMER_SECRET?.trim(), { min } = lisbon(Date.now());
     if (keys && (min < 90 || min >= 360) && await this.push.wantsLines()) await this.status(); // the metro runs from 6:30 to 1:00
-    const due = await this.push.due();
+    const all = await this.push.due(), due = all.filter(d => !d[2].line), rides = all.filter(d => d[2].line);
+    this.ctx.waitUntil(this.nearby(rides, min).catch(e => console.error('nearby failed:', e.message))); // on its own: the metro doesn't wait for it
     if (due.length) await this.push.tellTrips(due, keys ? await this.get().catch(() => null) ?? {} : {});
     if (this.lines && this.lines !== this.told) await this.push.tellLines(this.told = this.lines);
+  }
+
+  // What notifications need of Carris Metropolitana and Gira, asked of the other Durable Object (around.js) and only when someone wants it.
+  // Gira's database is read with nobody on the page only for this: every two minutes at most, by day, for the stations somebody follows
+  async nearby(rides, min) {
+    if (!this.env.AROUND) return;
+    const near = this.env.AROUND.get(this.env.AROUND.idFromName('lisbon'), { locationHint: 'weur' }), day = min >= AWAKE[0] && min < AWAKE[1];
+    // kept in storage: between two alarms Cloudflare may forget everything else
+    const time = async (key, every) => { const now = Date.now(); if (now - (await this.ctx.storage.get(key) ?? 0) < every) return false; await this.ctx.storage.put(key, now); return true; };
+    if (rides.length) await this.push.tellRides(rides, id => near.stops(id));
+    if (day && (await this.push.stations()).length && await time('askedDocks', DOCKS_EVERY)) {
+      const docks = await near.docks(DOCKS_EVERY); if (docks) await this.push.tellDocks(docks);
+    }
+    if (day && await this.push.wantsBuses() && await time('askedNotices', NOTICES_EVERY)) {
+      const list = await near.notices(); if (list) await this.push.tellNotices(list);
+    }
   }
 
   // The coming public holidays, asked once a day for everyone, and only while someone visits. After a failure, again six hours later.
@@ -150,7 +168,7 @@ export class Live extends DurableObject {
 const answer = data => data ? { now: Date.now(), ...data } : { now: Date.now(), error: 'No live data right now' };
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" };
 
-// GET: our public key. POST { sub, lang, lines, trips }: tell this browser about these. DELETE { endpoint }: stop.
+// GET: our public key. POST { sub, lang, lines, trips, rides, gira, buses }: tell this browser about these. DELETE { endpoint }: stop.
 async function push(req, live, origin) {
   const say = (status, body = {}) => Response.json(body, { status, headers: HEADERS });
   if (req.method === 'GET') return say(200, { key: await live.pushKey() });

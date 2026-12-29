@@ -39,8 +39,9 @@
 .ar .go.none{color:var(--ink)}
 .ar .go small{overflow:hidden;text-overflow:ellipsis}
 .ar .go .in small{display:inline}
+.ar button.go{padding:4px 0}.ar button.go .grow small{display:block;font-size:calc(var(--t2) - 1px);line-height:1.3;color:var(--mute)}
 .ar .go .at{text-align:right}
-.ar .go .at small{margin-left:0;display:block}
+.ar .go .at>small{margin-left:0;display:block}
 .ar .in{white-space:nowrap}
 .ar .live>.dot{margin-right:7px;vertical-align:middle}
 .ar .note{padding:4px 0 6px}
@@ -69,12 +70,12 @@
 .ar-vh .ar-no.gira{min-width:20px;padding:0;border-radius:10px}
 .ar-seen{margin-top:8px;font-size:var(--t2);color:var(--mute)}
 .ar-seen+.acts{margin-top:12px}
-.ar-cap{display:flex;align-items:baseline;gap:8px}
+.ar-cap{display:flex;align-items:center;gap:8px}
 .ar-cap h3{flex:1;margin:0}
 .ar-cap span{font-size:var(--t2);color:var(--mute)}
 .ar-next li>div{display:flex;align-items:center;gap:12px;min-height:var(--train);padding-left:24px}
 .ar-next .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ar-next~.fine{margin-top:4px;font-size:var(--t2);color:var(--mute)}
+.next~.fine{margin-top:4px;font-size:var(--t2);color:var(--mute)}
 .ride .who>.ar-no{min-width:39px;height:20px;line-height:20px}
 
 /* ---------- a Gira station ---------- */
@@ -118,7 +119,7 @@
 .ar-tiles button:active{transform:scale(.95)}
 @media(hover:hover){.ar-tiles button:hover{background:var(--press)}}
 .ar-tiles button:only-child{grid-auto-flow:column;justify-content:center;align-items:center;gap:8px}
-.ar-glyph{flex:none;width:32px;height:22px}
+.ar-glyph{flex:none;width:32px;height:22px}.vh :is(.ar-glyph.gira,.ar-glyph.carris){width:24px;height:16px}
 .ar-glyph.gira{color:var(--ar-gira)}
 .ar-glyph.gira.idle{color:var(--mute)}
 .ar-glyph.carris{fill:#fbc707}
@@ -127,7 +128,8 @@
 .ar-glyph.cm circle{fill:var(--ar-ends);stroke:none}
 .ar-total{margin-bottom:4px}
 
-.nometro>header .run{display:none}
+.nometro>header .run :is(.dot,.src){display:none} /* they speak of the trains */
+.panel>header .run:has(#total:empty){display:none}
 
 .ar-total~.ar .go{min-height:52px;padding:6px 0}
 .ar-total~.ar .go .grow{line-height:1.3}

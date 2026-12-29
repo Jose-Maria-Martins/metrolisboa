@@ -54,11 +54,12 @@ const place = self => ({
     }
   }
 });
-const live = new Live(place('live'), process.env), near = new Around(place('around'), process.env);
+const near = new Around(place('around'), process.env), aroundIt = { idFromName: name => name, get: () => near };
+const live = new Live(place('live'), { ...process.env, AROUND: aroundIt });
 const keys = process.env.METRO_CONSUMER_KEY?.trim() && process.env.METRO_CONSUMER_SECRET?.trim();
 if (!keys) live.refresh = () => null; // nothing to ask Metro with
 await live.wake(); // reminders go on after a restart
-const env = { LIVE: { idFromName: name => name, get: () => live }, AROUND: { idFromName: name => name, get: () => near } };
+const env = { LIVE: { idFromName: name => name, get: () => live }, AROUND: aroundIt };
 
 // ---- WebSockets: we only ever send, so all we read is close, ping and pong
 

@@ -74,8 +74,9 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live` and `/api/push`, and talks to Metro.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
-- `src/push.js`: notifications: what is news on a line, which trips are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
-- `public/notify.js` and `public/sw.js`: notifications in the browser, and the favourite trips.
+- `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
+- `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, and Gira stations.
+- `public/docks.js`: the 3D pieces of a Gira station, drawn by `public/buses.js`. Tested by `test/docks.test.mjs`.
 - `public/routes.js`: the way from one station to another. Used by the page and by `src/push.js`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { encrypt, sign, b64, unb64, changes, lineMessages, dueDay, tripMessage, read, Push } from '../src/push.js';
+import { encrypt, sign, b64, unb64, changes, lineMessages, dueDay, tripMessage, dockChanges, dockMessages, noticeNews, noticeMessages, rideMessage, read, Push } from '../src/push.js';
 
 const SHIM = 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }';
 registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: SHIM, shortCircuit: true } : next(name, ctx) });
@@ -130,4 +130,74 @@ test('a new address the push service does not know yet is tried again', async ()
     assert.equal(await p.save({ sub: sub(2), lines: ['A'], trips: [] }, 'https://mapa.example'), 502);
     assert.equal(n, 4);
   } finally { globalThis.fetch = real; }
+});
+
+// ---------- buses and Gira ----------
+const station = (bikes, free, out = 0, name = 'Praça Duque de Saldanha') => [bikes, free, null, 0, out, name, -9.14, 38.73, 18];
+test('keeps the buses and stations asked for, and nothing that is not one', () => {
+  const ask = o => read({ sub: sub(), ...o }, 'https://mapa.example');
+  assert.deepEqual(ask({ gira: { stations: ['407', 407, 'x', '../1', '12345'], tell: ['bikes', 'all'] } }).gira, { stations: ['407'], tell: ['bikes'] });
+  assert.deepEqual(ask({ buses: { lines: ['1711', '17', 'x'] } }).buses, { lines: ['1711'] });
+  assert.equal(ask({}).buses, null);
+  assert.equal(ask({ gira: { stations: Array.from({ length: 50 }, (_, i) => i + 100), tell: [] } }).gira.stations.length, 20);
+  const ride = { from: 'CM', line: '1711', days: '12345', at: 510, name: 'Colégio Militar/Luz' };
+  assert.equal(ask({ rides: [ride] }).rides[0].before, 0);
+  for (const bad of [{ from: 'ZZ' }, { line: '17' }, { at: 1440 }, { days: '' }]) assert.equal(ask({ rides: [{ ...ride, ...bad }] }), null, JSON.stringify(bad));
+});
+test('a station is news when two readings agree, and one bike more or less is not', () => {
+  const steps = (...list) => { let was = null; return list.map(d => { const [news, next] = dockChanges(was, { 407: d }, ['407']); was = next; return news.map(n => n.what + n.on).join(); }); };
+  assert.deepEqual(steps(station(0, 9), station(3, 6), station(3, 6), station(3, 6)), ['', '', 'bikes1', '']);
+  assert.deepEqual(steps(station(0, 9), station(3, 6), station(0, 9), station(0, 9)), ['', '', '', '']); // a flicker
+  assert.deepEqual(steps(station(0, 9), station(1, 8), station(1, 8), station(0, 9), station(0, 9)), ['', '', '', '', '']); // one is not enough
+  assert.deepEqual(steps(station(4, 5), station(1, 8), station(1, 8), station(0, 9), station(0, 9)), ['', '', '', '', 'bikes0']);
+  assert.deepEqual(steps(station(5, 0), station(3, 2), station(3, 2)), ['', '', 'docks1']);
+  assert.deepEqual(steps(station(5, 4), station(0, 0, 1), station(0, 0, 1), station(5, 4), station(5, 4)), ['', '', 'idle1', '', 'idle0']); // empty because it is out of service is no other news
+  const [, kept] = dockChanges({ 407: { idle: [0, 0] } }, {}, ['407']); assert.deepEqual(kept, { 407: { idle: [0, 0] } }); // missing from one answer
+});
+test('says what happened at a station, only to those who follow it', () => {
+  const news = [{ id: '407', what: 'bikes', on: 1, now: station(3, 1) }, { id: '407', what: 'idle', on: 1, now: station(0, 0, 1) }], gira = { stations: ['407'], tell: ['bikes', 'idle'] };
+  assert.deepEqual(dockMessages(news, gira, 'pt').map(m => [m.title, m.body]), [['Gira Praça Duque de Saldanha: já há bicicletas', '3 bicicletas e 1 doca livre.'], ['Gira Praça Duque de Saldanha: fora de serviço', 'Não dá para levantar nem devolver bicicletas.']]);
+  assert.equal(dockMessages(news, gira, 'en')[0].url, '#s=dock:407');
+  assert.equal(dockMessages(news, { ...gira, tell: ['docks'] }, 'pt').length, 0);
+  assert.equal(dockMessages(news, { ...gira, stations: ['408'] }, 'pt').length, 0);
+});
+test('new notices of the buses, by line, and many of them as one', () => {
+  const n = (title, lines, at = 1, does = 'detour') => [title, lines, does, at, 0, 'texto'], a = n('Obras', ['1711']), b = n('Corrida', ['1002', '1711', '1712', '1713', '2801']);
+  const [first, was] = noticeNews(null, [a]); assert.deepEqual(first, []);
+  const [news] = noticeNews(was, [b, a]); assert.deepEqual(news, [b]);
+  assert.equal(noticeMessages(news, [], 'pt')[0].title, 'Autocarros 1002, 1711 e mais 3: desvio');
+  assert.equal(noticeMessages(news, ['1711', '1712'], 'pt')[0].title, 'Autocarros 1711 e 1712: desvio');
+  assert.equal(noticeMessages([a], [], 'en')[0].title, 'Bus 1711: detour');
+  assert.deepEqual(noticeMessages(news, ['9999'], 'pt'), []);
+  assert.deepEqual(noticeMessages([a, a, a, b], [], 'pt').map(m => m.title), ['4 avisos novos nos autocarros']);
+});
+test('a bus reminder says when they come, and which times are only the timetable', () => {
+  const ms = Date.parse('2026-12-28T08:30Z'), T = ms / 1000, ride = { from: 'CM', line: '1711', name: 'Colégio Militar/Luz' };
+  const list = [['1711', 'Odivelas', T + 240, true, 0], ['1711', 'Odivelas', T + 1260, false, 0], ['1711', 'Amadora', T + 420, true, 0], ['2801', 'Loures', T + 60, true, 0]];
+  assert.deepEqual(rideMessage(ride, ms, { list }), { title: 'Autocarro 1711 · Colégio Militar/Luz', body: 'Para Odivelas: 4 min, 08:51 (horário). Para Amadora: 7 min.', tag: 'ride-CM-1711', url: '#s=station:CM' });
+  assert.equal(rideMessage(ride, ms, { list: [] }).body, 'Sem autocarros na próxima hora e meia.');
+  assert.equal(rideMessage(ride, ms, null, 'en').body, 'Tap to see the next buses.');
+});
+test('Gira is only read for notifications while somebody follows a station, by day, every two minutes', async () => {
+  const real = globalThis.fetch, now = Date.now, sent = []; let T = Date.parse('2026-12-28T12:00Z'), read = 0, bikes = 0, noticed = 0;
+  globalThis.fetch = async (url, o) => { sent.push(o); return new Response(null, { status: 201 }); }; Date.now = () => T;
+  try {
+    const s = storage(), near = { docks: async () => { read++; return { 407: station(bikes, 5) }; }, notices: async () => { noticed++; return []; }, stops: async () => null }, tasks = [];
+    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { AROUND: { idFromName: x => x, get: () => near } }); // as Cloudflare does: nothing in memory between alarms
+    const go = async minutes => { for (let i = 0; i < minutes; i++) { T += 60000; await fresh().alarm(); await Promise.all(tasks.splice(0)); } };
+    await fresh().subscribe({ sub: sub(), lines: ['A'], trips: [] }, 'https://mapa.example'); await go(6);
+    assert.deepEqual([read, noticed], [0, 0]);
+    await fresh().subscribe({ sub: sub(), lines: [], trips: [], gira: { stations: ['407'], tell: ['bikes'] } }, 'https://mapa.example'); await go(6);
+    assert.deepEqual([read, noticed, sent.length], [3, 0, 1]); // 1: "notifications are on"
+    bikes = 4; await go(6); assert.deepEqual([read, sent.length], [6, 2]);
+    T = Date.parse('2026-12-28T23:30Z'); await go(6); assert.equal(read, 6); // at night
+    T = Date.parse('2026-12-29T12:00Z'); await fresh().subscribe({ sub: sub(), lines: [], trips: [], buses: { lines: [] } }, 'https://mapa.example'); await go(10);
+    assert.deepEqual([read, noticed], [6, 2]);
+  } finally { globalThis.fetch = real; Date.now = now; }
+});
+test('people kept from before buses and Gira still get what they asked for', async () => {
+  const s = storage(), p = read({ sub: sub(), lines: ['A'], trips: [trip] }, 'https://mapa.example'); for (const k of ['rides', 'gira', 'buses']) delete p[k];
+  await s.put('push:old', p); const push = new Push(s);
+  assert.equal((await push.due(Date.parse('2026-12-28T08:30Z'))).length, 1);
+  assert.deepEqual([await push.stations(), await push.wantsBuses(), await push.wantsLines()], [[], false, true]);
 });

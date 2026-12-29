@@ -1,7 +1,7 @@
 // Buses and trams up close, for around.js: one mesh of each, drawn instanced as a MapLibre custom layer, with the number of the line on a
-// small plate above. Metres in the same frame as the trains (TrainLayer.frame). Nothing here knows where a bus is: around.js says.
+// small plate above. The stations of Gira are drawn here too, with the pieces of docks.js, so that a bus can pass in front of one. Metres in the same frame as the trains (TrainLayer.frame). Nothing here knows where a bus is: around.js says.
 window.BusLayer = (() => {
-  const MAX = 260, BF = 13, FF = 12, PF = 10, SHEET = 1024, ROW = 40;
+  const MAX = 260, MANY = 1400, BF = 13, FF = 12, PF = 11, SHEET = 1024, ROW = 40;
   const SIZE = { bus: [12, 1.275, 3.05], tram: [9, 1.2, 3.35] }; // length, half the width, height
 
   // [x right, y forward, z up, normal xyz, material]: 0 body, 1 ends, 2 wheels and what is under, 3 what is on the roof
@@ -96,16 +96,16 @@ window.BusLayer = (() => {
     else { float r = length(vq); a *= smoothstep(1., .97, r) * (.25 + .75 * smoothstep(.86, .9, r)); }
     o = vec4(vC.rgb, 1.) * a; }`;
   const PLATE_VS = `#version 300 es
-  layout(location=0) in vec2 q; layout(location=3) in vec3 iAt; layout(location=4) in vec3 iBox; layout(location=5) in vec4 iUV; uniform mat4 uM; uniform vec2 uV; out vec2 vU; out float vA;
-  void main(){ vU = iUV.xy + iUV.zw * vec2(q.x * .5 + .5, .5 - q.y * .5); vA = iBox.z; vec4 p = uM * vec4(iAt, 1.); p.xy += (vec2(0., 5. + iBox.y * .5) + q * iBox.xy * .5) * 2. / uV * p.w; gl_Position = p; }`;
+  layout(location=0) in vec2 q; layout(location=3) in vec3 iAt; layout(location=4) in vec4 iBox; layout(location=5) in vec4 iUV; uniform mat4 uM; uniform vec2 uV; out vec2 vU; out float vA;
+  void main(){ vU = iUV.xy + iUV.zw * vec2(q.x * .5 + .5, .5 - q.y * .5); vA = iBox.z; vec4 p = uM * vec4(iAt, 1.); p.xy += (vec2(0., (5. + iBox.y * .5) * iBox.w) + q * iBox.xy * .5) * 2. / uV * p.w; gl_Position = p; }`;
   const PLATE_FS = `#version 300 es
   precision highp float; in vec2 vU; in float vA; uniform sampler2D uT; out vec4 o; void main(){ o = texture(uT, vU) * vA; }`;
 
   function create({ id, fill }) {
     const { frame: { toXY } } = TrainLayer, O = maplibregl.MercatorCoordinate.fromLngLat([-9.15, 38.745]), UNIT = 1 / O.meterInMercatorCoordinateUnits();
-    const kinds = { bus: { data: new Float32Array(MAX * BF), n: 0 }, tram: { data: new Float32Array(MAX * BF), n: 0 } }, flats = new Float32Array(MAX * 4 * FF), plates = [], plateData = new Float32Array(MAX * PF);
+    const kinds = { bus: { data: new Float32Array(MAX * BF), n: 0 }, tram: { data: new Float32Array(MAX * BF), n: 0 } }, parts = Object.fromEntries(Object.keys(Docks.meshes).map(k => [k, { data: new Float32Array(MANY * BF), n: 0 }])), flats = new Float32Array(MAX * 4 * FF), plates = [], plateData = new Float32Array(MAX * PF);
     const m = new Float64Array(16), m32 = new Float32Array(16);
-    let map, gl, nf = 0, bodyP, flatP, plateP, flatV, plateV, tex, spots = {}, at = [0, 0], W = 1, H = 1, scale = 1;
+    let map, gl, nf = 0, bodyP, partP, flatP, plateP, flatV, plateV, tex, spots = {}, at = [0, 0], W = 1, H = 1, scale = 1, dockScale = 1, pixel = 0;
     function program(vs, fs) {
       const p = gl.createProgram();
       for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -133,10 +133,14 @@ window.BusLayer = (() => {
     return {
       SIZE, get works() { return !!bodyP; },
       forget() { spots = {}; at = [0, 0]; }, // the colours changed
-      begin(s) { for (const k in kinds) kinds[k].n = 0; nf = 0; plates.length = 0; scale = s; },
+      begin(s) { for (const k in kinds) kinds[k].n = 0; for (const k in parts) parts[k].n = 0; nf = 0; plates.length = 0; scale = s; },
+      docks(s, px) { dockScale = s; pixel = px; }, // how big the stations are, and the metres of them in a pixel
       body(kind, x, y, dx, dy, rgb, alpha, zf, zb, top) { const k = kinds[kind]; if (k.n < MAX) k.data.set([x, y, dx, dy, ...rgb, alpha, zf, zb, ...top], BF * k.n++); },
+      // a piece of a Gira station; says: [what the dock holds, is the station in use, its number]
+      part(kind, x, y, dx, dy, rgb, alpha, z, says) { const k = parts[kind]; if (k.n < MANY) k.data.set([x, y, dx, dy, ...rgb, alpha, z, z, ...says], BF * k.n++); },
       flat(type, x, y, dx, dy, halfLen, halfWid, rgb, alpha, z) { if (nf < MAX * 4) flats.set([x, y, dx, dy, ...rgb, alpha, halfLen, halfWid, z, type], FF * nf++); },
-      plate(name, make, x, y, z, alpha, big) { if (plates.length < MAX) plates.push({ name, make, x, y, z, alpha, big, w: m[3] * x + m[7] * y + m[11] * z + m[15] }); },
+      // lift: 1 stands above the point, 0 has it in its middle, as the ones on the map
+      plate(name, make, x, y, z, alpha, big, lift = 1) { if (plates.length < MAX) plates.push({ name, make, x, y, z, alpha, big, lift, w: m[3] * x + m[7] * y + m[11] * z + m[15] }); },
       screen(x, y, z) { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return w <= 0 ? null : [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H]; },
       toXY,
       layer: {
@@ -146,15 +150,16 @@ window.BusLayer = (() => {
           if (!gl.createVertexArray) return; // WebGL 1: the numbers on the map stay
           const inst = [2, 2, 4, 2, 3];
           for (const k in kinds) { const ms = mesh(k); kinds[k].count = ms.length / 7; kinds[k].v = vao(ms, [3, 3, 1], kinds[k].data.byteLength, inst); }
-          flatV = vao(quad, [2], flats.byteLength, [2, 2, 4, 4]); plateV = vao(quad, [2], plateData.byteLength, [3, 3, 4]);
-          flatP = program(FLAT_VS, FLAT_FS); plateP = program(PLATE_VS, PLATE_FS); bodyP = program(BODY_VS, BODY_FS);
+          for (const k in parts) { const ms = Docks.meshes[k](); parts[k].count = ms.length / 7; parts[k].v = vao(ms, [3, 3, 1], parts[k].data.byteLength, inst); }
+          flatV = vao(quad, [2], flats.byteLength, [2, 2, 4, 4]); plateV = vao(quad, [2], plateData.byteLength, [3, 4, 4]);
+          flatP = program(FLAT_VS, FLAT_FS); plateP = program(PLATE_VS, PLATE_FS); partP = program(Docks.VS, Docks.FS); bodyP = program(BODY_VS, BODY_FS);
           spots = {}; at = [0, 0];
           tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHEET, SHEET, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
         },
         onRemove() {
           if (!bodyP) return;
-          for (const p of [bodyP, flatP, plateP]) gl.deleteProgram(p.p);
-          for (const v of [kinds.bus.v, kinds.tram.v, flatV, plateV]) { gl.deleteVertexArray(v.a); gl.deleteBuffer(v.b); }
+          for (const p of [bodyP, partP, flatP, plateP]) gl.deleteProgram(p.p);
+          for (const v of [kinds.bus.v, kinds.tram.v, ...Object.values(parts).map(p => p.v), flatV, plateV]) { gl.deleteVertexArray(v.a); gl.deleteBuffer(v.b); }
           gl.deleteTexture(tex); bodyP = null;
         },
         render(_, mm) {
@@ -169,12 +174,16 @@ window.BusLayer = (() => {
           if (nf) { gl.depthMask(false); gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32); load(flatV, flats, nf * FF); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf); gl.depthMask(true); }
           gl.useProgram(bodyP.p); gl.uniformMatrix4fv(bodyP.uM, false, m32); gl.uniform1f(bodyP.uS, scale); gl.uniform1f(bodyP.uN, night); gl.uniform1f(bodyP.uFar, Math.min(1, Math.max(0, (scale - 1.2) / .9)));
           for (const k in kinds) { const { n, data, v, count } = kinds[k]; if (!n) continue; gl.uniform1f(bodyP.uTram, k === 'tram' ? 1 : 0); gl.uniform1f(bodyP.uL, SIZE[k][0]); load(v, data, n * BF); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, n); }
+          if (parts.dock.n) {
+            gl.useProgram(partP.p); gl.uniformMatrix4fv(partP.uM, false, m32); gl.uniform1f(partP.uS, dockScale); gl.uniform1f(partP.uN, night); gl.uniform1f(partP.uPx, pixel); gl.uniform1f(partP.uFat, Math.min(.035, Math.max(0, pixel * .32 - .008)));
+            for (const k in parts) { const { n, data, v, count } = parts[k]; if (!n) continue; load(v, data, n * BF); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, n); }
+          }
           if (plates.length) {
             plates.sort((a, b) => b.w - a.w); // the near ones go over the far ones
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             for (const p of plates) spot(p.name, p.make);
             let n = 0;
-            for (const p of plates) { const [x, y, w, h] = spot(p.name, p.make); plateData.set([p.x, p.y, p.z, w / 2 * p.big, h / 2 * p.big, p.alpha, x / SHEET, y / SHEET, w / SHEET, h / SHEET], PF * n++); }
+            for (const p of plates) { const [x, y, w, h] = spot(p.name, p.make); plateData.set([p.x, p.y, p.z, w / 2 * p.big, h / 2 * p.big, p.alpha, p.lift, x / SHEET, y / SHEET, w / SHEET, h / SHEET], PF * n++); }
             gl.disable(gl.DEPTH_TEST);
             gl.useProgram(plateP.p); gl.uniformMatrix4fv(plateP.uM, false, m32); gl.uniform2f(plateP.uV, W, H); gl.uniform1i(plateP.uT, 0); load(plateV, plateData, n * PF); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
           }

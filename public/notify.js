@@ -4,10 +4,15 @@ window.Notify = (() => {
   const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const LINES = ['A', 'B', 'C', 'D'], BEFORE = [0, 15, 30, 60, 120];
-  let want = { on: false, lines: LINES, trips: [] }, state = '', changed = () => {}, ask = () => ({}), wait = 0;
+  const DOCK = ['idle', 'bikes', 'docks'], FULL = 20; // what can be told about a Gira station; stations or bus lines, as in src/push.js
+  let want = { on: false, lines: LINES, trips: [], rides: [], gira: { stations: [], tell: DOCK }, buses: null }, state = '', changed = () => {}, ask = () => ({}), wait = 0;
   try {
-    const w = JSON.parse(localStorage.getItem('notify')) || {};
-    want = { on: w.on === true, lines: LINES.filter(l => (w.lines || LINES).includes(l)), trips: Array.isArray(w.trips) ? w.trips.filter(t => t && t.from && t.to && Number.isInteger(t.at) && BEFORE.includes(t.before)) : [] };
+    const w = JSON.parse(localStorage.getItem('notify')) || {}, some = (x, like) => Array.isArray(x) ? x.filter(s => like.test(s)).slice(0, FULL) : [];
+    want = { on: w.on === true, lines: LINES.filter(l => (w.lines || LINES).includes(l)), trips: Array.isArray(w.trips) ? w.trips.filter(t => t && t.from && t.to && Number.isInteger(t.at) && BEFORE.includes(t.before)) : [],
+      // buses of Carris Metropolitana to remind of, Gira stations to watch, and the notices of the buses: null when off, no lines for all of them
+      rides: Array.isArray(w.rides) ? w.rides.filter(t => t && t.from && /^\d{4}$/.test(t.line) && Number.isInteger(t.at)) : [],
+      gira: { stations: some(w.gira?.stations, /^\d{1,4}$/), tell: DOCK.filter(k => (w.gira?.tell || DOCK).includes(k)) },
+      buses: w.buses ? { lines: some(w.buses.lines, /^\d{4}$/) } : null };
   } catch {}
   const keep = () => { try { localStorage.setItem('notify', JSON.stringify(want)); } catch {} };
   const set = s => { state = s; changed(); };
@@ -23,7 +28,7 @@ window.Notify = (() => {
     if (old && String(new Uint8Array(old)) !== String(key)) { await sub.unsubscribe(); sub = null; }
     return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   }
-  async function tell() { await call('POST', { sub: (await address()).toJSON(), lines: want.lines, ...ask(want.trips) }); }
+  async function tell() { await call('POST', { sub: (await address()).toJSON(), lines: want.lines, gira: want.gira, buses: want.buses, ...ask(want) }); }
 
   async function on() {
     if (!can || state === 'busy') return;
@@ -49,15 +54,23 @@ window.Notify = (() => {
     wait = setTimeout(() => tell().then(() => state && set(''), e => { console.error(e); set('unsaved'); }), 700);
   }
 
+  const flip = (list, x) => list.includes(x) ? list.filter(y => y !== x) : list.length < FULL ? [...list, x] : list;
+  const put = (list, i, t) => { if (t && i >= 0) list[i] = t; else if (t) list.push(t); else list.splice(i, 1); save(); };
   return {
-    can, BEFORE,
-    get on() { return want.on; }, get lines() { return want.lines; }, get trips() { return want.trips; },
+    can, BEFORE, DOCK, FULL,
+    get on() { return want.on; }, get lines() { return want.lines; }, get trips() { return want.trips; }, get rides() { return want.rides; }, get gira() { return want.gira; }, get buses() { return want.buses; },
     // '' | 'busy' | 'denied' | 'failed' | 'unsaved' | 'install' (iPhones: only from the home screen) | 'none'
     get state() { return can ? state || (Notification.permission === 'denied' ? 'denied' : '') : apple ? 'install' : 'none'; },
     toggle: () => want.on ? stop() : on(),
     line(l) { want.lines = LINES.filter(x => want.lines.includes(x) !== (x === l)); save(); },
-    trip(i, t) { if (t && i >= 0) want.trips[i] = t; else if (t) want.trips.push(t); else want.trips.splice(i, 1); save(); },
-    // onchange: something to redraw. words: { lang, trips } as the server wants them. go: a notification was tapped
+    trip(i, t) { put(want.trips, i, t); },
+    ride(i, t) { put(want.rides, i, t); },
+    // a station watched with nothing to tell would say nothing
+    dock(id) { want.gira.stations = flip(want.gira.stations, id); if (!want.gira.tell.length) want.gira.tell = DOCK; save(); },
+    tellDock(k) { want.gira.tell = DOCK.filter(x => want.gira.tell.includes(x) !== (x === k)); save(); },
+    tellBuses() { want.buses = want.buses ? null : { lines: [] }; save(); },
+    busLine(l) { want.buses.lines = flip(want.buses.lines, l).sort(); save(); },
+    // onchange: something to redraw. words(want): { lang, trips, rides } as the server wants them. go: a notification was tapped
     start(onchange, words, go) {
       changed = onchange; ask = words;
       if (!can) return;

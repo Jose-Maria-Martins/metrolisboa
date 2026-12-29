@@ -5,6 +5,7 @@ const M = window.METRO;
 const COLOR = { A: '#4E84C4', B: '#F4BC18', C: '#00AAA6', D: '#DF096F' };
 const LINE_IDS = ['A', 'B', 'C', 'D'];
 const symbol = l => `<svg viewBox="0 0 1000 1000" aria-hidden="true"><use href="#sym-${l}"/></svg>`; // from symbols.js
+const METRO_LOGO = '<svg class="metro" viewBox="0 0 1280 1595" aria-hidden="true"><use href="#sym-metro"/></svg>';
 
 // ---------- language ----------
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
@@ -23,21 +24,22 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Metro', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.',
     now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`,
     stop: 'Stop', follow: 'Follow', stopFollow: 'Stop following', wholeLine: 'See line', nextStops: 'Next stops',
     footLive: 'Times from Metro. The position between stations is an estimate.', footTt: 'From the timetable. Positions between stations are estimated.', stations: 'Stations',
-    noGeo: 'Location isn’t available in this browser.', geoFail: 'Location sharing is off.', geoMiss: 'Couldn’t find your location just now.', retry: 'Try again', searchStations: 'Search stations', close: 'Close', arrivesIn: t => t === 'now' ? 'arriving' : `arrives in ${t}`,
+    noGeo: 'Location isn’t available in this browser.', geoFail: 'Location sharing is off.', geoMiss: 'Couldn’t find your location just now.', retry: 'Try again', searchStations: 'Search stations', close: 'Close', arrivesIn: t => t === 'now' ? 'arriving' : t.includes(':') ? `arrives at ${t}` : `arrives in ${t}`, showTimes: 'Show the time of arrival', showLeft: 'Show the minutes left',
+    counts: { trains: ['train', 'trains'], buses: ['bus', 'buses'], bikes: ['bike', 'bikes'], docks: ['station', 'stations'] },
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
-    pushHead: 'Notifications', pushSub: 'Delays on your lines, and reminders for your trips', pushOn: 'Get notifications', pushLines: 'When something is wrong on', pushLine: l => `Notify me about the ${l} line`,
+    pushHead: 'Notifications', pushSub: 'The metro, the buses, Gira, and reminders for your trips', pushOn: 'Get notifications', pushLines: 'When something is wrong on', pushBuses: 'Buses', pushBus: 'Carris Metropolitana notices', pushBusSub: 'Detours, delays and stops that move', allBuses: 'All the lines near the metro', addLine: 'Choose lines', dropLine: l => `Line ${l}: stop telling me`, pushCarris: 'Carris only publishes its notices on its own site, so we can’t tell you about those.', pushGira: 'Gira stations', pushDock: { idle: ['Out of service', 'And when they are back'], bikes: ['Bikes available', 'When there are some again, or none left'], docks: ['Docks available', 'When there are free ones again, or none left'] }, dockNote: 'Choose the stations to watch, here or with the bell on the station itself.', dockHours: 'From 7:00 to 23:00, a few minutes after it happens.', addDock: 'Add a station', dropDock: n => `Stop watching ${n}`, bell: 'Notify me about this station', busLine: 'Line', addRide: 'Add a bus', pushLine: l => `Notify me about the ${l} line`,
     pushNote: { busy: 'Turning on…', denied: 'Notifications are blocked. Allow them for this site in your browser or phone settings.', failed: 'Couldn’t turn them on just now. Try again in a moment.', unsaved: 'Couldn’t save that on the server. It will try again next time you open the page.', none: 'This browser can’t show notifications.' },
     install: 'On iPhone, notifications only work from the home screen:', installSteps: ['Tap Share in Safari', 'Choose “Add to Home Screen”', 'Open it from there and come back here'],
-    trips: 'Favourite trips', tripsNote: 'Get the next trains, and any problem on the way, at the time you choose.', addTrip: 'Add a trip', tripFromHere: 'Remind me of a trip from here', from: 'From', dest: 'To', when: 'Leaving at', days: 'Days', tell: 'Tell me', aheads: ['On time', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} before`,
+    trips: 'Favourite trips', tripsNote: 'Get the next trains or buses, and any problem on the way, at the time you choose.', addTrip: 'Add a trip', tripFromHere: 'Remind me of a trip from here', from: 'From', dest: 'To', when: 'Leaving at', days: 'Days', tell: 'Tell me', aheads: ['On time', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} before`,
     dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], everyDay: 'Every day', allDays: 'Every day', times: 'Pick a time', weekdays: 'Weekdays', weekend: 'Weekends', saveTrip: 'Save', removeTrip: 'Remove trip', cancel: 'Cancel',
     around: {
-      dec: '.', locale: 'en-GB', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Bikes', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'notice', 'notices'), noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: n => `${n} running in the city now`, bikesFree: n => `${n} bikes free in the city now`, what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', gira: 'Shared bikes and cycle lanes' }, none: 'No data right now',
+      dec: '.', locale: 'en-GB', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'notice', 'notices'), noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: n => `${n} running in the city now`, bikesFree: n => `${n} bikes free in the city now`, what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', gira: 'Shared bikes and cycle lanes' }, none: 'No data right now',
       kinds: { bus: 'Bus', tram: 'Tram', lift: 'Funicular or lift' }, seen: s => `Seen here ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'} ago`, giraNo: n => `Gira station ${n}`, open: (a, b) => `${a} to ${b}`, bikes: n => plural(n, 'bike', 'bikes'),
       near: 'Buses nearby', nearGira: 'Nearest Gira station', live: 'Live', timetable: 'timetable', more: n => `${n} more`, fewer: 'Fewer', wait: 'Looking for buses…', noBuses: 'No buses in the next hour and a half.', noneOf: n => `No data from ${n} right now.`, over: 'Our copy of Carris’s timetable has run out.',
       parts: { bus: 'Buses', tram: 'Trams and funiculars', numbers: 'Line numbers', stops: 'Stops', docks: 'Stations', idle: 'Stations out of service', lanes: 'Cycle lanes', quiet: 'Streets shared with cars' },
@@ -69,21 +71,22 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Metro', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.',
     now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`,
     stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Ver linha', nextStops: 'Próximas estações',
     footLive: 'Tempos do Metro. Entre estações, a posição é estimada.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
-    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A partilha de localização está desligada.', geoMiss: 'Não encontrámos a tua localização.', retry: 'Tentar de novo', searchStations: 'Procurar estação', close: 'Fechar', arrivesIn: t => t === 'agora' ? 'a chegar' : `chega em ${t}`,
+    noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A partilha de localização está desligada.', geoMiss: 'Não encontrámos a tua localização.', retry: 'Tentar de novo', searchStations: 'Procurar estação', close: 'Fechar', arrivesIn: t => t === 'agora' ? 'a chegar' : t.includes(':') ? `chega às ${t}` : `chega em ${t}`, showTimes: 'Ver a hora de chegada', showLeft: 'Ver quantos minutos faltam',
+    counts: { trains: ['comboio', 'comboios'], buses: ['autocarro', 'autocarros'], bikes: ['bicicleta', 'bicicletas'], docks: ['estação', 'estações'] },
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
-    pushHead: 'Notificações', pushSub: 'Perturbações nas tuas linhas e lembretes dos teus trajetos', pushOn: 'Receber notificações', pushLines: 'Quando houver problemas na linha', pushLine: l => `Avisar-me da linha ${l}`,
+    pushHead: 'Notificações', pushSub: 'Metro, autocarros, Gira e lembretes dos teus trajetos', pushOn: 'Receber notificações', pushLines: 'Quando houver problemas na linha', pushBuses: 'Autocarros', pushBus: 'Avisos da Carris Metropolitana', pushBusSub: 'Desvios, atrasos e paragens que mudam', allBuses: 'Todas as linhas perto do metro', addLine: 'Escolher linhas', dropLine: l => `Linha ${l}: deixar de avisar`, pushCarris: 'A Carris só publica os avisos no site dela, por isso desses não te podemos avisar.', pushGira: 'Estações Gira', pushDock: { idle: ['Fora de serviço', 'E quando voltam ao serviço'], bikes: ['Bicicletas disponíveis', 'Quando volta a haver, ou acabam'], docks: ['Docas disponíveis', 'Quando volta a haver livres, ou acabam'] }, dockNote: 'Escolhe as estações a vigiar, aqui ou no sino da própria estação.', dockHours: 'Das 7:00 às 23:00, poucos minutos depois de acontecer.', addDock: 'Adicionar estação', dropDock: n => `Deixar de vigiar ${n}`, bell: 'Avisar-me desta estação', busLine: 'Linha', addRide: 'Adicionar autocarro', pushLine: l => `Avisar-me da linha ${l}`,
     pushNote: { busy: 'A ligar…', denied: 'As notificações estão bloqueadas. Dá autorização a este site nas definições do navegador ou do telemóvel.', failed: 'Não foi possível ligá-las agora. Tenta daqui a pouco.', unsaved: 'Não foi possível guardar no servidor. Voltamos a tentar quando abrires a página.', none: 'Este navegador não mostra notificações.' },
     install: 'No iPhone, as notificações só funcionam a partir do ecrã principal:', installSteps: ['Toca em Partilhar no Safari', 'Escolhe “Adicionar ao ecrã principal”', 'Abre por aí e volta a este ecrã'],
-    trips: 'Trajetos favoritos', tripsNote: 'À hora que escolheres, dizemos-te os próximos comboios e se há problemas no caminho.', addTrip: 'Adicionar trajeto', tripFromHere: 'Lembrar-me de um trajeto a partir daqui', from: 'De', dest: 'Para', when: 'Hora de partida', days: 'Dias', tell: 'Avisar', aheads: ['À hora', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} antes`,
+    trips: 'Trajetos favoritos', tripsNote: 'À hora que escolheres, dizemos-te os próximos comboios ou autocarros e se há problemas no caminho.', addTrip: 'Adicionar trajeto', tripFromHere: 'Lembrar-me de um trajeto a partir daqui', from: 'De', dest: 'Para', when: 'Hora de partida', days: 'Dias', tell: 'Avisar', aheads: ['À hora', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} antes`,
     dayNames: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], everyDay: 'Todos os dias', allDays: 'Todos', times: 'Escolher a hora', weekdays: 'Dias úteis', weekend: 'Fim de semana', saveTrip: 'Guardar', removeTrip: 'Remover trajeto', cancel: 'Cancelar',
     around: {
-      dec: ',', locale: 'pt-PT', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Bicicletas', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'aviso', 'avisos'), noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: n => `${n} a circular na cidade`, bikesFree: n => `${n} bicicletas livres na cidade`, what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', gira: 'Bicicletas e ciclovias' }, none: 'Sem dados neste momento',
+      dec: ',', locale: 'pt-PT', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'aviso', 'avisos'), noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: n => `${n} a circular na cidade`, bikesFree: n => `${n} bicicletas livres na cidade`, what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', gira: 'Bicicletas e ciclovias' }, none: 'Sem dados neste momento',
       kinds: { bus: 'Autocarro', tram: 'Elétrico', lift: 'Ascensor' }, seen: s => `Posição de há ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'}`, giraNo: n => `Estação Gira ${n}`, open: (a, b) => `das ${a} às ${b}`, bikes: n => plural(n, 'bicicleta', 'bicicletas'),
       near: 'Autocarros aqui perto', nearGira: 'Gira mais próxima', live: 'Em direto', timetable: 'horário', more: n => `Mais ${n}`, fewer: 'Menos', wait: 'À procura de autocarros…', noBuses: 'Sem autocarros na próxima hora e meia.', noneOf: n => `Sem dados da ${n} neste momento.`, over: 'O horário da Carris que temos já acabou.',
       parts: { bus: 'Autocarros', tram: 'Elétricos e ascensores', numbers: 'Números das linhas', stops: 'Paragens', docks: 'Estações', idle: 'Estações fora de serviço', lanes: 'Ciclovias', quiet: 'Ruas partilhadas com carros' },
@@ -442,6 +445,7 @@ const kept = (k, all) => { try { const v = localStorage.getItem(k); return all.i
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const THEMES = ['auto', 'light', 'dark'], MAPS = ['standard', 'terrain'], SYS = matchMedia('(prefers-color-scheme: dark)');
 let themePick = kept('theme', THEMES), mapType = kept('map', MAPS);
+let byClock = kept('times', ['left', 'at']) === 'at'; // arrivals as the time of day, not as the minutes left
 let scenePick = kept('scene', Scene.ALL), scene = Scene.now(scenePick);
 // sunset and night are dark by nature; the other scenes come in both
 const theme = () => Scene.dark(scene) ? 'dark' : themePick !== 'auto' ? themePick : SYS.matches ? 'dark' : 'light';
@@ -636,7 +640,11 @@ mapLang();
 // They go exactly where they belong while it moves, and on whole pixels, where text is sharpest, only once it has really stopped
 let sharp = 0;
 function sharpen() { for (const m of placed) { m.setSubpixelPositioning(false); m._update(); m.setSubpixelPositioning(true); } }
-map.on('move', () => { clearTimeout(sharp); sharp = setTimeout(sharpen, 200); });
+// the address says where the map is, and for the same reason MapLibre wrote it three times a second on a ride. Chrome takes each one
+// for a visit to a page and starts the mouse's cursor over, which then blinks: it is also written only once the map has stopped
+const addr = map._hash;
+map.off('moveend', addr._updateHash);
+map.on('move', () => { clearTimeout(sharp); sharp = setTimeout(() => { sharpen(); addr._updateHashUnthrottled(); }, 200); });
 document.fonts?.ready.then(() => { for (const id in markers) markers[id].w = 0; }); // measured in the fallback font
 // how much the map says at each zoom: every name up close, then interchanges only, then no other dots, and at last
 // only the trains, as lights. What goes fades on the way, so nothing drops out at once
@@ -706,6 +714,12 @@ function drawBridges(z, box) {
   }
 }
 
+// on a ride the left button of the mouse leaves the map alone: a slip of the hand would end it. Trains and stations can still be clicked,
+// and a finger still takes the map away
+function leftButton(on) {
+  for (const h of [map.dragPan._mousePan, map.doubleClickZoom._clickZoom, map.boxZoom]) h[on ? 'enable' : 'disable']();
+  mapEl.classList.toggle('riding', !on);
+}
 // ride camera: flies in once, then stays with the train; zooming or rotating by hand changes the viewpoint and keeps following
 let fly = null, look = { tb: 148, head: null, key: null }, holdUntil = 0, held = false, press = 0;
 const wrap = d => ((d % 360) + 540) % 360 - 180;
@@ -737,7 +751,7 @@ function rideCam(t, dt) {
   const el = map.getCanvasContainer(), many = e => e.touches.length > 1;
   el.addEventListener('wheel', () => hold(250), { capture: true, passive: true });
   const down = new Set(); // fingers on the map only, since another can be resting on the panel
-  el.addEventListener('pointerdown', e => { if (!e.button && !e.ctrlKey) { down.add(e.pointerId); press ||= performance.now(); } }, true);
+  el.addEventListener('pointerdown', e => { if (!e.button && !e.ctrlKey && !(faded && e.pointerType === 'mouse')) { down.add(e.pointerId); press ||= performance.now(); } }, true);
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (down.delete(e.pointerId) && !down.size) release(); }, true);
   addEventListener('blur', () => { down.clear(); release(); });
   el.addEventListener('mousedown', e => { if (e.button === 2 || e.ctrlKey) { hold(1e9); addEventListener('mouseup', () => hold(60), { once: true }); } }, true);
@@ -772,7 +786,7 @@ function frame() {
   if (tour.on) tour.step(T, dt);
   else if (following) { const t = isBus(S.train) ? findTrain(S.train) : shown.find(x => x.key === S.train); if (t) rideCam(t, dt); } else fly = null;
   const fade = !!following && !tour.on;
-  if (fade !== faded) { faded = fade; solid(); }
+  if (fade !== faded) { faded = fade; solid(); leftButton(!fade); }
   const s = trainScale(map.getZoom()), b = z > 14 ? map.getBounds() : null;
   trainGL.begin(s); fitBridges(map.getZoom());
   if (z > 14.2) drawBridges(z, b);
@@ -807,6 +821,12 @@ function liftDots() {
     const x = b ? Math.round((b[0] - a[0]) * 50) / 50 : 0, up = b ? Math.round((a[1] - b[1]) * 50) / 50 : 0;
     if (x !== d.x || up !== d.up) { d.x = x; d.up = up; d.el.up = up; d.m.setOffset([x - 6, -9 - up]); }
   }
+}
+// at a platform, or within a few metres of one: there the symbol on the roof gives way to the station's own
+function atPlatform(t) {
+  if (t.dwell || t.done) return true;
+  const m = M.lines[t.p.line].m, id = t.p.st[t.i], last = nb(t.p.line, id, -t.p.dir);
+  return [id, last].some(x => x && Math.abs(m[x] - t.m) < 45);
 }
 function placeBadges() {
   liftDots();
@@ -865,7 +885,7 @@ function placeBadges() {
       B.lab.style.setProperty('--dx', Math.round(Math.max(min + half - p[0], Math.min(0, innerWidth - 8 - half - p[0]))) + 'px');
     }
     B.el.setAttribute('aria-label', tr.trainAria(M.lines[t.p.line].name, t.p.head, t.dwell ? tr.atStation(ST[t.p.st[t.i]].name) : ST[t.p.st[t.i]].name));
-    const cls = 'tb' + (sel ? ' sel' : '') + (html ? ' lab' : '') + (open ? ' open' : '') + (html && p[1] < B.h + 24 ? ' below' : '') + (dim ? ' dim' : '') + (far ? ' min' : z < 15.5 ? '' : ' roof');
+    const cls = 'tb' + (sel ? ' sel' : '') + (html ? ' lab' : '') + (open ? ' open' : '') + (html && p[1] < B.h + 24 ? ' below' : '') + (dim ? ' dim' : '') + (far ? ' min' : z < 15.5 ? '' : atPlatform(t) ? ' roof rest' : ' roof');
     if (B.el.className !== cls) B.el.className = cls;
   }
   for (const [k, B] of badges) if (!seen.has(k)) { if (onPin === k) onPin = null; B.el.remove(); badges.delete(k); }
@@ -925,7 +945,8 @@ const ICON = {
 for (const k in ICON) ICON[k] = ICON[k].replace('<svg', `<svg data-i="${k}"`); // feel.js moves them by name
 const backBtn = () => `<button class="ibtn" data-back aria-label="${tr.back}">${ICON.back}</button>`;
 const chev = '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
-const minsTxt = s => s < 45 ? tr.now : Math.round(s / 60) + ' min';
+const timeIn = s => hhmm(Math.floor((now().sec + s + 0.5) / 60) * 60);
+const minsTxt = s => byClock ? timeIn(s) : s < 45 ? tr.now : Math.round(s / 60) + ' min';
 
 const panel = document.getElementById('panel');
 const handle = document.getElementById('handle');
@@ -1038,11 +1059,11 @@ function render() {
   panel.classList.toggle('nometro', off.has('metro'));
   panel.classList.toggle('ishome', S.view === 'home'); // also while searching from there
   panel.classList.toggle('sopen', searching());
-  const total = tr.running(live.length, `<b>${live.length}</b>`), el = document.getElementById('total');
+  const total = [...(off.has('metro') ? [] : [['trains', live.length]]), ...around.counts()].map(([k, n]) => `<span><b>${n.toLocaleString(tr.around.locale)}</b> ${tr.counts[k][n === 1 ? 0 : 1]}</span>`).join(', '), el = document.getElementById('total');
   if (el.innerHTML !== total) el.innerHTML = total;
   if (v === 'line') renderLine(fresh);
   else if (!drag || fresh) { // a redraw would undo the slider's drag styles
-    const h = { search: viewSearch, station: viewStation, train: viewTrain, about: viewAbout, settings: viewSettings, alerts: viewAlerts, keys: viewKeys, push: viewPush, lines: viewLines, home: viewHome, dock: () => around.viewDock(S.dock, { back: backBtn(), way: ICON.way }), net: () => around.viewNet(S.net, backBtn()) }[v]();
+    const h = { search: viewSearch, station: viewStation, train: viewTrain, about: viewAbout, settings: viewSettings, alerts: viewAlerts, keys: viewKeys, push: viewPush, lines: viewLines, home: viewHome, dock: () => around.viewDock(S.dock, { back: backBtn(), way: ICON.way, bell: id => `<button class="btn sq bell" data-bell="${esc(id)}" aria-pressed="${Notify.on && Notify.gira.stations.includes(id)}" aria-label="${tr.bell}" title="${tr.bell}">${ICON.ring}</button>` }), net: () => around.viewNet(S.net, backBtn()) }[v]();
     if (fresh) body.innerHTML = lastHtml = h;
     else if (h !== lastHtml) {
       const sl = body.querySelector('.slider'), left = sl?.scrollLeft, from = sl?.dataset.from;
@@ -1076,7 +1097,7 @@ function viewHome() {
   // the closed sheet on phones shows the notices and ends on the lines
   return `<div class="home">${notes}
     ${off.has('metro') ? '' : `<button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
-    <div class="row pick"${around.any() ? '' : ' data-peek'}><button class="grow" data-go="lines">${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>`}
+    <div class="row pick"${around.any() ? '' : ' data-peek'}><button class="grow" data-go="lines">${METRO_LOGO}${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>`}
     ${around.tiles()}
     ${off.has('metro') && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
     ${saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
@@ -1085,7 +1106,7 @@ function viewHome() {
 }
 function viewLines() {
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
-  return `<div class="lines"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.lines}</h2></div>` +
+  return `<div class="lines"><div class="vh" data-grip>${backBtn()}${METRO_LOGO}<h2 class="grow">${tr.lines}</h2></div>` +
     LINE_IDS.map(l => `<button class="line" data-line="${l}" style="--c:${COLOR[l]}">${badge(l)}<span class="name">${esc(M.lines[l].name)}</span><span class="n">${alertOf(l) ? alertDot(alertOf(l)) : ''}${tr.trains(per[l])}${ttNote(l)}</span>
       <span class="strip" aria-hidden="true">${strip(l)}</span><span class="ends"><span>${esc(ends[l][0])}</span><span>${esc(ends[l][1])}</span></span></button>`).join('') + '</div>';
 }
@@ -1172,6 +1193,7 @@ function liveDepartures(sid) {
 const tellAlert = n => `<button class="tell" data-go="alerts">${alertDot(n)}<span class="grow">${esc(alertTitle(n))}</span>${n.lines.map(badge).join('')}${chev}</button>`;
 // "4 min" with the number standing out, or "now"
 const wait = txt => { const [n, unit] = txt.split(' '); return `<span class="in"><b>${n}</b>${unit ? `<small>${unit}</small>` : ''}</span>`; };
+const whenBtn = () => { const says = byClock ? tr.showLeft : tr.showTimes; return `<button class="when${byClock ? ' at' : ''}" data-when aria-label="${says}" title="${says}">${ICON.clock}</button>`; };
 const shareBtn = () => `<button class="btn sq" data-share aria-label="${tr.share}">${ICON.share}</button>`;
 function viewStation() {
   const s = ST[S.station], deps = departures(s.id), first = edges(s.id), saved = savedIds.includes(s.id);
@@ -1182,7 +1204,7 @@ function viewStation() {
       ${dist != null && dist < 30000 ? `<p>${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}${dist < 4000 ? ' · ' + tr.walk(Math.max(1, Math.round(dist * 1.3 / 80))) : ''}</p>` : ''}
       <div class="acts"><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${s.lat.toFixed(6)},${s.lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${ICON.way}${tr.directions}</a>${shareBtn()}<button class="btn sq star" data-save aria-pressed="${saved}" aria-label="${tr.save}">${ICON.star}</button><button class="btn sq" data-from-here aria-label="${tr.tripFromHere}" title="${tr.tripFromHere}">${ICON.ring}</button></div></div>
     ${alerts().filter(n => n.lines.some(l => s.lines.includes(l))).map(tellAlert).join('')}
-    <div class="sec" data-peek><h3>${tr.arrivals}</h3><span>${src}</span></div>`;
+    <div class="sec" data-peek><h3>${tr.arrivals}</h3><span>${src}</span>${whenBtn()}</div>`;
   let later = null;
   // one block for each way out of the station; each row is a train you can ride
   for (const l of s.lines) for (const dir of [-1, 1]) {
@@ -1203,7 +1225,7 @@ function trainInfo(t) {
   const metres = i => Math.abs(p.ms[i] - t.m);
   const dist = i => { const r = Math.round(metres(i) / 10) * 10; return r < 1000 ? r + ' m' : km(metres(i)); };
   // the last minute counts in seconds
-  const left = s => s < 10 ? tr.now : s < 55 ? Math.round(s / 10) * 10 + ' s' : Math.max(1, Math.round(s / 60)) + ' min';
+  const left = s => byClock ? timeIn(s) : s < 10 ? tr.now : s < 55 ? Math.round(s / 10) * 10 + ' s' : Math.max(1, Math.round(s / 60)) + ' min';
   const eta = i => t.gone ? '–' : left(p.times[2 * i] - t.rel);
   const status = t.gone ? tr.gone
     : t.rel < 0 ? tr.leaves(name(0), hhmm(t.t0 + (t.d - now().day) * 86400))
@@ -1222,7 +1244,7 @@ function trainInfo(t) {
 
 const progress = (x, t, time) => `<div class="prog" style="--c:${COLOR[t.p.line]}"><div><i style="width:${(x.part * 100).toFixed(1)}%"></i></div><p><span>${esc(x.a)}</span><span>${esc(x.b)}</span>${time && x.soon ? `<b>${x.soon}</b>` : ''}</p></div>`;
 function viewTrain() {
-  if (isBus(S.train)) return around.view({ all: S.all, follow: S.follow, back: backBtn(), icon: ICON.aim });
+  if (isBus(S.train)) return around.view({ all: S.all, follow: S.follow, back: backBtn(), icon: ICON.aim, when: whenBtn() });
   const t = findTrain(S.train), p = t.p, l = p.line, x = trainInfo(t), stopped = t.dwell && !t.done && !t.gone;
   const rest = [];
   for (let i = x.from; i < x.n; i++) rest.push(i);
@@ -1230,15 +1252,17 @@ function viewTrain() {
   // the stops we have a time for, then the others up to the end of its run
   const last = rank(l, p.st[x.n - 1]), stops = rest.map(i => [p.st[i], x.eta(i)]);
   for (let r = last + p.dir; LO[l][r] && ST[LO[l][r - p.dir][0]].name !== p.head; r += p.dir) stops.push([LO[l][r][0], '']);
-  const long = stops.length > 7, few = S.all || !long ? stops : stops.slice(0, 6).filter(s => s[1]);
+  const long = stops.length > 7, few = long ? stops.slice(0, 6).filter(s => s[1]) : stops;
+  const row = ([id, eta]) => `<li><button data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span>${eta ? wait(eta) : ''}</button></li>`;
   return `<div class="vh" data-grip>${backBtn()}<span class="lns"><button data-line="${l}" title="${esc(tr.line(M.lines[l].name))}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}</button></span><h2 class="grow">${esc(tr.to(p.head))}</h2>${shareBtn()}</div>
     <p class="state" style="--c:${COLOR[l]}"><span class="dot${stopped ? ' ring' : ''}"></span><span>${esc(x.status)}</span></p>
     ${progress(x, t)}
     <div class="slider${stopped ? ' stopped' : ''}" data-from="${t.live ? rank(l, p.st[x.from]) * p.dir : x.from}" style="--c:${COLOR[l]}"><ol>${slider}</ol></div>
     <div class="acts" data-peek><button class="btn${S.follow ? '' : ' main'}" data-follow>${ICON.aim}${S.follow ? tr.stopFollow : tr.follow}</button><button class="btn" data-line="${l}">${ICON.line}${tr.wholeLine}</button></div>
-    <h3 class="cap">${tr.nextStops}</h3>
-    <ol class="next${few === stops ? '' : ' cut'}" style="--c:${COLOR[l]}">${few.map(([id, eta]) => `<li><button data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span>${eta ? wait(eta) : ''}</button></li>`).join('')}</ol>
-    ${!long ? '' : `<button class="rest" data-all aria-expanded="${S.all}"><span class="grow">${esc(S.all ? tr.fewerStops : tr.moreStops(stops.length - few.length, p.head))}</span>${chev}</button>`}
+    <div class="cap ar-cap"><h3>${tr.nextStops}</h3>${whenBtn()}</div>
+    <ol class="next${long ? ' long' + (S.all ? ' open' : '') : ''}" style="--c:${COLOR[l]}">${few.map(row).join('')}</ol>
+    ${!long ? '' : `<div class="ar-rest${S.all ? ' on' : ''}"><div><ol class="next on" style="--c:${COLOR[l]}">${stops.slice(few.length).map(row).join('')}</ol></div></div>
+    <button class="rest" data-all aria-expanded="${S.all}"><span class="grow">${esc(S.all ? tr.fewerStops : tr.moreStops(stops.length - few.length, p.head))}</span>${chev}</button>`}
     <p class="foot">${t.live ? tr.footLive : tr.footTt}</p>`;
 }
 // the train being followed, in a card of its own on computers: it stays while you look at other things in the panel
@@ -1366,20 +1390,29 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 let draft = null; // the trip being written: { i: its place in the list or -1, from, to, days, at: '08:30', before }
 function viewPush() {
   const st = Notify.state;
-  const pick = k => `<button data-drop="${k}" aria-haspopup="listbox" aria-expanded="${menu?.of === k}"><small>${tr[k === 'to' ? 'dest' : k]}</small><span class="grow">${esc(ST[draft[k]].name)}</span>${ST[draft[k]].lines.map(badge).join('')}${ICON.drop}</button>`;
-  const form = () => `<div class="draft"><div class="od">${pick('from')}${pick('to')}</div>
+  const lines = around.linesNear(), G = Notify.gira, B = Notify.buses, slot = (k, x) => `<div class="slot" data-k="${k}">${x}</div>`;
+  const pick = k => k === 'line' ? `<button data-drop="line" aria-haspopup="listbox" aria-expanded="${menu?.of === 'line'}"><small>${tr.busLine}</small><span class="grow">${esc(around.busName(draft.line).replace(/^\d+ · /, ''))}</span>${around.sign(draft.line)}${ICON.drop}</button>` : `<button data-drop="${k}" aria-haspopup="listbox" aria-expanded="${menu?.of === k}"><small>${tr[k === 'to' ? 'dest' : k]}</small><span class="grow">${esc(ST[draft[k]].name)}</span>${ST[draft[k]].lines.map(badge).join('')}${ICON.drop}</button>`;
+  const form = () => `<div class="draft"><div class="od">${pick('from')}${pick(draft.bus ? 'line' : 'to')}</div>
       <div class="field"><span>${tr.when}</span><div class="time"><input type="time" data-d="at" value="${draft.at}" aria-label="${tr.when}" required><button data-drop="at" aria-haspopup="listbox" aria-expanded="${menu?.of === 'at'}" aria-label="${tr.times}">${ICON.clock}</button></div></div>
       <div class="field"><div class="hd"><span>${tr.days}</span>${[['12345', tr.weekdays], ['06', tr.weekend], ['0123456', tr.allDays]].map(([d, t]) => `<button data-days="${d}" aria-pressed="${draft.days === d}">${t}</button>`).join('')}</div>
         <div class="week" role="group" aria-label="${tr.days}">${WEEK.map((d, i) => { const has = x => x !== undefined && draft.days.includes(x); return `<button data-day="${d}" class="${has(d) && has(WEEK[i - 1]) ? 'l' : ''}${has(d) && has(WEEK[i + 1]) ? 'r' : ''}" aria-pressed="${has(d)}" aria-label="${tr.dayNames[d]}">${tr.dayNames[d].slice(0, 3)}</button>`; }).join('')}</div></div>
-      <div class="field"><span>${tr.tell}</span><div class="seg" role="group" aria-label="${tr.tell}" style="--n:5;--i:${Notify.BEFORE.indexOf(draft.before)}">${Notify.BEFORE.map((b, i) => `<button data-before="${b}" aria-pressed="${b === draft.before}"${i ? ` aria-label="${tr.ahead(tr.aheads[i].replace(/m$/, 'min'))}"` : ''}>${tr.aheads[i]}</button>`).join('')}</div></div>
+      ${draft.bus ? '' : `<div class="field"><span>${tr.tell}</span><div class="seg" role="group" aria-label="${tr.tell}" style="--n:5;--i:${Notify.BEFORE.indexOf(draft.before)}">${Notify.BEFORE.map((b, i) => `<button data-before="${b}" aria-pressed="${b === draft.before}"${i ? ` aria-label="${tr.ahead(tr.aheads[i].replace(/m$/, 'min'))}"` : ''}>${tr.aheads[i]}</button>`).join('')}</div></div>`}
       <div class="acts"><button class="btn main" data-trip="save"${draftOk() ? '' : ' disabled'}>${tr.saveTrip}</button><button class="btn" data-trip="cancel">${tr.cancel}</button>${draft.i >= 0 ? `<button class="btn sq bin" data-trip="remove" aria-label="${tr.removeTrip}" title="${tr.removeTrip}">${ICON.bin}</button>` : ''}</div></div>`;
   return `<div class="set push"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.pushHead}</h2></div>
     ${st === 'install' ? `<div class="how"><p>${tr.install}</p><ol>${tr.installSteps.map(s => `<li>${s}</li>`).join('')}</ol></div>`
       : `<button class="sw" role="switch" data-push aria-checked="${Notify.on}"${st === 'none' || st === 'busy' ? ' disabled' : ''}><span class="grow">${tr.pushOn}</span><i></i></button><div role="status">${tr.pushNote[st] ? `<p class="note">${tr.pushNote[st]}</p>` : ''}</div>
-    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushLines}</h3><div class="picks" role="group" aria-label="${tr.pushLines}">${LINE_IDS.map(l => `<button data-tell="${l}" aria-pressed="${Notify.lines.includes(l)}" aria-label="${esc(tr.pushLine(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div></div>`}
-    <h3>${tr.trips}</h3>${[Notify.trips.length || draft ? '' : `<p class="note">${tr.tripsNote}</p>`,
-      ...Notify.trips.map((t, i) => draft?.i === i ? form() : `<button class="row trip" data-trip="${i}"><span class="grow">${esc(tripName(t))}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}${t.before ? ' · ' + tr.ahead(tr.aheads[Notify.BEFORE.indexOf(t.before)]) : ''}</small></span><span class="chip">${[...new Set(wayOf(t).map(l => l.line))].map(badge).join('')}</span>${chev}</button>`),
-      draft?.i === -1 ? form() : Notify.trips.length < 10 ? `<button class="row add" data-trip="-1">${ICON.plus}<span class="grow">${tr.addTrip}</span></button>` : ''].map(x => `<div class="slot">${x}</div>`).join('')}</div>`;
+    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushLines}</h3><div class="picks" role="group" aria-label="${tr.pushLines}">${LINE_IDS.map(l => `<button data-tell="${l}" aria-pressed="${Notify.lines.includes(l)}" aria-label="${esc(tr.pushLine(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div></div>
+    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushBuses}</h3><button class="sw mode" role="switch" data-tell-bus aria-checked="${!!B}"><span class="grow">${tr.pushBus}<small>${tr.pushBusSub}</small></span><i></i></button>
+      <div class="ar-rest${B ? ' on' : ''}"><div><div class="tags">${(B?.lines || []).map(l => `<button data-bus-line="${l}" aria-label="${tr.dropLine(l)}">${around.sign(l)}${ICON.x}</button>`).join('') || `<span>${tr.allBuses}</span>`}${(B?.lines.length || 0) < Notify.FULL ? `<button data-drop="busline" aria-haspopup="listbox" aria-expanded="${menu?.of === 'busline'}">${ICON.plus}${tr.addLine}</button>` : ''}</div></div></div>
+      <p class="note">${tr.pushCarris}</p></div>
+    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushGira}</h3>${Notify.DOCK.map(k => `<button class="sw mode" role="switch" data-tell-dock="${k}" aria-checked="${G.tell.includes(k)}"><span class="grow">${tr.pushDock[k][0]}<small>${tr.pushDock[k][1]}</small></span><i></i></button>`).join('')}
+      ${slot('note:dock', `<p class="note">${G.stations.length ? tr.dockHours : tr.dockNote}</p>`)}${G.stations.map((id, i) => slot('dock:' + i, `<div class="row watch"><button class="grow" data-open-dock="${id}">${around.dockName(id)}</button><button class="ibtn" data-unwatch="${id}" aria-label="${esc(tr.dropDock(around.dockName(id)))}">${ICON.x}</button></div>`)).join('')}
+      ${slot('dock:-1', G.stations.length < Notify.FULL ? `<button class="row add" data-drop="rack" aria-haspopup="listbox" aria-expanded="${menu?.of === 'rack'}">${ICON.plus}<span class="grow">${tr.addDock}</span></button>` : '')}</div>`}
+    <h3>${tr.trips}</h3>${[['note:trip', Notify.trips.length || Notify.rides.length || draft ? '' : `<p class="note">${tr.tripsNote}</p>`],
+      ...Notify.trips.map((t, i) => ['trip:' + i, draft && !draft.bus && draft.i === i ? form() : `<button class="row trip" data-trip="${i}"><span class="grow">${esc(tripName(t))}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}${t.before ? ' · ' + tr.ahead(tr.aheads[Notify.BEFORE.indexOf(t.before)]) : ''}</small></span><span class="chip">${[...new Set(wayOf(t).map(l => l.line))].map(badge).join('')}</span>${chev}</button>`]),
+      ...Notify.rides.map((t, i) => ['ride:' + i, draft?.bus && draft.i === i ? form() : `<button class="row trip" data-trip="ride:${i}"><span class="grow">${esc(ST[t.from]?.name)}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}</small></span><span class="chip">${around.sign(t.line)}</span>${chev}</button>`]),
+      ['trip:-1', draft && !draft.bus && draft.i === -1 ? form() : Notify.trips.length < 10 ? `<button class="row add" data-trip="-1">${ICON.plus}<span class="grow">${tr.addTrip}</span></button>` : ''],
+      ['ride:-1', draft?.bus && draft.i === -1 ? form() : Notify.rides.length < 10 && lines ? `<button class="row add" data-trip="ride:-1">${ICON.plus}<span class="grow">${tr.addRide}</span></button>` : '']].map(x => slot(...x)).join('')}</div>`;
 }
 // a list to pick from, next to the button that opens it. It lives outside the panel, which would cut it. of: what it is for
 let menu = null;
@@ -1425,31 +1458,42 @@ function drop(btn) {
   const of = btn.dataset.drop;
   if (menu?.of === of) return closeMenu(true);
   if (of === 'at') return openMenu(btn, of, Array.from({ length: 77 }, (_, i) => [hhmm(21600 + i * 900)]).map(([t]) => [t, t]), draft.at, t => { draft.at = body.querySelector('[data-d=at]').value = t; render(); }); // 06:00 to 01:00
+  const lines = around.linesNear() || {}, busItem = l => [l, around.busName(l), ''];
+  if (of === 'busline') return openMenu(btn, of, [...new Set(Object.values(lines).flat())].sort().filter(l => !Notify.buses.lines.includes(l)).map(busItem), '', l => Notify.busLine(l));
+  if (of === 'rack') return openMenu(btn, of, around.dockList().filter(s => !Notify.gira.stations.includes(s[0])).map(([id, name]) => [id, name, `<small>${id}</small>`]), '', id => reslot(() => Notify.dock(id)));
+  if (of === 'line') return openMenu(btn, of, (lines[draft.from] || []).map(busItem), draft.line, l => { draft.line = l; render(); });
   const other = of === 'from' ? 'to' : 'from';
-  openMenu(btn, of, [...M.stations].sort((a, b) => a.name.localeCompare(b.name, 'pt')).map(s => [s.id, s.name, s.lines.map(badge).join('')]), draft[of], id => {
+  openMenu(btn, of, M.stations.filter(s => !draft.bus || lines[s.id]).sort((a, b) => a.name.localeCompare(b.name, 'pt')).map(s => [s.id, s.name, s.lines.map(badge).join('')]), draft[of], id => {
     if (id === draft[other]) draft[other] = draft[of]; // the same station at both ends: turn the trip around
-    draft[of] = id; render();
+    draft[of] = id; if (draft.bus && !lines[id].includes(draft.line)) draft.line = lines[id][0];
+    render();
   });
 }
 document.addEventListener('pointerdown', e => { if (menu && !menu.el.contains(e.target) && !menu.btn.contains(e.target)) closeMenu(); }, true);
 addEventListener('resize', () => closeMenu());
 body.addEventListener('scroll', () => closeMenu(), { passive: true });
-const draftOk = () => draft.from !== draft.to && draft.days && /^\d\d:\d\d$/.test(draft.at);
+const draftOk = () => (draft.bus ? draft.line : draft.from !== draft.to) && draft.days && /^\d\d:\d\d$/.test(draft.at);
 function newDraft(i, from = savedIds[0] || S.near || 'RA') {
   const t = Notify.trips[i];
   return t ? { ...t, i, at: hhmm(t.at * 60) } : { i: -1, from, to: from === 'BC' ? 'SA' : 'BC', days: '12345', at: '08:30', before: 15 };
 }
+// the same for a bus at a metro station: only those of Carris Metropolitana say live when they come
+function newRide(i) {
+  const t = Notify.rides[i], lines = around.linesNear() || {}, from = [S.station, savedIds[0], S.near, 'CM'].find(id => lines[id]);
+  return t ? { ...t, bus: true, i, at: hhmm(t.at * 60) } : { bus: true, i: -1, from, line: lines[from][0], days: '12345', at: '08:30', before: 0 };
+}
 // a trip opens into its form and shuts again: each place in the list (.slot) grows or shrinks to what it holds now,
-// while the old content fades into the new. gone: the place of a trip that is taken away
+// while the old content fades into the new. gone: the one that is taken away, as in its data-k: the ones after it move up
 const slides = new Set();
 function stopSlides() { for (const a of [...slides]) a.cancel(); }
-function reslot(change, gone = -1) {
+function reslot(change, gone = '') {
   const all = () => [...body.querySelectorAll('.slot')], look = el => [el.offsetHeight, el.firstElementChild?.className || '', el.firstElementChild?.cloneNode(true)];
-  const was = all().map(look);
+  const was = new Map(all().map(el => [el.dataset.k, look(el)]));
   stopSlides(); closeMenu();
   change(); render(); layout('full');
   if (RM.matches) return;
-  const now = all(), [lost] = gone < 0 ? [] : was.splice(gone, 1);
+  const now = all(), lost = was.get(gone), [kind, n] = gone.split(':');
+  if (lost) for (let i = +n; was.has(`${kind}:${i}`); i++) { const next = was.get(`${kind}:${i + 1}`); if (next) was.set(`${kind}:${i}`, next); else was.delete(`${kind}:${i}`); }
   const slide = (el, from, to, old, end) => {
     const t = { duration: 360, easing: EASE }, a = el.animate({ height: [from + 'px', to + 'px'] }, t);
     el.classList.add('slides'); slides.add(a);
@@ -1465,43 +1509,30 @@ function reslot(change, gone = -1) {
       body.querySelector('.draft')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
   };
-  now.forEach((el, i) => {
-    const [h, kind, old] = was[i] || [0, ''], [to, is] = look(el);
+  now.forEach(el => {
+    const [h, kind, old] = was.get(el.dataset.k) || [0, ''], [to, is] = look(el);
     if (kind !== is || Math.abs(to - h) > 1) slide(el, h, to, kind !== is && old);
   });
-  if (lost) { const el = document.createElement('div'); el.className = 'slot'; now[gone].before(el); slide(el, lost[0], 0, lost[2], () => el.remove()); }
+  if (lost) { const el = document.createElement('div'); el.className = 'slot'; now.find(x => x.dataset.k === gone || x.dataset.k === kind + ':-1').before(el); slide(el, lost[0], 0, lost[2], () => el.remove()); }
 }
 function tripDo(what) {
   if (what === 'save') {
     if (!draftOk()) return;
+    if (draft.bus) { const { i, from, line, days, at } = draft, [h, m] = at.split(':').map(Number); reslot(() => { draft = null; Notify.ride(i, { from, line, days, at: h * 60 + m }); }); return needPush(); }
     const { i, from, to, days, before, at } = draft, [h, m] = at.split(':').map(Number);
     reslot(() => { draft = null; Notify.trip(i, { from, to, days, before, at: h * 60 + m }); });
-    if (Notify.can && !Notify.on && Notify.state !== 'denied') Notify.toggle(); // a reminder needs them
-  } else if (what === 'remove') { const { i } = draft; reslot(() => { draft = null; Notify.trip(i); }, i + 1); } // the first place is the note's
-  else reslot(() => { draft = what === 'cancel' ? null : newDraft(+what); });
+    needPush();
+  } else if (what === 'remove') { const { i, bus } = draft; reslot(() => { draft = null; if (bus) Notify.ride(i); else Notify.trip(i); }, (bus ? 'ride:' : 'trip:') + i); }
+  else reslot(() => { draft = what === 'cancel' ? null : what.startsWith('ride:') ? newRide(+what.slice(5)) : newDraft(+what); });
+}
+function needPush() { if (Notify.can && !Notify.on && Notify.state !== 'denied') Notify.toggle(); } // a reminder needs them
+// the bell of a Gira station. Where notifications can't work, their page says why
+function bell(id) {
+  Notify.dock(id); render();
+  if (!Notify.gira.stations.includes(id)) return;
+  if (!Notify.can || Notify.state === 'denied') openOver('push'); else needPush();
 }
 for (const e of ['input', 'change']) body.addEventListener(e, ({ target }) => { if (draft && target.dataset?.d) { draft[target.dataset.d] = target.value; render(); } });
-
-// all the stops of a train, or the first few again: the list grows and shrinks, and what is below goes along
-function foldStops() {
-  const list = body.querySelector('.next'), from = list.offsetHeight, open = !S.all;
-  const slide = to => {
-    list.style.overflow = 'clip';
-    const a = list.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
-    a.onfinish = a.oncancel = () => { list.style.overflow = ''; layout(); };
-    return a;
-  };
-  if (list.getAnimations().length) return;
-  S.all = open; render();
-  const to = list.offsetHeight;
-  if (RM.matches || from === to) return layout('full');
-  if (open) { layout('full'); slide(to); return; }
-  // on the way back the stops that go stay in the list until it has closed over them
-  S.all = true; render();
-  const key = S.train, a = slide(to), done = a.onfinish;
-  body.querySelector('.rest').setAttribute('aria-expanded', false);
-  a.onfinish = () => { done(); if (S.view !== 'train' || S.train !== key) return; S.all = false; render(); layout('full'); };
-}
 
 // how much taller the notices end up once they have finished opening and closing
 const unfolding = () => [...body.querySelectorAll('.notice')].reduce((sum, n) => {
@@ -1514,7 +1545,6 @@ const unfolding = () => [...body.querySelectorAll('.notice')].reduce((sum, n) =>
 function layout(stop, more = 0) {
   if (!narrow()) return sheet.off();
   if (slides.size) return; // the same goes for reslot()
-  if (body.querySelector('.next')?.getAnimations().length) return; // half open is not its height: foldStops() measures before and after
   const v = body.dataset.vk.split(':')[0], first = body.firstElementChild, mark = body.querySelector('[data-peek]') || first.querySelector('.vh') || first;
   const top = body.getBoundingClientRect().top - body.offsetTop, foot = parseFloat(getComputedStyle(body).paddingBottom);
   const end = el => el.getBoundingClientRect().bottom - top + (el.matches('.vh') ? 0 : body.scrollTop) + foot;
@@ -1543,7 +1573,7 @@ for (const e of ['resize', 'scroll']) visualViewport?.addEventListener(e, () => 
 // our own "s" parameter next to MapLibre's "c", which is left alone
 function syncHash() {
   const v = over(S.view) ? S.under : S.view;
-  const id = { line: S.line, station: S.station, train: isBus(S.train) ? null : S.train }[v]; // a bus soon stops being there: no link to it
+  const id = { line: S.line, station: S.station, train: isBus(S.train) ? null : S.train, dock: S.dock }[v]; // a bus soon stops being there: no link to it
   const parts = location.hash.slice(1).split('&').filter(x => x && !x.startsWith('s='));
   if (id) parts.push(`s=${v}:${id}`);
   const hash = parts.length ? '#' + parts.join('&') : '';
@@ -1580,7 +1610,9 @@ function restore() {
   const [kind, ...rest] = (new URLSearchParams(location.hash.slice(1)).get('s') || '').split(':'), id = rest.join(':');
   if (kind === 'line' && LINE_IDS.includes(id)) pickLine(id);
   else if (kind === 'station' && ST.hasOwnProperty(id)) openStation(id, true);
+  else if (kind === 'dock' && /^\d{1,4}$/.test(id)) { render(); around.goDock(id); }
   else {
+    if (kind === 'alerts') openOver('alerts');
     render();
     // a train link needs to know which source is in use: give the first answer a moment
     if (kind === 'train') Promise.race([first, new Promise(r => setTimeout(r, 2500))]).then(() => { if (S.view === 'home' && runningTrain(id)) openTrain(id, true); });
@@ -1590,7 +1622,7 @@ function restore() {
 // ---------- actions ----------
 // the camera to a station. flyTo takes as long as the way is far, which from close by is a jump, so there it glides instead
 function approach(s) {
-  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(z, 15.8);
+  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(z, s.zoom || 15.8);
   const far = Math.hypot(p.x - (innerWidth + pad.left - pad.right) / 2, p.y - (innerHeight + pad.top - pad.bottom) / 2) / Math.max(innerWidth, innerHeight);
   const to = { center: [s.lon, s.lat], zoom, padding: pad, essential: true };
   if (far > 1.2 || zoom - z > 2) map.flyTo(mo({ ...to, speed: 1.4 }));
@@ -1738,6 +1770,7 @@ function shareText() {
 }
 // the phone's own share sheet, or the link on the clipboard
 async function share(b) {
+  addr._updateHashUnthrottled(); // on a ride it still says where the map was before
   const url = location.href, text = shareText();
   if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: document.title, ...(text && { text }), url }).catch(() => {});
   try { await navigator.clipboard.writeText(url); } catch { return; }
@@ -1761,13 +1794,20 @@ body.addEventListener('click', e => {
   else if (b.dataset.station) openStation(b.dataset.station, true);
   else if (b.dataset.train) openTrain(b.dataset.train, true);
   else if ('follow' in b.dataset) toggleFollow();
-  else if ('all' in b.dataset) foldStops();
+  else if ('when' in b.dataset) { byClock = !byClock; keep('times', byClock ? 'at' : 'left'); render(); }
+  else if ('all' in b.dataset) { S.all = !S.all; render(); layout('full'); }
   else if ('share' in b.dataset) share(b);
   else if ('fit' in b.dataset) { if (narrow()) sheet.to('peek'); fitLine(S.line); }
   else if ('save' in b.dataset) toggleSaved(S.station);
   else if ('back' in b.dataset) goBack();
   else if ('push' in b.dataset) Notify.toggle();
   else if (b.dataset.tell) Notify.line(b.dataset.tell);
+  else if ('tellBus' in b.dataset) { Notify.tellBuses(); render(); }
+  else if (b.dataset.busLine) Notify.busLine(b.dataset.busLine);
+  else if (b.dataset.tellDock) Notify.tellDock(b.dataset.tellDock);
+  else if (b.dataset.unwatch) { const id = b.dataset.unwatch; reslot(() => Notify.dock(id), 'dock:' + Notify.gira.stations.indexOf(id)); }
+  else if (b.dataset.openDock) around.goDock(b.dataset.openDock);
+  else if (b.dataset.bell) bell(b.dataset.bell);
   else if (b.dataset.trip) tripDo(b.dataset.trip);
   else if ('fromHere' in b.dataset) openOver('push', newDraft(-1, S.station));
   else if (b.dataset.drop) drop(b);
@@ -1998,7 +2038,7 @@ const around = Around.create({
 });
 paintMusic();
 connect();
-Notify.start(() => { if (S.view === 'push' || S.view === 'home') render(); }, trips => ({ lang, trips: trips.filter(t => ST[t.from] && ST[t.to]).map(t => ({ ...t, name: tripName(t) })) }), hash => { location.hash = hash; });
+Notify.start(() => { if (S.view === 'push' || S.view === 'home' || S.view === 'dock') render(); }, ({ trips, rides }) => ({ lang, rides: rides.filter(t => ST[t.from]).map(t => ({ ...t, name: ST[t.from].name })), trips: trips.filter(t => ST[t.from] && ST[t.to]).map(t => ({ ...t, name: tripName(t) })) }), hash => { location.hash = hash; });
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');

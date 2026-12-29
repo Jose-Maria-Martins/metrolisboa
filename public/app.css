@@ -68,6 +68,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:relative;overflow:clip}
 body{font:400 15px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--back);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 #map{position:absolute;inset:0;background:var(--back)}
+#map.riding .maplibregl-interactive:active{cursor:grab} /* the hand doesn't close on what it can't take: leftButton() in app.js */
 /* installed on an iPhone or an iPad the map goes up to the edge of the screen, under the time and the battery: there it blurs little by little.
    Each layer blurs what the one before it left, and ends higher up, so there is no line where it starts */
 .mist{display:none;position:absolute;z-index:1;left:0;right:0;top:0;height:calc(env(safe-area-inset-top)*1.8);pointer-events:none}
@@ -205,6 +206,7 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .brand h1 button::after{content:"";position:absolute;inset:-9px -10px} /* easier to hit */
 .brand h1 button:active svg{opacity:.6}
 .run{display:flex;align-items:center;gap:7px;margin:17px 0 11px;padding-left:3px;font-size:var(--t2);line-height:17px;color:var(--soft);white-space:nowrap}
+.run{align-items:flex-start;white-space:normal}.run .dot{flex:none;margin-top:5px}#total{flex:1;text-wrap:balance}#total span,.run .src{white-space:nowrap}
 .run b{font-weight:600;color:var(--ink)}
 .run .src{margin-left:auto;color:var(--mute)}
 .search{position:relative;display:block;margin-bottom:8px}
@@ -264,7 +266,8 @@ h3{font-size:var(--t2);font-weight:500;color:var(--mute);margin:16px 0 4px}
 .row .chip{gap:4px}
 /* the four lines, one tap away; the rest of the row opens the list */
 .pick{gap:0;font-weight:500}
-.pick .grow{height:var(--tap)}
+.pick .grow{display:flex;align-items:center;gap:9px;height:var(--tap)}
+svg.metro{flex:none;width:13px;height:16px}.pick svg.metro{margin-left:3px}.vh svg.metro{margin-right:3px}
 .pick .bdg{width:calc(var(--sym) + 2px);height:calc(var(--sym) + 2px)}
 .pick button:not(.grow):not(.go){position:relative;display:grid;place-items:center;width:calc(var(--sym) + 14px);height:var(--tap);border-radius:8px}
 .pick .dot{position:absolute;top:calc(50% - var(--sym)/2 - 3px);right:4px;box-shadow:0 0 0 2px var(--card)}
@@ -285,11 +288,11 @@ h3+.row,h3+.line{border-top:0}
 .line .n{font-size:var(--t2);color:var(--mute)}
 .line .n .dot{margin-right:6px}
 /* a lane for each direction, so trains that meet don't cover each other */
-.strip{grid-column:2/4;position:relative;height:4px;margin:17px 6px 15px;border-radius:2px;background:var(--c)}
+.strip{grid-column:2/4;position:relative;height:4px;margin:24px 6px 26px;border-radius:2px;background:var(--c)}
 .strip::before,.strip::after{content:"";position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--c)}
 .strip::before{left:-6px}.strip::after{right:-6px}
-.strip i{position:absolute;z-index:1;top:-14px;width:18px;height:11px;margin-left:-9px;border-radius:5.5px;background:var(--c);transition:left 1s linear}
-.strip i.up{top:7px}
+.strip i{position:absolute;z-index:1;top:-20px;width:18px;height:11px;margin-left:-9px;border-radius:5.5px;background:var(--c);transition:left 1s linear}
+.strip i.up{top:13px}
 .strip i::after{content:"";position:absolute;inset:2.5px 5px 2.5px 7px;background:var(--on);clip-path:polygon(0 0,100% 50%,0 100%)}
 .strip i.up::after{transform:scaleX(-1);inset:2.5px 7px 2.5px 5px}
 .ends{grid-column:2/4;display:flex;justify-content:space-between;gap:12px;font-size:calc(var(--t2) - 1px);color:var(--mute)}
@@ -303,7 +306,13 @@ h3+.row,h3+.line{border-top:0}
 .lns button{position:relative;border-radius:6px}
 .lns button::before{content:"";position:absolute;inset:-10px -2px} /* easier to tap */
 @media(hover:hover){.lns button:hover{opacity:.75}.btn:not(.main):hover{background:var(--press)}.btn.main:hover{opacity:.9}}
-.sec h3{margin:0}
+.sec h3{flex:1;margin:0}
+/* minutes left, or the time of day */
+.when{position:relative;display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-4px -5px -4px 0;border-radius:8px;color:var(--soft);transition:background-color .2s,color .2s}
+.when::before{content:"";position:absolute;inset:-8px} /* easier to tap */
+.when svg{width:17px;height:17px}
+.when.at{background:var(--raised);color:var(--ink)}
+@media(hover:hover){.when:hover{background:var(--press)}}
 .under~.sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 /* one block for each way out of the station, a row for each train */
 .way{margin-top:10px}
@@ -342,7 +351,7 @@ h4+.go,h3+.go{border-top:0!important}
 .prog b{flex:none;margin-left:-6px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .cap{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 /* the stops ahead, sliding by as the train passes them */
-.slider{--w:118px;margin:12px calc(var(--sb,0px) - var(--gap)) 0 calc(var(--gap)*-1);padding:0 var(--gap);scroll-padding:0 var(--gap);overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain}
+.slider{--w:118px;margin:0 calc(var(--sb,0px) - var(--gap)) 0 calc(var(--gap)*-1);padding:12px var(--gap) 0;scroll-padding:0 var(--gap);overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain}
 .slider::-webkit-scrollbar{display:none}
 .slider ol{display:flex;width:max-content}
 .slider li{flex:none;width:var(--w);position:relative;padding:28px 12px 0 0;scroll-snap-align:start}
@@ -365,10 +374,16 @@ h4+.go,h3+.go{border-top:0!important}
 .next li:first-child::after{background:var(--c)}
 .next li:first-child .grow{font-weight:500}
 .next button{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--train);padding-left:24px}
-.rest{display:flex;align-items:center;gap:12px;width:calc(100% - 18px);min-height:var(--train);margin:-8px 0 0 18px;padding:0 10px 0 6px;border-radius:7px;color:var(--soft)}
+/* a long list folds (.ar-rest in around.css): .long is the first few, .on the others. Nothing changes size but the fold, or it would jump at the end */
+.next.long li:last-child::before{bottom:0}.next.on li:first-child::before{top:0}
+.next.on li:first-child::after{background:var(--card)}.next.on li:first-child .grow{font-weight:400}
+.next.long{position:relative}
+.next.long::after{content:"";position:absolute;left:7px;top:100%;width:2px;height:12px;background:repeating-linear-gradient(var(--c) 0 2px,transparent 2px 4px);transition:opacity .2s}
+.next.long.open::after{opacity:0}
+.rest{display:flex;align-items:center;gap:12px;width:calc(100% - 18px);min-height:var(--train);margin:4px 0 0 18px;padding:0 10px 0 6px;border-radius:7px;color:var(--soft)}
+.rest .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* one line, open or not */
 .rest .chev{flex:none;transform:rotate(90deg);transition:transform .36s var(--ease)}
 .rest[aria-expanded=true] .chev{transform:rotate(-90deg)}
-.next:not(.cut)+.rest{margin-top:0}
 @media(hover:hover){.rest:hover{background:var(--raised)}}
 
 /* ---------- the train being followed ---------- */
@@ -495,6 +510,18 @@ h4+.go,h3+.go{border-top:0!important}
 .slot.slides{overflow:clip}
 .slot>.old{position:absolute;left:0;right:0;top:0;pointer-events:none}
 .push .add svg{width:17px;height:17px}
+/* the bus lines chosen, and the Gira stations watched */
+.tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 10px;font-size:var(--t2);color:var(--mute)}
+.tags button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 9px 0 7px;border-radius:9px;background:var(--raised);color:var(--soft)}
+.tags svg{width:13px;height:13px}
+.push .row.watch{margin:0}
+.watch .grow{min-height:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch .ibtn{margin-right:-6px;color:var(--mute)}
+.watch .ibtn svg{width:15px;height:15px}
+.menu small{color:var(--mute);font-size:var(--t2)}
+.btn.bell{transition:background-color .2s,color .2s}
+.btn.bell[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+@media(hover:hover){.tags button:hover,.watch button:hover{color:var(--ink)}}
 .draft{display:grid;gap:12px;margin:4px 0 8px;padding:12px;border-radius:12px;background:var(--raised)}
 /* from and to, one above the other */
 .od{border-radius:11px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
@@ -641,11 +668,12 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .tb.roof i{border-radius:50%;background:none;box-shadow:0 0 0 1px rgba(12,14,17,.45)}
 .tb.roof>*{opacity:.75}
 .tb.roof:is(.sel,.open)>*{opacity:1}
+.tb.roof.rest>:is(i,b){opacity:0} /* standing at a station */
 .tb.min i{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
 [data-theme=dark] .tb.min i{box-shadow:0 0 0 1px rgba(255,255,255,.75),0 0 7px 1px rgba(255,255,255,.4)}
 .tb.min::before{left:-10px;top:-10px;width:20px;height:20px}
 /* further still, every train is a light: it grows out of the pin as the map moves away (--light in app.js) */
-.tb i{transition:background-color .3s,box-shadow .3s,border-radius .3s}
+.tb i{transition:background-color .3s,box-shadow .3s,border-radius .3s,opacity .5s}.tb.roof>b{transition:opacity .5s}
 .tb i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--c),0 0 14px 5px var(--c);opacity:var(--light,0);scale:calc(.3 + .7*var(--light,0))}
 [data-theme=dark] .tb i::after{box-shadow:0 0 0 2px var(--c),0 0 10px 3px rgba(255,255,255,.55),0 0 26px 10px var(--c)}
 .tb.roof i::after{display:none}
@@ -725,16 +753,16 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .stack{--av:24px}
   .search kbd,.prog,.ride,.more{display:none} /* About is behind the name */
   /* put away, only the name shows: the rest would peep out at the bottom of the screen */
-  .ishome>header .search,.ishome .body{transition:opacity .2s}
-  .ishome[data-stop=low]:not(.dragging,.sopen) :is(header .search,.body){opacity:0}
-  /* the name on the left, the trains on the right, the search box below */
+  .ishome>header :is(.search,.run),.ishome .body{transition:opacity .2s}
+  .ishome[data-stop=low]:not(.dragging,.sopen) :is(header .search,header .run,.body){opacity:0}
+  /* the name, what is out there, and the search box below */
   .panel>header{display:grid;grid-template-columns:auto 1fr;align-items:baseline}
   .handle,.search,.brand{grid-column:1/3}
   .handle{grid-row:1}
-  .search{grid-row:3}
+  .search{grid-row:4}
   .brand{grid-row:2;margin-bottom:10px}
   .brand .ibtn{width:40px;height:40px;margin-top:-20px;right:-8px}
-  .run{grid-area:2/2;position:relative;top:-6px;justify-content:flex-end;margin:0;padding:0 40px 0 0} /* on the line the name is written on */
+  .run{grid-area:3/1/4/3;margin:-2px 0 12px}
   .run .src{display:none}
   .sopen>header :is(.brand,.run){display:none}
 

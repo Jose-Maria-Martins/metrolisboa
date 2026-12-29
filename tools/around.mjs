@@ -143,6 +143,9 @@ export function route(shape, run) {
 }
 const clock = t => { const [h, m, s] = t.split(':'); return h * 3600 + m * 60 + +s; };
 
+// the lines of Carris Metropolitana at each metro station. at: as in src/stops.js
+export const linesNear = at => Object.fromEntries(Object.entries(at).map(([id, stops]) => [id, [...new Set(stops.flatMap(s => s[3]).map(way => way.split('_')[0]))].sort()]).filter(([, l]) => l.length));
+
 // at each metro station, the nearest stop for each way a bus goes
 export function nearest(station, ways, stops) { // ways: { key: [stop, stop, ...] } -> [[key, stop, metres], ...]
   const out = [];
@@ -261,6 +264,7 @@ async function make(folder) {
   put(`${DIR}/gira.json`, { source: 'EMEL, https://dados.emel.pt', licence: 'CC BY-SA 4.0', date: (file.last_modified || file.created).slice(0, 10), stations: gira });
   put(`${DIR}/lanes.json`, { source: 'Câmara Municipal de Lisboa, https://geodados-cml.hub.arcgis.com', licence: 'CC0 1.0', date: new Date(edited || Date.now()).toISOString().slice(0, 10), ...lanes });
   for (const m of metro) put(`${DIR}/${m.id}.json`, a.at[m.id]);
+  put(`${DIR}/near.json`, linesNear(b.at)); // for the reminders
   put('src/stops.js', `// Made by tools/around.mjs: the stops of Carris Metropolitana near each metro station, as [stop, name, metres, the ways that go on from it]\nexport default ${JSON.stringify(b.at)};\n`);
   const each = metro.map(m => kb[`${DIR}/${m.id}.json`]);
   console.log(`${stops(a.stops).length} stops of Carris, ${stops(b.stops).length} of Carris Metropolitana, ${gira.length} of Gira, ${lanes.own.length + lanes.shared.length} stretches of cycle lane`);

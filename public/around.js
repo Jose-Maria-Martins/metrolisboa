@@ -3,7 +3,7 @@
 // Live positions come from /api/around (src/around.js), and the rest from the files tools/around.mjs makes in around/. Up close buses.js draws the vehicles.
 window.Around = (() => {
   const ALL = ['carris', 'cm', 'gira'], BUS = ['carris', 'cm'];
-  const DOTS = 12.6, LANES = 12.6, BIKES = 13.4, NUMBERS = 14.7, STOPS = 15.4, SOLID = 15.6; // the zoom each thing starts at; SOLID: buses in 3D
+  const DOTS = 12.6, LANES = 12.6, BIKES = 13.4, NUMBERS = 14.7, STOPS = 15.4, SOLID = 15.6, RACKS = 16.3, CLOSE = 18; // the zoom each thing starts at; SOLID and RACKS: buses and Gira's stations in 3D; CLOSE: where one opened from a list is seen
   // what can be taken off the map by itself, in Map and settings
   const PARTS = { carris: ['bus', 'tram', 'numbers', 'stops'], cm: ['bus', 'numbers', 'stops'], gira: ['docks', 'idle', 'lanes', 'quiet'] };
   const OLD = 180, REACH = 5400, FIRST = 5; // seconds a position is worth showing; seconds ahead at a station; rows before "more"
@@ -237,10 +237,10 @@ window.Around = (() => {
     // the number of a line on a small plate, or the sign of a Gira station
     const plates = new Set();
     function plate(name) {
-      const [, kind, line] = name.split(':'), c = document.createElement('canvas'), g = c.getContext('2d'), font = '600 10.500px Inter, system-ui, sans-serif', h = 17, r = kind === 'bus' || kind === 'cm' ? 4.5 : 8.5;
+      const [, kind, line] = name.split(':'), c = document.createElement('canvas'), g = c.getContext('2d'), font = '600 10.500px Inter, system-ui, sans-serif', h = 17, r = kind === 'bus' || kind === 'cm' ? 4.5 : 8.5, f = kind === 'gira' ? 2 : 1.7; // a bus's is smaller, and there are many
       g.font = font;
       const idle = line === '-', count = kind === 'gira' && line && !idle, w = kind === 'gira' ? (count ? Math.ceil(g.measureText(line).width + 31) : 28) : Math.ceil(Math.max(20, g.measureText(line).width + 10));
-      c.width = (w + 2) * 2; c.height = (h + 2) * 2; g.scale(2, 2);
+      c.width = Math.ceil((w + 2) * f); c.height = Math.ceil((h + 2) * f); g.scale(f, f);
       g.beginPath(); g.roundRect(1, 1, w, h, r); g.fillStyle = look(idle ? 'idle' : kind); g.fill();
       g.lineWidth = 1; g.strokeStyle = look(kind === 'cm' ? 'cm-edge' : 'rim'); g.stroke();
       const ink = look(kind + '-ink');
@@ -260,7 +260,7 @@ window.Around = (() => {
       quiet: () => ({ type: 'line', source: 'ar-lanes', minzoom: BIKES, filter: ['==', ['get', 'shared'], true], layout: { 'line-join': 'round' }, paint: { 'line-width': size(BIKES, 0.8, 15, 1.4, 17, 2.6, 20, 7), 'line-dasharray': [2, 1.6] }, seen: ['line', ramp(BIKES, 0.75, 0.8)] }),
       stops: k => ({ type: 'circle', source: 'ar-stops-' + k, minzoom: STOPS, paint: { 'circle-radius': size(STOPS, 1.8, 18, 3.6), 'circle-stroke-width': 1.2 }, seen: ['circle', ramp(STOPS, 0.9, 0.5)] }),
       dots: k => ({ type: 'circle', source: 'ar-' + k, minzoom: DOTS, paint: { 'circle-radius': size(DOTS, 1.6, NUMBERS, 3, 18, 3.6), 'circle-stroke-width': 1 }, seen: ['circle', ramp(DOTS, 0.8, 0.8)] }),
-      signs: k => ({ type: 'symbol', source: 'ar-' + k, minzoom: k === 'gira' ? STOPS - 0.6 : NUMBERS, layout: { 'icon-image': ['get', 'img'], 'icon-size': ['case', ['==', ['get', 'open'], true], 1.4, 1], 'icon-allow-overlap': ['step', ['zoom'], false, 17, true], 'icon-padding': 1, 'symbol-sort-key': ['get', 'sort'] }, paint: {}, seen: ['icon', ramp(k === 'gira' ? STOPS - 0.6 : NUMBERS, 1, 0.4)] })
+      signs: k => ({ type: 'symbol', source: 'ar-' + k, minzoom: k === 'gira' ? STOPS - 0.6 : NUMBERS, layout: { 'icon-image': ['get', 'img'], 'icon-size': ['case', ['==', ['get', 'open'], true], 1.4, 1], 'icon-allow-overlap': ['step', ['zoom'], false, k === 'gira' ? 16 : 15, true], 'icon-padding': 1, 'symbol-sort-key': ['get', 'sort'] }, paint: {}, seen: ['icon', ramp(k === 'gira' ? STOPS - 0.6 : NUMBERS, 1, 0.4)] })
     };
     const PART = { stops: 'stops', signs: 'numbers', lanes: 'lanes', quiet: 'quiet' }, partOf = (part, k) => k === 'gira' && (part === 'dots' || part === 'signs') ? 'docks' : PART[part]; // the switch of each layer
     const partsOf = k => k === 'gira' ? ['lanes', 'quiet', 'dots', 'signs'] : ['stops', 'dots', 'signs'], idOf = (part, k) => `ar-${part}-${k}`;
@@ -272,7 +272,7 @@ window.Around = (() => {
     // everything the map shows of one of them, from what is known now
     function draw(k) {
       const src = map.getSource('ar-' + k); if (!src) return;
-      if (k === 'gira') return src.setData(points((file('gira'), racks()).filter(([id]) => seen(id) || id === dock).map(([id, , lon, lat]) => [[lon, lat], { id, kind: bikes[id]?.[4] ? 'idle' : 'gira', img: plateFor(bikes[id]?.[4] ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira'), open: id === dock, sort: 0 }])));
+      if (k === 'gira') return standing = (file('gira'), racks()).filter(([id]) => seen(id) || id === dock), src.setData(points(standing.map(([id, , lon, lat]) => [[lon, lat], { id, kind: bikes[id]?.[4] ? 'idle' : 'gira', img: plateFor(bikes[id]?.[4] ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira'), open: id === dock, sort: 0 }])));
       const [w, so, e, n] = map.getBounds().toArray().flat(), dx = (e - w) * 0.3, dy = (n - so) * 0.3; // only what is in sight, and a little more
       src.setData(points([...fleet[k]].flatMap(([id, b]) => { const { at } = spotOf(k, b); if (at[0] < w - dx || at[0] > e + dx || at[1] < so - dy || at[1] > n + dy) return []; const [line] = wayOf(k, b), kind = kindOf(k, line); return kindShows(k, kind) || mine?.b === b ? [[at, { id, kind, open: mine?.b === b, sort: mine?.b === b ? -1 : kind === 'tram' ? 0 : 1, ...(line ? { img: plateFor(`ar:${kind}:${line}`) } : {}) }]] : []; })));
     }
@@ -281,10 +281,12 @@ window.Around = (() => {
     let moved = 0, whose = 0, pace = 16, beat = 0; // pace: how long the screen takes from one picture to the next
     function creep() {
       const z = map.getZoom(), up = BUS.filter(k => on.has(k) && fleet[k].size);
-      if (!up.length || z < DOTS || hushed || document.hidden || calm() || (solid.works && z > SOLID + 0.15)) return;
+      if (!up.length || z < DOTS || hushed || document.hidden || calm() || (solid.works && z > SOLID + 0.6)) return;
       if (clock - moved < Math.min(1000, Math.max(z < 13.7 ? 330 : z < NUMBERS ? 170 : 100, pace * 12)) / up.length) return;
       moved = clock; draw(up[whose++ % up.length]);
     }
+    // from where the thing itself is drawn, instead of its dot and its sign
+    const solidAt = (k, part) => !solid.works || part === 'stops' || part === 'lanes' || part === 'quiet' ? 0 : k === 'gira' ? RACKS : SOLID;
     const css = part => part === 'stops' ? { 'circle-color': look('stop'), 'circle-stroke-color': look('stop-edge') } : part === 'lanes' || part === 'quiet' ? { 'line-color': look('lane') } : part === 'dots' ? { 'circle-color': look('bus'), 'circle-stroke-color': look('rim') } : {};
     function colours(k) {
       for (const part of partsOf(k)) { const p = css(part); for (const c in p) map.setPaintProperty(idOf(part, k), c, p[c]); }
@@ -295,7 +297,7 @@ window.Around = (() => {
       for (const part of partsOf(k)) {
         const id = idOf(part, k); if (!map.getLayer(id)) continue;
         const [kind, f] = LAYERS[part](k).seen, v = f(much(k, partOf(part, k)));
-        if (k !== 'gira' && part !== 'stops' && solid.works) v.push(SOLID - 0.2, v.at(-1), SOLID + 0.15, 0); // there the vehicles themselves take over
+        const at = solidAt(k, part); if (at) v.push(at - 0.2, v.at(-1), at + (part === 'signs' ? -0.199 : 0.15), 0); // there the vehicles themselves take over, and at once their signs, or there would be two of each (see rise)
         map.setPaintProperty(id, kind + '-opacity', v); if (kind === 'circle') map.setPaintProperty(id, 'circle-stroke-opacity', v);
       }
     }
@@ -306,7 +308,7 @@ window.Around = (() => {
       if (ready !== true) return; // needs the font for the numbers, and the tracks to go under
       const ground = map.getStyle().layers.find(l => l.id === 'b3d' || l.type === 'symbol').id; // on the street: under the houses, the names and the tracks
       const above = kind => kind === 'line' ? BUS.flatMap(k => ['stops', 'dots'].map(p => idOf(p, k))).find(id => map.getLayer(id)) || ground : ground;
-      if (BUS.some(k => on.has(k)) && !map.getLayer('ar-solid')) map.addLayer(solid.layer, 'trains-gl');
+      if (on.size && !map.getLayer('ar-solid')) map.addLayer(solid.layer, 'trains-gl');
       for (const k of ALL) {
         if (on.has(k)) {
           file(k === 'gira' ? 'gira' : 'map'); if (k === 'gira') file('lanes');
@@ -316,7 +318,7 @@ window.Around = (() => {
             if (map.getLayer(id)) continue;
             const soft = { duration: calm() ? 0 : 300, delay: 0 };
             layer.paint = { ...layer.paint, [kind + '-opacity']: seen[1](0), [kind + '-opacity-transition']: soft, ...(kind === 'circle' ? { 'circle-stroke-opacity': seen[1](0), 'circle-stroke-opacity-transition': soft } : {}) };
-            if (k !== 'gira' && part !== 'stops' && solid.works) layer.maxzoom = SOLID + 0.15;
+            if (solidAt(k, part)) layer.maxzoom = solidAt(k, part) + (part === 'signs' ? 1 : 0.15); // the signs are in their place before they are seen again
             map.addLayer({ id, source, ...layer }, part === 'signs' ? 'trains-gl' : above(kind)); // the numbers go over the tracks: many buses run right above the metro
           }
           const l = k === 'gira' && files.lanes?.data;
@@ -331,7 +333,7 @@ window.Around = (() => {
             for (const part of partsOf(k)) map.removeLayer(idOf(part, k));
             for (const s of new Set(partsOf(k).map(p => LAYERS[p](k).source))) map.removeSource(s);
             fleet[k]?.clear(); if (k === 'gira') drawn = false;
-            if (!BUS.some(k => on.has(k)) && map.getLayer('ar-solid')) map.removeLayer('ar-solid');
+            if (!on.size && map.getLayer('ar-solid')) map.removeLayer('ar-solid');
           }, calm() ? 0 : 400);
         }
       }
@@ -358,6 +360,74 @@ window.Around = (() => {
     const rgb = c => { const n = c.length === 4 ? [...c.slice(1)].map(x => x + x) : c.slice(1).match(/../g); return n.map(x => parseInt(x, 16) / 255); };
     let paints = {}; // the colours of the bodies
     const DARK = [0.05, 0.06, 0.08], BEAM = [1, 0.96, 0.82], MPP = 40075016.686 * Math.cos(38.745 * Math.PI / 180) / 512;
+    // ---------- Gira's stations: a row of docks along the street, the bikes pointing at it, as they stand in the city ----------
+    // Nobody says which way each one faces, so it is asked of the streets on the map, once: { at: [x, y] in metres, dir, T: when it was known }
+    const faces = new Map(); let looking = 0, standing = [];
+    const ROADS = { primary: 0, secondary: 0, tertiary: 0, trunk: 0, minor: 0, service: 8, track: 15, path: 14 }; // metres a kind of street counts as farther
+    function face(s) {
+      const p = TL.toXY([s[2], s[3]]), q = map.project([s[2], s[3]]), r = Math.min(400, 60 * 2 ** map.getZoom() / MPP), layers = ['highway_minor', 'highway_path', 'highway_major_inner', 'highway_major_casing'].filter(l => map.getLayer(l));
+      let best = null, least = 60;
+      for (const f of map.queryRenderedFeatures([[q.x - r, q.y - r], [q.x + r, q.y + r]], { layers })) {
+        const more = ROADS[f.properties.class] ?? 20;
+        for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) {
+          for (let i = 1, a = TL.toXY(line[0]); i < line.length; i++) {
+            const b = TL.toXY(line[i]), x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (l * l))), dx = a[0] + x * t - p[0], dy = a[1] + y * t - p[1], d = Math.hypot(dx, dy);
+            if (d + more < least && l > 1) { least = d + more; const side = dx * -y + dy * x < 0 ? -1 : 1; best = { dir: [-y / l * side, x / l * side], d }; }
+            a = b;
+          }
+        }
+      }
+      if (!best && !map.areTilesLoaded()) return;
+      const { dir, d } = best || { dir: [0, 1], d: 99 }, back = Math.max(0, 5 - d); // off the middle of the street
+      faces.set(s[0], { at: [p[0] - dir[0] * back, p[1] - dir[1] * back], dir, T: clock });
+    }
+    // the bikes of each: one that comes or goes fades
+    const rows = new Map();
+    function stallsOf(s) {
+      const b = bikes[s[0]], docks = Math.min(60, b?.[8] || s[6] || 12), key = b && !b[4] ? `${docks}/${b[0]}/${b[1]}` : `${docks}`, r = rows.get(s[0]);
+      if (r?.key === key) return r;
+      const now = { key, says: b && !b[4] ? Docks.stalls(s[0], docks, b[0], b[1]) : new Array(docks).fill(0), was: r ? r.says : null, T: clock };
+      rows.set(s[0], now); return now;
+    }
+    let green = null, idleGrey = null;
+    function drawRacks(z, box, night) {
+      const a0 = hushed || !shows('gira', 'docks') ? 0 : Math.min(1, (z - RACKS + 0.2) / 0.35), up = rise(z, RACKS); if (a0 <= 0) return;
+      const px = MPP / 2 ** z, s = Math.max(1, Math.min(2.4, 46 * px / 12)), [w, e, so, n] = box, lost = [];
+      green ||= rgb(look('gira')); idleGrey ||= rgb(look('idle'));
+      solid.docks(s, px / s);
+      for (const st of standing) {
+        const [id, , lon, lat] = st; if (lon < w || lon > e || lat < so || lat > n) continue;
+        const open = id === dock, off = !!bikes[id]?.[4], sign = off ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira', own = TL.toXY([lon, lat]), low = [...own, ground(own)], clear = dimmed && !open ? 0.35 : 1;
+        const f = faces.get(id); if (!f) { lost.push(st); signAt(sign, low, low, 0, clear, open, 25); continue; } // its sign is there from the start
+        const alpha = a0 * (dimmed && !open ? 0.35 : 1) * Math.min(1, (clock - f.T) / 400), row = stallsOf(st), count = row.says.length, step = Docks.PITCH * s, [dx, dy] = f.dir, rx = dy, ry = -dx, half = count * step / 2;
+        const [cx, cy] = f.at, put = i => { const u = (i + 0.5) * step - half; return [cx + rx * u, cy + ry * u]; }, ends = [ground([cx + rx * half, cy + ry * half]), ground([cx - rx * half, cy - ry * half])], colour = off ? idleGrey : green, turn = Math.min(1, (clock - row.T) / 600);
+        const mid = (ends[0] + ends[1]) / 2;
+        if (open) solid.flat(3, cx, cy, dx, dy, half + 2.4 * s, half + 2.4 * s, green, 0.5 * alpha, mid);
+        solid.flat(0, cx, cy, dx, dy, 1.7 * s, half + 1.1 * s, DARK, 0.4 * alpha, mid);
+        if (night && !off) solid.flat(2, cx, cy, dx, dy, 3 * s, half + 1.5 * s, BEAM, 0.22 * alpha, mid);
+        for (let i = 0; i < count; i++) {
+          const [x, y] = put(i), zg = ends[1] + (ends[0] - ends[1]) * (i + 0.5) / count, is = row.says[i], had = row.was ? row.was[i] : is;
+          solid.part('dock', x, y, dx, dy, colour, alpha, zg, [is, off ? 0 : 1, i]);
+          const seen = (is === 1 ? 1 : 0) * turn + (had === 1 ? 1 : 0) * (1 - turn);
+          if (seen > 0.01) solid.part('bike', x, y, dx, dy, colour, alpha * seen, zg, [is, 1, i]);
+        }
+        solid.part('column', cx + rx * (half + 0.8 * s), cy + ry * (half + 0.8 * s), dx, dy, colour, alpha, ends[0], [0, off ? 0 : 1, 0]);
+        const box = signAt(sign, low, [cx, cy, mid + 1.75 * s], up * Math.min(1, (clock - f.T) / 400), clear, open, 25), p = solid.screen(cx, cy, mid + 0.6 * s), o = solid.screen(cx + rx * half, cy + ry * half, mid + 0.6 * s), o2 = solid.screen(cx - rx * half, cy - ry * half, mid + 0.6 * s);
+        if (p) drawnNow.push({ k: 'gira', id, x: p[0], y: p[1], r: 12, ends: o && o2 && [o, o2], box });
+        if (turn < 1 || clock - f.T < 400) map.triggerRepaint();
+      }
+      if (lost.length && clock - looking > 350) { looking = clock; setTimeout(() => { for (const x of lost) face(x); map.triggerRepaint(); }); } // never while the map is being drawn
+    }
+    // There is one sign for each thing at any time. Where 3D begins the one on the map goes and the one drawn here takes its place, at the same
+    // point and of the same size; from there it climbs to the top of what it names, and comes down again on the way out.
+    // z: the zoom, from: where that kind of 3D begins. 0 on the ground, 1 at the top
+    const rise = (z, from) => { const f = Math.max(0, Math.min(1, (z - from + 0.2) / 0.5)); return f * f * (3 - 2 * f); };
+    // low, high: [x, y, z] of the two ends. Returns where the sign can be clicked
+    function signAt(name, low, high, up, alpha, open, half) {
+      const [x, y, z] = low.map((a, i) => a + (high[i] - a) * up), big = open ? 1.4 - 0.15 * up : 1, q = solid.screen(x, y, z);
+      solid.plate(name, plate, x, y, z, alpha, big, up);
+      return q && [q[0] - half * big, q[1] - (11 + 12 * up) * big, q[0] + half * big, q[1] + 11 * big - (2 + 11 * big) * up];
+    }
     let drawnNow = []; // what is on screen: { k, id, x, y: the middle of the body, r, box: of its number }
     const solid = window.BusLayer.create({ id: 'ar-solid', fill() {
       drawnNow = [];
@@ -380,12 +450,13 @@ window.Around = (() => {
           solid.flat(0, x, y, ...dir, h + 0.6 * s, (wide + 0.75) * s, DARK, 0.45 * alpha, zm);
           if (z > 16.4) solid.flat(1, x + dir[0] * (h + 9 * s), y + dir[1] * (h + 9 * s), ...dir, 9 * s, 2.6 * s, BEAM, (night ? 0.7 : 0.4) * alpha, zf);
           solid.body(shape, x, y, ...dir, paints[kind][0], alpha, zf, zb, paints[kind][1]);
-          const top = zm + (tall + 1.3) * s, big = open ? 1.25 : 1, p = solid.screen(x, y, zm + tall / 2 * s), q = solid.screen(x, y, top), o = solid.screen(x + dir[0] * h, y + dir[1] * h, zm + tall / 2 * s);
+          const p = solid.screen(x, y, zm + tall / 2 * s), o = solid.screen(x + dir[0] * h, y + dir[1] * h, zm + tall / 2 * s);
           const says = line && (open || shows(k, 'numbers'));
-          if (says) solid.plate(`ar:${kind}:${line}`, plate, x, y, top, alpha, big);
-          if (p && q) drawnNow.push({ k, id, x: p[0], y: p[1], r: Math.max(12, o ? Math.hypot(o[0] - p[0], o[1] - p[1]) : 0), box: says ? [q[0] - 20 * big, q[1] - 26 * big, q[0] + 20 * big, q[1] - 2] : null });
+          const box = says ? signAt(`ar:${kind}:${line}`, [cx, cy, zm], [x, y, zm + (tall + 1.3) * s], rise(z, SOLID), alpha / a0, open, 17) : null;
+          if (p) drawnNow.push({ k, id, x: p[0], y: p[1], r: Math.max(12, o ? Math.hypot(o[0] - p[0], o[1] - p[1]) : 0), box });
         }
       }
+      if (on.has('gira')) drawRacks(z, [w, e, so, n], night);
       return night;
     } });
 
@@ -408,27 +479,42 @@ window.Around = (() => {
       const { k, b } = one;
       return { key, p: {}, bus: true, pose() { const { at, dir } = spotOf(k, b); return { center: at, bearing: Math.atan2(dir[0], dir[1]) * 180 / Math.PI }; } };
     }
-    // its line on the street: strong ahead, faint behind
-    let wayAt = null;
+    // its line on the street: strong ahead, and it fades away under the bus. The line itself is laid once; what moves is its gradient, on
+    // every frame, because cutting the line again as the bus goes took it away in pieces
+    let laid = null, passed = 0, wayAt = null, wayDue = 0; // the line on the map, how many stops are behind, the metres and the time of the last gradient
+    const north = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI; // the map measures a line in its own projection
     function way(fresh) {
       if (ready !== true || !map.getLayer('ar-solid')) return;
-      const r = mine && roadOf(mine.k, mine.b.way), src = map.getSource('ar-way');
-      if (!r) { if (src && wayAt !== null) { wayAt = null; src.setData(points([])); } return; }
+      const r = mine && roadOf(mine.k, mine.b.way);
+      if (!r) { if (laid) { laid = null; for (const id of ['ar-way', 'ar-way-stops']) map.getSource(id)?.setData(points([])); } return; }
       const m = mine.b.go?.r ? spot(mine.b, clock).m : null;
-      if (!fresh && wayAt !== null && Math.abs((m ?? -1) - wayAt) < 1.5) return;
-      wayAt = m ?? -1;
-      if (!src) {
-        const soft = { 'line-cap': 'round', 'line-join': 'round' };
-        map.addSource('ar-way', { type: 'geojson', data: points([]) });
-        map.addLayer({ id: 'ar-way-line', source: 'ar-way', type: 'line', filter: ['==', ['geometry-type'], 'LineString'], layout: soft, paint: { 'line-width': size(11, 2.5, 15, 5, 17, 9, 19, 22), 'line-opacity': ['case', ['get', 'past'], 0.28, 0.85] } }, 'ar-solid');
-        map.addLayer({ id: 'ar-way-stops', source: 'ar-way', type: 'circle', minzoom: 13, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': size(13, 1.5, 16, 3.5, 19, 7), 'circle-stroke-width': size(13, 1, 17, 2.2), 'circle-opacity': ['case', ['get', 'past'], 0.4, 1], 'circle-stroke-opacity': ['case', ['get', 'past'], 0.3, 1] } }, 'ar-solid');
+      if (!fresh && laid === r && Math.abs((m ?? -1) - wayAt) < 0.05) return;
+      if (!fresh && map.terrain && performance.now() < wayDue) return; // there each change draws the ground again
+      wayDue = performance.now() + 250; wayAt = m ?? -1;
+      if (!map.getSource('ar-way')) {
+        laid = null; map.addSource('ar-way', { type: 'geojson', lineMetrics: true, data: points([]) }); map.addSource('ar-way-stops', { type: 'geojson', data: points([]) });
+        map.addLayer({ id: 'ar-way-line', source: 'ar-way', type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': size(11, 2.5, 15, 5, 17, 9, 19, 22) } }, 'ar-solid');
+        map.addLayer({ id: 'ar-way-stops', source: 'ar-way-stops', type: 'circle', minzoom: 13, paint: { 'circle-radius': size(13, 1.5, 16, 3.5, 19, 7), 'circle-stroke-width': size(13, 1, 17, 2.2), 'circle-opacity': ['case', ['get', 'past'], 0.4, 1], 'circle-stroke-opacity': ['case', ['get', 'past'], 0.3, 1] } }, 'ar-solid');
       }
-      const c = look(kindOf(mine.k, wayOf(mine.k, mine.b)[0]) === 'cm' ? 'cm-edge' : kindOf(mine.k, wayOf(mine.k, mine.b)[0]));
-      map.setPaintProperty('ar-way-line', 'line-color', c); map.setPaintProperty('ar-way-stops', 'circle-stroke-color', c); map.setPaintProperty('ar-way-stops', 'circle-color', look('stop'));
-      const here = m ?? 0, i = r.along.findIndex(x => x > here), at = pointAt(r, here), line = (coordinates, past) => coordinates.length > 1 ? [{ type: 'Feature', properties: { past }, geometry: { type: 'LineString', coordinates } }] : [];
-      map.getSource('ar-way').setData({ type: 'FeatureCollection', features: [...line(m === null || i < 0 ? [] : [...r.pts.slice(0, i), at], true), ...line(i < 0 ? [] : [at, ...r.pts.slice(i)], false), ...points(r.stops.map(s => [pointAt(r, s[1]), { past: m !== null && s[1] < here }])).features] });
+      const kind = kindOf(mine.k, wayOf(mine.k, mine.b)[0]), c = look(kind === 'cm' ? 'cm-edge' : kind), n = m === null ? 0 : r.stops.filter(s => s[1] < m).length;
+      if (laid !== r) {
+        if (!r.far) { r.far = [0]; r.pts.forEach((p, i) => { if (i) r.far.push(r.far[i - 1] + Math.hypot(p[0] - r.pts[i - 1][0], north(p[1]) - north(r.pts[i - 1][1]))); }); }
+        map.getSource('ar-way').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: r.pts } });
+      }
+      if (fresh || laid !== r || n !== passed) {
+        map.setPaintProperty('ar-way-stops', 'circle-stroke-color', c); map.setPaintProperty('ar-way-stops', 'circle-color', look('stop'));
+        map.getSource('ar-way-stops').setData(points(r.stops.map((s, i) => [pointAt(r, s[1]), { past: i < n }])));
+      }
+      laid = r; passed = n;
+      const tone = a => `rgba(${rgb(c).map(x => Math.round(x * 255))},${a})`;
+      let from = -2, to = -1; // away from its line: all of it is still to come
+      if (m !== null) {
+        const i = Math.min(r.pts.length - 1, Math.max(1, r.along.findIndex(x => x > m))), f = (m - r.along[i - 1]) / (r.along[i] - r.along[i - 1] || 1), all = r.far.at(-1), here = (r.far[i - 1] + (r.far[i] - r.far[i - 1]) * f) / all;
+        const half = Math.max(6, 13.5 * MPP / 2 ** map.getZoom()) / r.len; // half a bus, as it is drawn
+        from = here - half * 4; to = here + half;
+      }
+      map.setPaintProperty('ar-way-line', 'line-gradient', ['interpolate', ['linear'], ['line-progress'], from, tone(0.22), to, tone(0.85)], { validate: false });
     }
-    setInterval(() => { if (mine && !document.hidden) way(); }, 200);
 
     // all the page and the card say about it
     function trip() {
@@ -442,19 +528,20 @@ window.Around = (() => {
     const bar = (x, time) => x.from && x.next.length ? `<div class="prog" style="${tint(x.kind)}"><div><i style="width:${(x.part * 100).toFixed(1)}%"></i></div><p><span>${esc(x.from)}</span><span>${esc(x.next[0][0])}</span>${time ? `<b>${inMin(x.next[0][1])}</b>` : ''}</p></div>` : '';
     const status = x => { const w = t(); return x.lost ? w.lost : x.next.length ? w.nextStop(esc(x.next[0][0]), inMin(x.next[0][1])) : x.loading ? w.loading : w.offWay; };
     // its page in the panel: the same parts as a train's
-    function view({ all, follow, back, icon }) {
+    function view({ all, follow, back, icon, when }) {
       const w = t(), tr = texts(), x = mine && trip();
       if (!x) return `<div class="vh" data-grip>${back}<h2 class="grow">${w.lostHead}</h2></div><p class="fine" data-peek>${w.lost}</p>`;
-      const long = x.next.length > 6, few = all || !long ? x.next : x.next.slice(0, 5);
+      const long = x.next.length > 6, few = long ? x.next.slice(0, 5) : x.next, row = ([name, s]) => `<li><div><span class="grow">${esc(name)}</span>${mins(s)}</div></li>`;
       return `<div class="vh ar-vh" data-grip>${back}${x.line ? sign(x.k, x.line) : ''}<h2 class="grow">${esc(x.head ? tr.to(x.head) : w.names[x.k])}</h2></div>
         <p class="state" style="${tint(x.kind)}"><span class="dot${x.lost ? ' ring' : ''}"></span><span>${status(x)}</span></p>
         ${bar(x)}
         ${tellOf(x.k, x.line)}<p class="ar-seen">${w.kinds[x.kind === 'cm' ? 'bus' : x.kind]} · ${w.names[x.k]} · ${w.seen(x.age)}</p>
         <div class="acts" data-peek>${x.lost && !follow ? '' : `<button class="btn${follow ? '' : ' main'}" data-follow>${icon}${follow ? tr.stopFollow : tr.follow}</button>`}</div>
-        ${x.next.length ? `<div class="cap ar-cap"><h3>${w.nextStops}</h3><span>${w.estimate}</span></div>
-        <ol class="next ar-next${few === x.next && !x.more ? '' : ' cut'}" style="${tint(x.kind)}">${few.map(([name, s]) => `<li><div><span class="grow">${esc(name)}</span>${mins(s)}</div></li>`).join('')}</ol>
+        ${x.next.length ? `<div class="cap ar-cap"><h3>${w.nextStops}</h3><span>${w.estimate}</span>${when}</div>
+        <ol class="next ar-next${long ? ' long' + (all ? ' open' : '') : x.more ? ' cut' : ''}" style="${tint(x.kind)}">${few.map(row).join('')}</ol>
+        ${long ? `<div class="ar-rest${all ? ' on' : ''}"><div><ol class="next ar-next on${x.more ? ' cut' : ''}" style="${tint(x.kind)}">${x.next.slice(5).map(row).join('')}</ol>${x.more ? `<p class="fine">${w.beyond(x.more)}</p>` : ''}</div></div>` : ''}
         ${long ? `<button class="rest" data-all aria-expanded="${all}"><span class="grow">${esc(all ? tr.fewerStops : w.moreStops(x.next.length - few.length, x.more, x.head))}</span>${icons.chev}</button>` : ''}
-        ${x.more && (all || !long) ? `<p class="fine">${w.beyond(x.more)}</p>` : ''}` : ''}
+        ${x.more && !long ? `<p class="fine">${w.beyond(x.more)}</p>` : ''}` : ''}
         <p class="foot">${w.foot(w.names[x.k])}</p>`;
     }
     // the card of a ride, on computers
@@ -464,7 +551,7 @@ window.Around = (() => {
     }
 
     // ---------- the page of a Gira station ----------
-    function viewDock(id, { back, way: arrow }) {
+    function viewDock(id, { back, way: arrow, bell }) {
       const w = t(), tr = texts(), s = racks().find(x => x[0] === id), n = bikes[id];
       if (!s) return `<div class="vh" data-grip>${back}<h2 class="grow">Gira</h2></div><p class="fine" data-peek>${files.gira?.bad ? w.none : w.wait}</p>`;
       const [, name, lon, lat, from, to, docks] = s, { sec } = now(), at = x => x.split(':').reduce((h, m) => h * 60 + +m, 0) * 60;
@@ -482,7 +569,7 @@ window.Around = (() => {
       }
       return `<div class="vh ar-vh" data-grip>${back}${n?.[4] ? glyph('gira').replace('gira"', 'gira idle"') : glyph('gira')}<h2 class="grow">${esc(name)}</h2></div>
         <div class="under"><p>${w.giraNo(id)}</p>${state}
-        <div class="acts" data-peek><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${lat.toFixed(6)},${lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${arrow}${tr.directions}</a></div></div>
+        <div class="acts" data-peek><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${lat.toFixed(6)},${lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${arrow}${tr.directions}</a>${bell(id)}</div></div>
         <div class="ar"><div class="way">${docks || n?.[8] ? row(w.docks, docks || n[8]) : ''}${from ? row(`${w.hours}<small>${isOpen ? w.isOpen : w.isShut}</small>`, `${from} – ${to}`) : ''}</div>
         <div class="way"><h3>${w.nearMetro}</h3><button class="go" data-station="${metro[1].id}">${metro[1].lines.map(badge).join('')}<span class="grow">${esc(metro[1].name)}</span><span class="in"><b>${far(metro[0])}</b></span></button></div></div>`;
     }
@@ -499,6 +586,16 @@ window.Around = (() => {
     const glyph = k => GLYPHS[k]();
     const NETS = ['gira', 'carris', 'cm'];
     const tiles = () => { const l = NETS.filter(k => on.has(k)), w = t(); return l.length ? `<div class="ar-tiles" data-peek>${l.map(k => `<button data-net="${k}" aria-label="${w.names[k]}">${glyph(k)}<span>${w.tiles[k]}</span></button>`).join('')}</div>` : ''; };
+    // how many of each are out there, for the top of home: only of what is on, and once it is known. Trams aren't buses
+    function counts() {
+      const out = [], buses = BUS.filter(k => on.has(k) && shows(k, 'bus')).reduce((n, k) => n + [...fleet[k].values()].filter(b => !['tram', 'lift'].includes(kindOf(k, wayOf(k, b)[0]))).length, 0);
+      if (buses) out.push(['buses', buses]);
+      if (!on.has('gira')) return out;
+      const known = Object.values(bikes), docks = (file('gira'), racks()).filter(s => seen(s[0])).length;
+      if (known.length) out.push(['bikes', known.reduce((n, b) => n + b[0], 0)]);
+      if (docks) out.push(['docks', docks]);
+      return out;
+    }
     // the nearest ones keep their order until the map has moved a little, so nothing runs away from the finger
     let order = null; // { k, at, ids }
     const RIGHT = 12;
@@ -564,10 +661,11 @@ window.Around = (() => {
       tell(); c.offsetWidth; c.classList.add('on');
     }
     // what is under the mouse or the finger; vehicles first, then Gira, then stops
+    const beside = (x, y, [ax, ay], [bx, by]) => { const u = bx - ax, v = by - ay, f = Math.max(0, Math.min(1, ((x - ax) * u + (y - ay) * v) / (u * u + v * v || 1))); return Math.hypot(ax + u * f - x, ay + v * f - y); }; // from a point to a stretch
     function at({ x, y }, r) {
       if (hushed) return null;
       let best = null, least = Infinity;
-      for (const v of drawnNow) { const b = v.box, d = b && x > b[0] - r && x < b[2] + r && y > b[1] - r && y < b[3] + r ? 0 : Math.hypot(v.x - x, v.y - y); if (d < v.r + r && d < least) { least = d; best = { k: v.k, kind: 'vehicle', id: v.id }; } }
+      for (const v of drawnNow) { const b = v.box, d = b && x > b[0] - r && x < b[2] + r && y > b[1] - r && y < b[3] + r ? 0 : v.ends ? beside(x, y, ...v.ends) : Math.hypot(v.x - x, v.y - y); if (d < v.r + r && d < least) { least = d; best = { k: v.k, kind: v.k === 'gira' ? 'gira' : 'vehicle', id: v.id }; } }
       if (best) return best;
       const close = solid.works && map.getZoom() > SOLID, layers = ALL.filter(k => on.has(k)).flatMap(k => partsOf(k).filter(p => (p === 'dots' || (partOf(p, k) !== 'lanes' && partOf(p, k) !== 'quiet' && shows(k, partOf(p, k)))) && (k !== 'gira' || shows(k, 'docks')) && !(close && k !== 'gira' && p !== 'stops')).map(p => idOf(p, k))).filter(id => map.getLayer(id));
       if (!layers.length) return null;
@@ -615,7 +713,7 @@ window.Around = (() => {
         else if (a.data === false) notes.push(w.noneOf(w.names.cm)); else wait = true;
       }
       rows.sort((a, b) => a.wait - b.wait);
-      const list = rows.map(r => `<div class="go none">${sign(r.k, r.line)}<span class="grow">${esc(r.head)}<small>${r.m} m · ${esc(r.stop)}</small></span>${r.live ? `<span class="in live"><span class="dot"></span><span class="sr">${w.live}</span>${mins(r.wait)}</span>` : `<span class="in at"><b>${hhmm(Math.floor(r.at / 60) * 60)}</b><small>${w.timetable}</small></span>`}</div>`);
+      const list = rows.map(r => `<div class="go none">${sign(r.k, r.line)}<span class="grow">${esc(r.head)}<small>${r.m} m · ${esc(r.stop)}</small></span>${r.live ? `<span class="in live"><span class="dot"></span><span class="sr">${w.live}</span>${mins(r.wait)}</span>` : `<span class="in at">${mins(r.wait)}<small>${w.timetable}</small></span>`}</div>`);
       const g = (file('gira'), racks()).filter(x => seen(x[0])).map(x => [metres([s.lon, s.lat], [x[2], x[3]]), x]).sort((a, b) => a[0] - b[0])[0];
       return `<div class="ar">${BUS.some(k => on.has(k)) ? `<div class="way"><h3>${w.near}</h3>${list.slice(0, FIRST).join('') || (notes.length ? '' : `<p class="note">${wait ? w.wait : w.noBuses}</p>`)}${tail(s.id, list.slice(FIRST).join(''), list.length - FIRST)}${notes.map(n => `<p class="note">${n}</p>`).join('')}</div>` : ''}
         ${g ? `<div class="way"><h3>${w.nearGira}</h3><button class="go" data-ar-dock="${g[1][0]}">${bikeOf(bikes[g[1][0]]?.[4])}<span class="grow">${esc(g[1][1])}${free(g[1][0]) ? `<small>${free(g[1][0])}</small>` : ''}</span><span class="in"><b>${g[0] < 995 ? Math.max(10, Math.round(g[0] / 10) * 10) : (g[0] / 1000).toFixed(1).replace('.', w.dec)}</b><small>${g[0] < 995 ? 'm' : 'km'}</small></span></button></div>` : ''}</div>`;
@@ -625,7 +723,7 @@ window.Around = (() => {
       const b = e.target.closest('[data-around],[data-ar-part],[data-ar-dock],[data-ar-ride],[data-ar-more]'); if (!b) return;
       if (b.dataset.around) toggle(b.dataset.around); else if (b.dataset.arPart) togglePart(b.dataset.arPart);
       else if (b.dataset.arRide) openRide(b.dataset.arRide, true);
-      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) openDock(s[0], { lon: s[2], lat: s[3] }); }
+      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) openDock(s[0], { lon: s[2], lat: s[3], zoom: CLOSE }); }
       else { more = more === b.dataset.arMore ? null : b.dataset.arMore; render(); }
     });
     document.fonts?.load('600 10.5px Inter').catch(() => {}).then(() => { ready = 'fonts'; if (map.getLayer('track')) { ready = true; paint(); } });
@@ -641,7 +739,7 @@ window.Around = (() => {
         if (!ready) return;
         ready = true;
         for (const p of plates) map.updateImage(p, plate(p));
-        solid.forget(); paints = {};
+        solid.forget(); paints = {}; green = idleGrey = null;
         paint(); way(true);
         for (const id of ['ar-way-line', 'ar-way-stops', 'ar-solid']) if (map.getLayer(id)) map.moveLayer(id, 'trains-gl');
         for (const k of ALL) if (has(k)) map.moveLayer(idOf('signs', k), 'trains-gl'); // the tracks have just been put there
@@ -652,14 +750,21 @@ window.Around = (() => {
       tap(p) {
         const c = at(p, matchMedia('(pointer:coarse)').matches ? 16 : 7);
         if (c?.kind === 'stop') open(c); else shut();
-        if (c?.kind === 'vehicle') openRide(keyOf(c.k, c.id)); else if (c?.kind === 'gira') openDock(c.id);
+        if (c?.kind === 'vehicle') openRide(keyOf(c.k, c.id), true); else if (c?.kind === 'gira') openDock(c.id);
         return !!c;
       },
-      shut, pick, ride, view, rideCard, viewDock, viewNet, whole, tiles, notices,
+      // for notifications: the lines of Carris Metropolitana at each metro station, or null until they are here; a line with where it goes; Gira's stations
+      linesNear: () => file('near').data,
+      busName(line) { const ways = file('map').data?.cm.ways || {}, to = [...new Set(Object.values(ways).filter(w => w[0] === line).map(w => w[1]))]; return to.length ? `${line} · ${to.slice(0, 2).join(' / ')}` : line; },
+      sign: line => sign('cm', line),
+      dockList: () => (file('gira'), racks()).map(s => [s[0], s[1]]).sort((a, b) => a[1].localeCompare(b[1], 'pt') || a[0] - b[0]),
+      dockName: id => esc((file('gira'), racks()).find(s => s[0] === id)?.[1] || t().giraNo(id)),
+      goDock(id, tries = 25) { const s = (file('gira'), racks()).find(s => s[0] === id); if (s) openDock(id, { lon: s[2], lat: s[3], zoom: CLOSE }); else if (tries) setTimeout(() => this.goDock(id, tries - 1), 300); },
+      shut, pick, ride, view, rideCard, viewDock, viewNet, whole, tiles, counts, notices,
       unfold(key) { if (key && notes()?.findIndex(n => noteKey(n) === key) >= NOTES) more = 'notices'; },
       has: k => on.has(k), any: () => on.size > 0,
       partial: () => [...cut].some(id => on.has(id.split('.')[0])),
-      step(T) { clock = T; creep(); },
+      step(T) { clock = T; creep(); if (mine) way(); },
       // on every picture of the screen, also those where nothing is drawn again
       beat(T) { pace += (Math.min(T - beat, 200) - pace) * 0.05; beat = T; }
     };
