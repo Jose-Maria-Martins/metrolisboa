@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' wss://metropolitano.pt wss://metrolisboa.jose-maria-martins.workers.dev https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://cloudflareinsights.com; font-src 'self'; worker-src 'self' blob:; child-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' wss://metropolitano.pt wss://metrolisboa.jose-maria-martins.workers.dev https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://cloudflareinsights.com; font-src 'self'; worker-src 'self' blob:; child-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

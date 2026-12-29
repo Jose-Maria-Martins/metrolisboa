@@ -5,7 +5,7 @@ Metro's API  <-  one Durable Object  ->  /api/live  ->  every browser
               about every 10 s, shared     one WebSocket per visit
 ```
 
-Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and sends the answer to everyone. The last answer lives only in memory.
+Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and sends the answer to everyone. The last answer lives only in memory. While someone waits for notifications it also asks once a minute during service hours, with nobody on the page.
 
 Each visit opens one WebSocket, so it costs one request however long it lasts. Page files are free on Cloudflare. A hidden tab disconnects. A browser that can't open a WebSocket asks `/api/live` with a normal request instead, at most every 30 seconds or so. One address can hold 200 connections, and only this site's own pages can open them.
 
@@ -13,13 +13,22 @@ If you move the site to another domain, change the `wss://` address in `public/_
 
 The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`. Each line decides for itself: one that Metro stops listing, without a notice, follows the timetable while the others stay live.
 
+## Notifications
+
+`public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
+
+On Cloudflare's free plan one run can make 50 requests to other sites, so many people at once need the paid plan.
+
 ## Files
 
-- `src/worker.js`: serves `/api/live` and talks to Metro.
+- `src/worker.js`: serves `/api/live` and `/api/push`, and talks to Metro.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
+- `src/push.js`: notifications: what is news on a line, which trips are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
+- `public/notify.js` and `public/sw.js`: notifications in the browser, and the favourite trips.
+- `public/routes.js`: the way from one station to another. Used by the page and by `src/push.js`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.
-- `public/sheet.js`: the bottom sheet on phones: its three stops, dragging and flicks.
+- `public/sheet.js`: the bottom sheet on phones: its four stops, dragging and flicks.
 - `public/alerts.js`: turns Metro's notices (`lines` in the live data) into the kind of problem, its cause and the closed stretch. The phrases come from [disturbancesmlx](https://github.com/underlx/disturbancesmlx). Tested in `test/alerts.test.mjs`.
 - `public/symbols.js`: the symbols of the four lines (gull, sunflower, caravel, compass rose) as vectors, used with `<use href="#sym-A">`. They belong to Metropolitano de Lisboa.
 - `public/mapstyle.js`: the colours of the map, light and dark, and the terrain map. Heights come from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, and load only when someone picks Terrain.

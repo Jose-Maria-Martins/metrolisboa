@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, renameSync } from 'node:fs';
 import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
 
 const PUBLIC = new URL('../public/', import.meta.url);
@@ -11,6 +11,7 @@ const PORT = Number(process.env.PORT ?? 8080);
 const IP_HEADER = (process.env.IP_HEADER || 'x-forwarded-for').toLowerCase();
 const PER_IP = 200, MAX = 20000; // open connections, the same limits as in src/worker.js
 const PING = 30000;
+const DATA = process.env.DATA_DIR; // where notifications are kept; without it they last until the server stops
 
 // ---- Cloudflare's part
 
@@ -18,12 +19,28 @@ const SHIM = 'data:text/javascript,export class DurableObject { constructor(ctx,
 registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: SHIM, shortCircuit: true } : next(name, ctx) });
 const { default: worker, Live } = await import('../src/worker.js');
 
+// storage: one small file, written whole each time. It holds the key that signs notifications, so only we may read it
+const FILE = DATA && `${DATA}/store.json`;
+let kept = new Map(), canWrite = !!DATA;
+if (DATA) try { kept = new Map(Object.entries(JSON.parse(readFileSync(FILE, 'utf8')))); } catch (e) {
+  if (e.code !== 'ENOENT') { console.error(`${FILE} can't be read: ${e.message}`); try { renameSync(FILE, `${FILE}.broken`); } catch {} }
+}
+function write() {
+  if (!canWrite) return;
+  try { writeFileSync(`${FILE}.new`, JSON.stringify(Object.fromEntries(kept)), { mode: 0o600 }); renameSync(`${FILE}.new`, FILE); }
+  catch (e) { canWrite = false; console.error(`Notifications won't survive a restart, ${DATA} can't be written: ${e.message}`); }
+}
+
 const sockets = new Set();
 let alarmAt = null, timer;
 const ctx = {
   waitUntil: p => void Promise.resolve(p).catch(e => console.error(e.message)),
   getWebSockets: ip => [...sockets].filter(s => ip === undefined || s.ip === ip),
   storage: {
+    get: async k => structuredClone(kept.get(k)),
+    put: async (k, v) => { kept.set(k, structuredClone(v)); write(); },
+    delete: async k => { if (kept.delete(k)) write(); },
+    list: async ({ prefix }) => new Map([...kept].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])),
     getAlarm: async () => alarmAt,
     setAlarm: async at => {
       clearTimeout(timer);
@@ -39,6 +56,7 @@ const ctx = {
 const live = new Live(ctx, process.env);
 const keys = process.env.METRO_CONSUMER_KEY?.trim() && process.env.METRO_CONSUMER_SECRET?.trim();
 if (!keys) live.refresh = () => null; // nothing to ask Metro with
+await live.wake(); // reminders go on after a restart
 const env = { LIVE: { idFromName: name => name, get: () => live } };
 
 // ---- WebSockets: we only ever send, so all we read is close, ping and pong
@@ -122,7 +140,7 @@ function upgrade(req, tcp) {
   const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   tcp.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   const s = new Socket(tcp, ip);
-  if (alarmAt === null) ctx.storage.setAlarm(Date.now() + 10000);
+  ctx.waitUntil(live.soon());
   ctx.waitUntil(live.get().then(d => live.send([s], d)));
 }
 
@@ -130,7 +148,7 @@ function upgrade(req, tcp) {
 
 const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml',
-  txt: 'text/plain; charset=utf-8', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2'
+  txt: 'text/plain; charset=utf-8', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json'
 };
 
 // public/_headers: a path (* at the end matches the rest), then its headers, indented
@@ -141,6 +159,22 @@ for (const l of readFileSync(new URL('_headers', PUBLIC), 'utf8').split(/\r?\n/)
 }
 const headersFor = path => Object.assign({}, ...rules.filter(([p]) => p.endsWith('*') ? path.startsWith(p.slice(0, -1)) : p === path).map(([, h]) => h));
 
+// the pages say metropolitano.pt for link previews and search engines: say this site's own address instead
+const HOME = 'https://metropolitano.pt', hosts = new Map();
+const pack = (type, body, text) => ({
+  type, body, own: text && body.includes(HOME),
+  etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`,
+  br: text && brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+  gzip: text && gzipSync(body)
+});
+function ours(path, f, host) {
+  if (!f.own || !host || (!hosts.has(host) && hosts.size >= 8)) return f; // the visitor writes the host: don't keep any number of them
+  if (!hosts.has(host)) hosts.set(host, new Map());
+  const made = hosts.get(host), site = `${/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https'}://${host}`;
+  if (!made.has(path)) made.set(path, pack(f.type, Buffer.from(f.body.toString().replaceAll(HOME, site)), true));
+  return made.get(path);
+}
+
 const files = new Map();
 for (const f of readdirSync(PUBLIC, { recursive: true, withFileTypes: true })) {
   if (!f.isFile() || f.name.startsWith('_') || f.name.startsWith('.')) continue;
@@ -149,26 +183,21 @@ for (const f of readdirSync(PUBLIC, { recursive: true, withFileTypes: true })) {
   let body = readFileSync(full);
   // visits counted by Cloudflare belong to the original site
   if (ext === 'html') body = Buffer.from(body.toString().replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>\s*/, ''));
-  const text = ['html', 'js', 'css', 'json', 'svg', 'txt', 'xml'].includes(ext);
-  files.set(path.replace(/(^|\/)index\.html$/, '/').replace(/\.html$/, ''), {
-    type: TYPES[ext] ?? 'application/octet-stream',
-    etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`,
-    body,
-    br: text && brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
-    gzip: text && gzipSync(body)
-  });
+  const text = ['html', 'js', 'css', 'json', 'svg', 'txt', 'xml', 'webmanifest'].includes(ext);
+  files.set(path.replace(/(^|\/)index\.html$/, '/').replace(/\.html$/, ''), pack(TYPES[ext] ?? 'application/octet-stream', body, text));
 }
 
 function file(req, res, path) {
-  const f = files.get(path);
+  const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '') ? req.headers.host.toLowerCase() : '';
+  let f = files.get(path);
   if (!f) {
     const to = path.endsWith('.html') && path.replace(/index\.html$/, '').replace(/\.html$/, '');
     if (to && files.has(to)) return res.writeHead(307, { Location: to }).end();
     return res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }
+  f = ours(path, f, host);
   const h = { 'Cache-Control': 'public, max-age=0, must-revalidate', ...headersFor(path), ETag: f.etag, 'Content-Type': f.type };
   // older Safari needs the address of the WebSocket spelled out: put this site's own there
-  const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '') ? req.headers.host : '';
   const csp = 'Content-Security-Policy';
   if (h[csp]) h[csp] = h[csp].replace(/( wss:\/\/\S+)+/, host && ` wss://${host}`);
   if (f.br) h.Vary = 'Accept-Encoding';
@@ -179,11 +208,22 @@ function file(req, res, path) {
   res.writeHead(200, { ...h, 'Content-Length': body.length }).end(req.method === 'HEAD' ? undefined : body);
 }
 
+async function read(req) {
+  const parts = [];
+  let size = 0;
+  for await (const p of req) { if ((size += p.length) > 8000) return ''; parts.push(p); }
+  return Buffer.concat(parts).toString();
+}
+
 const server = createServer(async (req, res) => {
   try {
     const path = req.url.split('?')[0];
     if (path.startsWith('/api/')) {
-      const r = await worker.fetch(new Request('http://localhost' + path, { method: req.method }), env);
+      // the page's own address, if this comes from our own page: outside it is https, and in here http
+      let site = 'http://localhost';
+      try { const from = new URL(req.headers.origin); if (from.host === req.headers.host?.toLowerCase()) site = from.origin; } catch {}
+      const body = req.method === 'POST' || req.method === 'DELETE' ? await read(req) : undefined;
+      const r = await worker.fetch(new Request(site + path, { method: req.method, headers: site === 'http://localhost' ? {} : { Origin: site }, body }), env);
       return res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();

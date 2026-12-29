@@ -131,6 +131,7 @@ html:not(.ready) .tune{visibility:hidden}
 .tune>button:active{transform:scale(.94)}
 .tune>button svg{width:18px;height:18px}
 .tunes{position:absolute;right:0;bottom:44px;width:218px;padding:5px;border-radius:14px;opacity:0;visibility:hidden;transform:translateY(6px) scale(.97);transform-origin:calc(100% - 18px) 100%;transition:opacity .16s,transform .25s var(--ease),visibility .16s}
+.tunes button+button{margin-top:3px} /* the one under the mouse doesn't touch the chosen one */
 .open .tunes{opacity:1;visibility:visible;transform:none}
 .tunes button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:7px 10px 7px 8px;border-radius:9px;text-align:left;transition:background-color .16s,transform .2s var(--ease)}
 .tunes button>svg{flex:none;width:18px;height:18px;color:var(--mute)}
@@ -146,6 +147,7 @@ html:not(.ready) .tune{visibility:hidden}
 .bars i:nth-child(3){animation-duration:1.3s;animation-delay:-.9s}
 @keyframes bars{50%{background-size:100% 60%}to{background-size:100% 100%}}
 h3>svg{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;color:var(--B);fill:currentColor}
+h3>svg[data-i=way]{color:inherit;fill:none;stroke-width:2.2}
 h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 
 /* ---------- Explore: only the map, a caption and three buttons that go away ---------- */
@@ -178,7 +180,10 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .panel>header{flex:none;padding:15px var(--gap) 0}
 .handle{display:none}
 .brand{margin-bottom:14px;line-height:0}
-.brand svg{width:auto;height:23px;margin-left:-1px}
+.brand svg{width:auto;height:23px;margin-left:-1px;transition:opacity .16s}
+.brand button{display:block;position:relative;line-height:0;border-radius:6px}
+.brand button::after{content:"";position:absolute;inset:-9px -10px} /* easier to hit */
+.brand button:active svg{opacity:.6}
 .run{display:flex;align-items:center;gap:7px;margin:17px 0 11px;padding-left:3px;font-size:var(--t2);line-height:17px;color:var(--soft);white-space:nowrap}
 .run b{font-weight:600;color:var(--ink)}
 .run .src{margin-left:auto;color:var(--mute)}
@@ -448,8 +453,84 @@ h4+.go,h3+.go{border-top:0!important}
 .picks .bdg{width:22px;height:22px}
 .picks [aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
 .picks [aria-pressed=false] .bdg{opacity:.4;filter:grayscale(1)}
+/* notifications and favourite trips */
+.push>.sw{border:0}
+.push .note{padding:2px 0 6px}
+.wants{transition:opacity .2s}
+.wants[inert]{opacity:.45}
+.how{margin:6px 0 4px;padding:12px 14px;border-radius:12px;background:var(--raised);font-size:var(--t2);line-height:1.5;color:var(--soft)}
+.how ol{margin:6px 0 0;padding-left:18px}
+.push .trip small{display:block;font-size:var(--t2);color:var(--mute)}
+.push .row.trip{min-height:calc(var(--tap) + 10px);margin:0}
+.push .row.add{margin:0;justify-content:flex-start;color:var(--soft)}
+/* a place in the list of trips, see reslot() in app.js */
+.slot{position:relative;display:flow-root}
+.slot.slides{overflow:clip}
+.slot>.old{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.push .add svg{width:17px;height:17px}
+.draft{display:grid;gap:12px;margin:4px 0 8px;padding:12px;border-radius:12px;background:var(--raised)}
+/* from and to, one above the other */
+.od{border-radius:11px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.od button{display:flex;align-items:center;gap:6px;width:100%;min-height:42px;padding:0 10px 0 12px;font-size:var(--t);transition:background-color .16s}
+.od button+button{box-shadow:inset 0 1px 0 var(--line)}
+.od small{flex:none;width:38px;font-size:var(--t2);color:var(--mute)}
+.od .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.od .bdg,.menu .bdg{width:20px;height:20px}
+.od svg[data-i]{flex:none;width:15px;height:15px;margin-left:2px;color:var(--mute)}
+.od [aria-expanded=true]{background:var(--raised)}
+.time{position:relative}
+.time button{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--mute);transition:background-color .16s,color .16s}
+.time button svg{width:16px;height:16px}
+.time [aria-expanded=true]{background:var(--raised);color:var(--ink)}
+.time input::-webkit-calendar-picker-indicator{display:none}
+@media(hover:hover){.od button:hover,.time button:hover{background:var(--raised);color:var(--ink)}}
+/* the list they open */
+.menu{position:fixed;z-index:30;overflow:hidden auto;overscroll-behavior:contain;padding:5px max(0px,5px - var(--bar,0px)) 5px 5px;border-radius:14px;color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--edge),var(--lift);opacity:0;transform:scale(.97);transform-origin:50% var(--o);transition:opacity .14s,transform .22s var(--ease)}
+.menu::-webkit-scrollbar{width:5px} /* scrollbar-width would bring the arrows of Windows back */
+.menu::-webkit-scrollbar-thumb{border:1px solid transparent;border-radius:5px;background:var(--press) padding-box}
+.menu::-webkit-scrollbar-track{margin:8px 0}
+@supports not selector(::-webkit-scrollbar){.menu{scrollbar-width:thin;scrollbar-color:var(--press) transparent}}
+.menu.open{opacity:1;transform:none}
+.menu button{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:0 5px 0 10px;border-radius:9px;font-size:var(--t)}
+.menu button+button{margin-top:2px}
+.menu svg[data-i]{flex:none;width:15px;height:15px;margin-left:2px;visibility:hidden}
+.menu [aria-selected=true]{background:var(--raised);font-weight:500}
+.menu [aria-selected=true] svg[data-i]{visibility:visible}
+.menu button:focus-visible{outline:0;background:var(--press)}
+@media(hover:hover){.menu button:hover{background:var(--raised)}}
+.field{display:grid;gap:5px;min-width:0}
+.field>span{font-size:var(--t2);color:var(--mute)}
+.field input{width:100%;min-width:0;height:40px;padding:0 10px;border:0;border-radius:9px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font:400 var(--t) Inter,system-ui,sans-serif;color:var(--ink);text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+[data-theme=dark] .field input{color-scheme:dark}
+.draft .seg{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.draft .seg::before{background:var(--press)}
+.draft .seg button{font-size:var(--t2);padding:0;min-width:0;min-height:36px;white-space:nowrap}
+/* the first one has more to say, so it is half as wide again */
+.draft .seg{--u:calc((100% - 14px)/5.5)}
+.draft .seg button:first-child{flex-grow:1.5}
+.draft .seg::before{left:calc(3px + var(--i)*(var(--u) + 2px) + min(1,var(--i))*var(--u)/2);width:calc(var(--u)*(1.5 - min(1,var(--i))/2));transform:none;transition:left .3s var(--ease),width .3s var(--ease)}
+.hd{display:flex;align-items:center;gap:10px;font-size:var(--t2);color:var(--mute)}
+.hd span{flex:1}
+.hd button{position:relative;color:var(--mute);transition:color .16s}
+.hd button::after{content:"";position:absolute;inset:-9px -5px}
+.hd [aria-pressed=true]{color:var(--ink);font-weight:500}
+@media(hover:hover){.hd button:hover{color:var(--ink)}}
+/* days next to each other join into one */
+.week{display:grid;grid-template-columns:repeat(7,1fr);padding:3px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.week button{height:36px;text-align:center;border-radius:9px;font-size:var(--t2);color:var(--mute);transition:background-color .16s,color .16s,border-radius .2s}
+.week [aria-pressed=true]{background:var(--press);color:var(--ink);font-weight:500}
+.week .r{border-top-right-radius:0;border-bottom-right-radius:0}
+.week .l{border-top-left-radius:0;border-bottom-left-radius:0}
+.week .lr{border-radius:0}
+@media(hover:hover){.week button:hover{color:var(--ink)}}
+.draft .btn:not(.main){background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.draft .btn{padding-inline:11px}
+.draft .btn:disabled{opacity:.4}
+.draft .bin{color:var(--bad);margin-left:auto}
+.alerts .lead-in svg{flex:none}
 #setBtn{position:relative}
 #setBtn.cut::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--focus)}
+.set .row+.row{margin-top:0!important}
 .set .row{margin-top:20px;justify-content:space-between;color:var(--ink)}
 .about .tag{margin-top:6px;font-size:calc(var(--t) + 7px);font-weight:600;letter-spacing:-.025em;line-height:1.2;text-wrap:balance}
 .about .lead{margin-top:6px;font-size:calc(var(--t) + 1px);line-height:1.5;color:var(--soft)}
@@ -460,6 +541,13 @@ h4+.go,h3+.go{border-top:0!important}
 .links{margin-top:18px}
 .links .row{color:inherit;text-decoration:none}
 .links .row>a{display:flex;align-items:center;gap:8px;min-height:var(--tap);margin-left:6px;color:var(--mute);text-decoration:none}
+/* the pictures overlap, and move apart for the mouse */
+.stack{--av:20px;display:flex}
+.stack a{position:relative;display:block;border-radius:50%;box-shadow:0 0 0 2px var(--card);transition:margin .25s var(--ease),transform .25s var(--ease)}
+.stack a::after{content:"";position:absolute;inset:-8px -1px} /* easier to hit */
+.stack a+a{margin-left:-6px}
+.stack img{display:block;width:var(--av);height:var(--av);border-radius:50%;background:var(--raised)}
+@media(hover:hover){.stack:hover a+a{margin-left:4px}.stack a:hover{transform:scale(1.1)}}
 .links svg{width:14px;height:14px;color:var(--faint)}
 .about p a,.body>p a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--mute)}
 .keys>div:not(.vh){display:flex;align-items:center;gap:4px;min-height:calc(var(--tap) + 2px);border-top:1px solid var(--line)}
@@ -603,7 +691,15 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .ready body::after{content:"";position:fixed;z-index:3;left:0;right:0;bottom:0;height:calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card));pointer-events:none;transition:opacity .3s}
   .ready .touring::after{opacity:0}
   .panel:not(.isfull) .body{touch-action:pan-x}
-  .search kbd,.prog,.ride,.keyb{display:none}
+  .field input{font-size:16px} /* any smaller and iPhones zoom in */
+  .time button{display:none} /* the phone has its own wheel for the time */
+  .od button{min-height:46px}
+  .menu button{min-height:42px}
+  .stack{--av:24px}
+  .search kbd,.prog,.ride,.more{display:none} /* About is behind the name */
+  /* put away, only the name shows: the rest would peep out at the bottom of the screen */
+  .ishome>header .search,.ishome .body{transition:opacity .2s}
+  .ishome[data-stop=low]:not(.dragging,.sopen) :is(header .search,.body){opacity:0}
   /* the name on the left, the trains on the right, the search box below */
   .panel>header{display:grid;grid-template-columns:auto 1fr;align-items:baseline}
   .handle,.search{grid-column:1/3}

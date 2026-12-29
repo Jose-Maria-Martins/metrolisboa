@@ -1,6 +1,6 @@
 # Run it with Docker or Coolify
 
-One container serves the page and the live data, instead of Cloudflare. `docker/server.mjs` runs the same `src/worker.js`, so a change there works in both places. It has no packages to install and nothing to save: no volumes, no database.
+One container serves the page and the live data, instead of Cloudflare. `docker/server.mjs` runs the same `src/worker.js`, so a change there works in both places. It has no packages to install and no database. The only thing it saves is a small file in the volume `/data`: who wants notifications, and the key that signs them.
 
 ## Coolify
 
@@ -16,7 +16,9 @@ Things to know:
 - If Cloudflare's proxy is in front of Coolify, set `IP_HEADER` to `cf-connecting-ip`. Otherwise many visitors seem to share one address, and an address can hold only 200 connections. Leave it alone if Cloudflare isn't there, or visitors could make their address up.
 - The address in `Content-Security-Policy` is changed to yours by itself, so there is no need to edit `public/_headers`.
 - The visit counter in the pages belongs to metropolitano.pt, so the container leaves it out.
-- The links search engines read (`canonical`, `og:url`, `sitemap.xml`) still point to metropolitano.pt. Change them in `public/` if yours is a site of its own.
+- The links search engines and link previews read (`canonical`, `og:image`, `sitemap.xml`) are changed to your address too.
+- **Keep the volume `/data`** (`docker-compose.yaml` makes it). Without it everyone's notifications stop at the next deploy, until they open the page again.
+- Notifications need `https`. While anyone has them on, Metro is asked for notices about once a minute during service hours, even with nobody on the page.
 
 ## On your computer
 

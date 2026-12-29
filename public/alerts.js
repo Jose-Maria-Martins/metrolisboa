@@ -1,6 +1,6 @@
 // Reads Metro's notices: one Portuguese sentence per line, always built from the same few parts.
 // The wording was catalogued by disturbancesmlx (github.com/underlx/disturbancesmlx, types/status.go).
-window.Notices = (() => {
+(typeof window === 'undefined' ? globalThis : window).Notices = (() => { // also read by src/push.js
   const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const tight = s => plain(s).replace(/[^a-z0-9]/g, '');
   // the first match wins, so the worst comes first

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f0">
-<title>Metropolitano</title>
-<meta name="description" content="Vê todos os comboios do metro de Lisboa num mapa 3D, em direto. Toca num e segue viagem com ele.">
+<title>Metro de Lisboa em direto, num mapa 3D · Metropolitano</title>
+<meta name="description" content="Todos os comboios num mapa 3D, em direto, com as próximas chegadas e os avisos da tua linha. Toca num e segue viagem com ele.">
 <link rel="canonical" href="https://metropolitano.pt/pt">
 <link rel="alternate" hreflang="en" href="https://metropolitano.pt/">
 <link rel="alternate" hreflang="pt" href="https://metropolitano.pt/pt">
@@ -14,19 +14,20 @@
 <meta property="og:locale" content="pt_PT">
 <meta property="og:locale:alternate" content="en_GB">
 <meta property="og:site_name" content="Metropolitano">
-<meta property="og:title" content="Metropolitano">
-<meta property="og:description" content="Vê todos os comboios do metro de Lisboa num mapa 3D, em direto. Toca num e segue viagem com ele.">
+<meta property="og:title" content="Vê o metro de Lisboa a andar, em direto">
+<meta property="og:description" content="Todos os comboios num mapa 3D, em direto, com as próximas chegadas e os avisos da tua linha. Toca num e segue viagem com ele.">
 <meta property="og:url" content="https://metropolitano.pt/pt">
 <meta property="og:image" content="https://metropolitano.pt/share-pt.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Um comboio amarelo do metro em 3D num mapa escuro de Lisboa, com o nome Metropolitano e os símbolos das quatro linhas">
+<meta property="og:image:alt" content="O mapa de Lisboa à noite com um comboio amarelo do metro em 3D, e um telemóvel com as próximas paragens">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Metropolitano","url":"https://metropolitano.pt/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metropolitano.pt/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}</script>
 <link rel="icon" href="icon.png" type="image/png" sizes="192x192">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preload" href="style.json" as="fetch" crossorigin>
 <link rel="preload" href="vendor/inter-latin-wght-normal-5.2.5.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,7 +56,7 @@
   <button class="credit" id="credit">© OpenStreetMap</button>
   <header data-grip>
     <button class="handle" id="handle" aria-label="Panel details" aria-expanded="false" aria-controls="body"></button>
-    <h1 class="brand" aria-label="Metropolitano"><svg viewBox="0 0 161.5 27.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 20V4.6a1.6 1.6 0 0 1 2.9-1L7.6 11l4.7-7.4a1.6 1.6 0 0 1 2.9 1V20" transform="translate(1.5)"/><path d="M0 14.2h10V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h5" transform="translate(21.7)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(36.7)"/><path d="M0 20V12a4 4 0 0 1 4-4h1.4" transform="translate(46.2)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(55.5)"/><path d="M0 25.6V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H0" transform="translate(70.5)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(85.5)"/><path d="M0 3V20" transform="translate(100.5)"/><path d="M0 8V20M0 3.1v.01" transform="translate(105.5)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(110.5)"/><path d="M10 20V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h6" transform="translate(120)"/><path d="M0 20V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v8" transform="translate(135)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(150)"/></svg></h1>
+    <h1 class="brand"><button id="name" aria-label="Metropolitano"><svg viewBox="0 0 161.5 27.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 20V4.6a1.6 1.6 0 0 1 2.9-1L7.6 11l4.7-7.4a1.6 1.6 0 0 1 2.9 1V20" transform="translate(1.5)"/><path d="M0 14.2h10V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h5" transform="translate(21.7)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(36.7)"/><path d="M0 20V12a4 4 0 0 1 4-4h1.4" transform="translate(46.2)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(55.5)"/><path d="M0 25.6V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H0" transform="translate(70.5)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(85.5)"/><path d="M0 3V20" transform="translate(100.5)"/><path d="M0 8V20M0 3.1v.01" transform="translate(105.5)"/><path d="M0 3.4V16a4 4 0 0 0 4 4h1.6M0 8h5.6" transform="translate(110.5)"/><path d="M10 20V12a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4h6" transform="translate(120)"/><path d="M0 20V12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v8" transform="translate(135)"/><path d="M4 8h2a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" transform="translate(150)"/></svg></button></h1>
     <label class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" type="search" placeholder="Station or line" autocomplete="off" enterkeyhint="search" aria-label="Search stations and lines">
@@ -64,7 +65,7 @@
     </label>
     <p class="run"><span class="dot off"></span><span id="total"></span><span class="src"></span></p>
   </header>
-  <div class="body" id="body"><p id="intro">Vê todos os comboios do metro de Lisboa num mapa 3D, em direto. Toca num e segue viagem com ele.</p><p><a id="other" href="/" hreflang="en" lang="en">English</a></p><p><a href="/llms.txt">Live train times as data</a></p></div>
+  <div class="body" id="body"><p id="intro">Todos os comboios num mapa 3D, em direto, com as próximas chegadas e os avisos da tua linha. Toca num e segue viagem com ele.</p><p><a id="other" href="/" hreflang="en" lang="en">English</a></p><p><a href="/llms.txt">Live train times as data</a></p></div>
 </aside>
 
 <script defer src="vendor/maplibre-gl-4.7.1.js"></script>
@@ -72,6 +73,8 @@
 <script defer src="data.js"></script>
 <script defer src="symbols.js"></script>
 <script defer src="alerts.js"></script>
+<script defer src="routes.js"></script>
+<script defer src="notify.js"></script>
 <script defer src="scene.js"></script>
 <script defer src="music.js"></script>
 <script defer src="tour.js"></script>

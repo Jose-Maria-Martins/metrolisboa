@@ -13,8 +13,14 @@ services:
       - METRO_CONSUMER_SECRET=${METRO_CONSUMER_SECRET:-}
       # where the visitor's address comes from: cf-connecting-ip if Cloudflare's proxy is in front
       - IP_HEADER=${IP_HEADER:-x-forwarded-for}
+    volumes:
+      # who gets notifications, and the key that signs them
+      - data:/data
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  data:

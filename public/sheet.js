@@ -1,14 +1,14 @@
-// The bottom sheet on phones. It moves like Vaul (vaul.emilkowal.ski), without React: three stops, flicks that
+// The bottom sheet on phones. It moves like Vaul (vaul.emilkowal.ski), without React: four stops, flicks that
 // carry their speed, a rubber band past the ends, and a sheet you can catch in mid-air.
 //
 // The panel always has its full height and slides down by what is hidden, so dragging never lays the page out again.
 // Nothing inside changes size with the stop: iPhones would draw the content a pixel off. It only scrolls once fully open.
 window.Sheet = (() => {
-  const STOPS = ['peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500; // px per ms; the same time as in app.css
+  const STOPS = ['low', 'peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500; // px per ms; the same time as in app.css
   const band = v => 8 * (Math.log(v + 1)); // how far it gives when pulled v px past an end
 
   function create({ panel, body, handle, enabled, onStop, onSnap, onGrab }) {
-    let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, roll = 0, placed = false;
+    let at = 'peek', h = { low: 0, peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, roll = 0, placed = false;
     const H = () => panel.offsetHeight, shown = () => h[at], isFull = () => h[at] >= h.full - 1;
 
     // on whole pixels of the screen, so text and symbols move as one
@@ -55,7 +55,7 @@ window.Sheet = (() => {
       if (stop || changed) settle(placed); // it slides there, except the first time
       placed = true;
     }
-    function off() { clearTimeout(rest); cancelAnimationFrame(roll); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); panel.style.removeProperty('transform'); h = { peek: 0, mid: 0, full: 0 }; }
+    function off() { clearTimeout(rest); cancelAnimationFrame(roll); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); panel.style.removeProperty('transform'); h = { low: 0, peek: 0, mid: 0, full: 0 }; }
 
     // ---------- dragging ----------
     function grab(y) {
@@ -67,7 +67,7 @@ window.Sheet = (() => {
       drag = { on: true, y, from: now, v: now, trail: [[performance.now(), y]] };
     }
     function pull(y) {
-      const raw = drag.from + drag.y - y, lo = Math.min(h.peek, drag.from);
+      const raw = drag.from + drag.y - y, lo = Math.min(h.low, drag.from);
       drag.v = raw > h.full ? h.full + band(raw - h.full) : raw < lo ? lo - band(lo - raw) : raw;
       const T = performance.now();
       drag.trail.push([T, y]);

@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { readTrains, readStatus, lastHeard, isClosed, closedLines } from './feed.js';
+import { readTrains, readStatus, lastHeard, isClosed, closedLines, lisbon } from './feed.js';
+import { Push } from './push.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000; // ms
@@ -13,6 +14,7 @@ export class Live extends DurableObject {
   token = null; tokenEnd = 0;
   busy = null;
   had = '';
+  push = new Push(this.ctx.storage); told = null;
 
   // asks Metro again, unless it was asked less than EVERY ago
   refresh() {
@@ -36,18 +38,46 @@ export class Live extends DurableObject {
     if (this.ctx.getWebSockets(ip).length >= PER_IP || this.ctx.getWebSockets().length >= MAX) return new Response('Too many connections', { status: 429 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [ip]);
-    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + EVERY + 500);
+    await this.soon();
     this.ctx.waitUntil(this.get().then(d => this.send([server], d)));
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // runs every ~10 s while anyone is connected
-  async alarm() {
-    if (!this.ctx.getWebSockets().length) return;
-    await this.ctx.storage.setAlarm(Date.now() + EVERY + 500);
-    await this.refresh();
-    this.send(this.ctx.getWebSockets(), await this.get());
+  // someone is here: don't wait for the slow round
+  async soon() {
+    const next = await this.ctx.storage.getAlarm(), at = Date.now() + EVERY + 500;
+    if (next === null || next > at) await this.ctx.storage.setAlarm(at);
   }
+
+  // runs every ~10 s while anyone is connected, and once a minute while someone waits for notifications
+  async alarm() {
+    const watched = this.ctx.getWebSockets().length, waited = await this.push.any();
+    if (!watched && !waited) return;
+    await this.ctx.storage.setAlarm(Date.now() + (watched ? EVERY : STATUS_EVERY) + 500);
+    if (watched) {
+      await this.refresh();
+      this.send(this.ctx.getWebSockets(), await this.get());
+    }
+    if (waited) await this.notify();
+  }
+
+  async notify() {
+    const keys = this.env.METRO_CONSUMER_KEY?.trim() && this.env.METRO_CONSUMER_SECRET?.trim(), { min } = lisbon(Date.now());
+    if (keys && (min < 90 || min >= 360) && await this.push.wantsLines()) await this.status(); // the metro runs from 6:30 to 1:00
+    const due = await this.push.due();
+    if (due.length) await this.push.tellTrips(due, keys ? await this.get().catch(() => null) ?? {} : {});
+    if (this.lines && this.lines !== this.told) await this.push.tellLines(this.told = this.lines);
+  }
+
+  // what /api/push asks for
+  async pushKey() { return (await this.push.vapid()).public; }
+  async subscribe(body, site) {
+    const status = await this.push.save(body, site);
+    if (status === 200 && await this.push.any()) await this.wake();
+    return status;
+  }
+  async unsubscribe(endpoint) { await this.push.remove(endpoint); }
+  async wake() { if (await this.push.any() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 1000); }
 
   send(sockets, data) {
     const text = JSON.stringify(answer(data));
@@ -57,12 +87,15 @@ export class Live extends DurableObject {
   webSocketMessage(ws) { ws.close(1008, 'Read only'); }
   webSocketClose(ws) { ws.close(); }
 
+  // the notices, at most once a minute
+  async status() {
+    if (Date.now() - this.linesTried <= STATUS_EVERY) return;
+    this.linesTried = Date.now();
+    try { const r = await this.call('estadoLinha/todos'); this.lines = isClosed(r) ? closedLines() : readStatus(r); } catch (e) { console.error('status failed:', e.message); }
+  }
+
   async poll() {
-    const status = Date.now() - this.linesTried > STATUS_EVERY;
-    if (status) {
-      this.linesTried = Date.now();
-      try { const r = await this.call('estadoLinha/todos'); this.lines = isClosed(r) ? closedLines() : readStatus(r); } catch (e) { console.error('status failed:', e.message); }
-    }
+    await this.status();
     const r = await this.call('tempoEspera/Estacao/todos'), at = Date.now(), rows = isClosed(r) ? [] : r;
     this.closed = isClosed(r);
     this.trains = readTrains(rows, at, this.memory);
@@ -98,11 +131,28 @@ export class Live extends DurableObject {
 
 const answer = data => data ? { now: Date.now(), ...data } : { now: Date.now(), error: 'No live data right now' };
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" };
+
+// GET: our public key. POST { sub, lang, lines, trips }: tell this browser about these. DELETE { endpoint }: stop.
+async function push(req, live, origin) {
+  const say = (status, body = {}) => Response.json(body, { status, headers: HEADERS });
+  if (req.method === 'GET') return say(200, { key: await live.pushKey() });
+  if (req.method !== 'POST' && req.method !== 'DELETE') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET, POST, DELETE' } });
+  if (req.headers.get('Origin') !== origin) return say(403); // our own pages only
+  const text = await req.text();
+  let body;
+  try { body = text.length < 8000 && JSON.parse(text); } catch {}
+  if (!body) return say(400);
+  if (req.method === 'POST') return say(await live.subscribe(body, origin));
+  await live.unsubscribe(body.endpoint);
+  return say(200);
+}
+
 let memo = null, memoAt = 0; // spares the Durable Object when many people share this server
 
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
+    if (pathname === '/api/push') return push(req, live(), origin);
     if (pathname !== '/api/live') return new Response('Not found', { status: 404, headers: HEADERS });
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });
     if (req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {

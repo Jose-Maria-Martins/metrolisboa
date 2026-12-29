@@ -22,9 +22,13 @@ test('the server used with Docker', async t => {
       assert.equal(home.status, 200);
       assert.match(home.h['content-security-policy'], /connect-src 'self' wss:\/\/mapa\.example https/);
       assert.doesNotMatch(home.body, /cloudflareinsights/);
+      assert.match(home.body, /og:image" content="https:\/\/mapa\.example\/share\.jpg"/);
+      assert.doesNotMatch(home.body, /metropolitano\.pt/);
+      assert.match((await get(port, '/', { Host: 'a"b' })).body, /og:image" content="https:\/\/metropolitano\.pt/);
+      assert.match((await get(port, '/manifest.webmanifest')).h['content-type'], /manifest\+json/);
       assert.equal((await get(port, '/pt')).status, 200);
       assert.equal((await get(port, '/pt.html')).h.location, '/pt');
-      assert.equal((await get(port, '/', { 'If-None-Match': home.h.etag })).status, 304);
+      assert.equal((await get(port, '/', { Host: 'mapa.example', 'If-None-Match': home.h.etag })).status, 304);
       for (const path of ['/_headers', '/../src/worker.js', '/%2e%2e/src/worker.js', '/nothing']) assert.equal((await get(port, path)).status, 404, path);
       assert.equal((await get(port, '/', {}, 'POST')).status, 405);
     });
@@ -37,6 +41,15 @@ test('the server used with Docker', async t => {
       const r = await get(port, '/api/live');
       assert.equal(r.status, 503);
       assert.ok(JSON.parse(r.body).error);
+    });
+    await t.test('/api/push: gives its key, and takes requests from our own pages only', async () => {
+      const r = await get(port, '/api/push');
+      assert.equal(Buffer.from(JSON.parse(r.body).key, 'base64url').length, 65);
+      const h = { Host: 'mapa.example', 'Content-Length': 0 };
+      assert.equal((await get(port, '/api/push', h, 'POST')).status, 403);
+      assert.equal((await get(port, '/api/push', { ...h, Origin: 'https://other.example' }, 'POST')).status, 403);
+      assert.equal((await get(port, '/api/push', { ...h, Origin: 'https://mapa.example' }, 'POST')).status, 400);
+      assert.equal((await get(port, '/api/push', h, 'PUT')).status, 405);
     });
     await t.test('WebSocket: our pages only, and it sends an answer', async () => {
       const ws = { Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13', Host: 'mapa.example' };

@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/, public/alerts.js and the Docker server
+node --test                                        # tests for src/, public/alerts.js, public/routes.js and the Docker server
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars
@@ -26,7 +26,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - **A push to `main` goes live.** Work on a branch, and merge or push to `main` only when the owner says so.
 - **Commits are the owner's alone.** No co-author line and no "Generated with" line in commits or pull requests.
 - **Never read, print or commit the Metro keys.** They are Cloudflare secrets, and `.dev.vars` on a computer.
-- **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching.
+- **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching. While someone has notifications on, also once a minute during service hours.
 - **All text on the page is in both languages**, in `TXT` at the top of `public/app.js`. Portuguese is from Portugal.
 - **Check every visible change** at 375 px and 1280 px wide, in light and dark, and look for errors in the console.
 - subwaze.io is the reference for how things should flow.
@@ -37,7 +37,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The panel and the bar stay hidden until `applyStatic()` adds the class `ready` to `<html>`. If the script stops before that, the page is plain grey.
 - MapLibre is 4.7.1 and we use its internals (`map.style.sourceCaches`, `_tiles`, `_reloadTile`, `map.terrain`, a marker's `_updateOpacity`, the custom layer `render(gl, matrix)`). An upgrade needs testing, and version 6 drops older iPhones.
 - `connect-src` in `public/_headers` spells out the `wss://` address. Change it if the domain changes. A new tile server has to be added there too, or the browser blocks it.
-- On phones the panel is a sheet with three stops (`public/sheet.js`). A finger moves the sheet until it is fully open, and only then scrolls its content. Every view marks what the lowest stop must show with `data-peek`, and what drags the sheet at any time with `data-grip`. Nothing in it may change size or layer with the stop, or iPhones draw it a pixel off and it jumps when the sheet rests: `.body` always has its full height and `will-change`, and the fade at the bottom belongs to the screen (`body::after`).
+- On phones the panel is a sheet with four stops (`public/sheet.js`): `low` shows only the title, `peek` what is marked with `data-peek`. A finger moves the sheet until it is fully open, and only then scrolls its content. Every view marks the end of `peek` with `data-peek`, and what drags the sheet at any time with `data-grip`. Nothing in it may change size or layer with the stop, or iPhones draw it a pixel off and it jumps when the sheet rests: `.body` always has its full height and `will-change`, and the fade at the bottom belongs to the screen (`body::after`).
 - Colours: the page's are variables at the top of `public/app.css`, the map's are in `public/mapstyle.js`. Each needs a light and a dark value. The colours in `public/style.json` are replaced and never seen.
 - The cards follow subwaze's sizes: text, small text, symbol and row are `--t`, `--t2`, `--sym` and `--tap` in `public/app.css`, with one set for computers and one for phones. `--train` is the row of an arrival or a stop, and `--in` lines things up under a title. Use those, not a number of pixels. `--frost` is the glass, and `--card` is about the colour it ends up, for things that must look cut out of it.
 - Scenes (night, snow, rain...) are `public/scene.js`: windows, sky and what falls. Their colours are `SCENES` in `public/mapstyle.js`. `scenePick` is what the visitor chose and `scene` what shows; sunset and night make the whole page dark, whatever the theme. Lit walls are opaque, so while you ride `Scene.lower()` makes the houses short: tracks are drawn over buildings and would seem to cross them.
@@ -59,7 +59,15 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The switches in Map and settings fade each thing by itself: tracks through feature state (`fadeTracks()`), trains through `sight`. Don't use `soften()` there, it fades the whole page.
 - What visitors take off the map in Map and settings is in `off` (`lineOn()`, `trainOn()`, `stationOn()` in `app.js`). What they open shows all the same. Anything new drawn on the map should respect it.
 - A train's tag only shows for the one under the mouse (`hov`) or the open one, and is filled by `tagOf()`. Preview windows under 768 px pretend to be a phone, so nothing reacts to the mouse there.
-- The name at the top is a drawing in `index.html`, not text in a font. Its `aria-label` is what screen readers say.
+- The name at the top is a drawing in `index.html`, not text in a font. It opens About, and on phones it is the only way there from home.
+- Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage, `/data` on Docker). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
+- `public/alerts.js` and `public/routes.js` run on the server too: nothing of the browser in them.
+- `public/sw.js` must show something for every message, or iPhones take the permission away. It keeps no files on purpose.
+- A list to pick from is `openMenu()` in `app.js`, never a `<select>`. It sits outside the panel, which would cut it, and closes when anything scrolls. Its symbols sit exactly under those of the button. The hour is still a time field, because phones have their own wheel for it.
+- The pictures of the contributors are kept in `public/people/`, so nobody's visit reaches GitHub. `PEOPLE` in `app.js` lists them.
+- The list of trips changes through `reslot()` in `app.js`, which animates each `.slot`. `patch()` goes by position, so nothing above the list may come and go: give it a place that is always there.
+- `render()` runs every second, so a form must keep what was typed in a variable (`draft` in `app.js`), not only in its fields.
+- `public/share.jpg` and `share-pt.jpg` are the link preview: 1200x630, made from the page itself. Make them again when the look changes.
 - Shortcuts are listed in `KEYS` in `app.js`, with their labels in `TXT` in the same order. The keys that move the map (`MOVES`, `glide`) work for as long as they are held: moving stops a ride, turning and zooming don't.
 - Stopping a ride goes through `stopRide()`, which also takes the camera back to a flat map with north up.
 - At night Metro answers "Circulação encerrada" where a list should be. That is not a failure: `isClosed()` in `src/feed.js` turns it into no trains and closed lines.

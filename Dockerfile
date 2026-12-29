@@ -6,7 +6,11 @@ COPY src ./src
 COPY public ./public
 COPY docker/server.mjs ./docker/server.mjs
 
-ENV NODE_ENV=production PORT=8080
+# who gets notifications and the key that signs them: keep it in a volume
+RUN mkdir /data && chown node:node /data
+VOLUME /data
+
+ENV NODE_ENV=production PORT=8080 DATA_DIR=/data
 USER node
 EXPOSE 8080
 
