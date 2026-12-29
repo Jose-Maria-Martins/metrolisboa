@@ -296,7 +296,7 @@ function watchLink() {
   if ((S.view === 'about' ? S.under : S.view) === 'train') {
     k.placed = true;
     // a missing train keeps its page, which says so; lost live data gets the same patience as below
-    if (state === 'over' || (state === 'nodata' && Date.now() - shownAt > 5000)) {
+    if (state === 'over' || (state === 'nodata' && waited())) {
       if (S.view === 'about') S.under = 'link'; else S.view = 'link';
       S.train = null; S.follow = false;
     }
@@ -324,6 +324,7 @@ const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || ''
 // back from another app, the live data needs a moment before a ride is judged lost
 let shownAt = 0, gotAt = 0; // gotAt: when the last answer came in
 document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
+const waited = () => !document.hidden && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000);
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
   for (const [k, t] of LT) if (!t.here && Date.now() - t.seen > 30000) { t.gone = true; t.held = t.dwell = false; if (k !== S.train) LT.delete(k); }
@@ -333,7 +334,7 @@ function refresh() {
   for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && findTrain(S.train).p.line;
-  if (l && !S.link && !document.hidden && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000)) {
+  if (l && !S.link && (S.train[0] === 'L') !== on[l] && waited()) {
     if (S.view !== 'about') pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
   }
