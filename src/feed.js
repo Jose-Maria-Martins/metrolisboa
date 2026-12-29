@@ -56,6 +56,9 @@ export function readTrains(rows, ms, memory) {
   return [...by.values()];
 }
 
+// when the metro is closed, Metro sends a sentence ("Circulação encerrada") where the list should be
+export const isClosed = r => typeof r === 'string' && /encerrad/i.test(r);
+
 // for the log: per line, how many platforms name a train and when the newest of them was updated (Lisbon time)
 export function lastHeard(rows) {
   const out = {};

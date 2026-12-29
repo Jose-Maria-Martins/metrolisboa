@@ -239,11 +239,12 @@ function step(t) {
   }
   Object.assign(t, { p, rel, m, i, dwell, held: held && !dwell, T });
 }
-// a line is live when Metro was read recently; one without trains only counts if that is believable
+// a line is live when Metro was read recently; one without trains only counts if that is believable.
+// When Metro says it is closed there are no trains to show, except at night: there the timetable has the first ones of the morning
 function liveLines(tt) {
   const fresh = !!feed && srv() - feed.at < 120000, has = new Set();
   for (const [k, t] of LT) if (!t.gone) has.add(k.slice(-1));
-  return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
+  return Object.fromEntries(LINE_IDS.map(l => [l, fresh && (feed.closed ? tt.length > 0 : has.has(l) || !tt.some(t => t.p.line === l) || !!feed.lines?.[l])]));
 }
 const alertOf = l => (feed && srv() - feed.at < 600000 && feed.lines?.[l]) || '';
 // back from another app, the live data needs a moment before a ride is judged lost
