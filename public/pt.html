@@ -200,10 +200,8 @@ kbd.k{display:inline-flex;align-items:center;justify-content:center;min-width:20
 .st.sel i{border-color:#1a73e8;transform:scale(1.25)}
 .zoomed-out .st div{display:none}
 .zoomed-out .st i{width:9px;height:9px;border-width:2px}
-.dimmed .st{opacity:.35}
-.dimmed .st.on{opacity:1}
 /* on the children: MapLibre sets the opacity of the marker itself */
-.st.closed>*{opacity:.35}
+.dimmed .st:not(.on):not(.sel)>*,.st.closed>*{opacity:.35}
 .st.closed.sel>*{opacity:1}
 
 /* train badges on the map */
