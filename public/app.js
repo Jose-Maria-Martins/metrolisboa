@@ -825,10 +825,12 @@ const pad4 = () => narrow() ? { top: bar.offsetTop + bar.offsetHeight, bottom: M
 // on a ride the train stays in the middle of what the sheet leaves free
 function reframe() { if (S.follow && S.train) { S.settle = 500; S.tz = map.getZoom(); S.tp = map.getPitch(); fly = null; } }
 const over = v => v === 'about' || v === 'settings' || v === 'alerts' || v === 'keys'; // they open on top of a view and close back to it
-const clearQ = () => { S.q = ''; q.value = ''; q.blur(); panel.classList.remove('sopen'); };
-function openSearch() { panel.classList.add('sopen'); q.focus(); layout('full'); syncHash(); }
-const searching = () => !!S.q || panel.classList.contains('sopen');
-function closeSearch() { clearQ(); render(); layout(REST[S.view]); }
+// the search box is open. render() turns this into the class `sopen`, once the old view has been put aside
+let seek = false;
+const clearQ = () => { S.q = ''; q.value = ''; q.blur(); seek = false; };
+function openSearch() { seek = true; render(); q.focus({ preventScroll: true }); }
+const searching = () => !!S.q || seek;
+function closeSearch() { clearQ(); render(); }
 
 // saved stations: kept in memory too, because storage can be blocked
 let savedIds = [];
@@ -886,6 +888,7 @@ function leave() {
   const old = pin(document.createElement('div'), body), y = body.scrollTop;
   old.className = 'body';
   old.append(...body.childNodes); // moved, not copied, so nothing in it restarts
+  const high = header[1].offsetHeight ? header[1].getBoundingClientRect().top - box.top : null;
   return () => {
     // the title and the search box only fade when the new view does without them, or brings them back
     header.forEach((el, i) => {
@@ -893,6 +896,9 @@ function leave() {
       if (here && tops[i]) tops[i].remove();
       else if (here) el.animate({ opacity: [0, 1] }, { duration: 220, delay: 40, fill: 'backwards' });
     });
+    // on phones the search box takes the place of the title: it glides there, with what is below it
+    const dy = high !== null && header[1].offsetHeight ? high - (header[1].getBoundingClientRect().top - panel.getBoundingClientRect().top) : 0;
+    if (Math.abs(dy) > 1) for (const el of [header[1], body]) el.animate({ translate: [`0 ${dy}px`, '0 0'] }, { duration: 360, easing: EASE });
     panel.append(g); old.scrollTop = y;
     old.animate({ transform: ['none', `translateX(${-dx}px)`] }, { duration: 140, easing: 'ease-in', fill: 'forwards' });
     g.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
@@ -907,7 +913,7 @@ function leave() {
   };
 }
 function render() {
-  const v = S.q ? 'search' : S.view;
+  const v = S.q || (seek && narrow()) ? 'search' : S.view; // phones list everything until something is typed
   // a train is kept while its view is open, or while it is followed from somewhere else
   if (S.train && !S.follow && (over(S.view) ? S.under : S.view) !== 'train') S.train = null;
   const key = v + ':' + ({ line: S.line, station: S.station, train: S.train }[v] || '');
@@ -917,6 +923,7 @@ function render() {
     body.dataset.vk = key;
   }
   panel.classList.toggle('ishome', S.view === 'home'); // also while searching from there
+  panel.classList.toggle('sopen', searching());
   const total = tr.running(live.length, `<b>${live.length}</b>`), el = document.getElementById('total');
   if (el.innerHTML !== total) el.innerHTML = total;
   if (v === 'line') renderLine(fresh);
@@ -992,7 +999,7 @@ const strip = l => live.filter(t => t.p.line === l).sort((a, b) => a.key < b.key
 function viewSearch() {
   const k = norm(S.q);
   const lines = LINE_IDS.filter(l => ENGLISH[l].startsWith(k) || [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
-  const sts = M.stations.filter(s => norm(s.name).includes(k) || ENGLISH[s.id]?.startsWith(k)).sort((a, b) => norm(a.name).indexOf(k) - norm(b.name).indexOf(k));
+  const sts = M.stations.filter(s => norm(s.name).includes(k) || ENGLISH[s.id]?.startsWith(k)).sort((a, b) => k ? norm(a.name).indexOf(k) - norm(b.name).indexOf(k) : savedIds.includes(b.id) - savedIds.includes(a.id) || a.name.localeCompare(b.name, 'pt'));
   if (!lines.length && !sts.length) return `<p class="note">${tr.noMatch}</p>`;
   return '<div class="results">' +
     lines.map(l => `<button data-line="${l}">${badge(l)}<span>${esc(tr.line(M.lines[l].name))}</span></button>`).join('') +
@@ -1249,7 +1256,7 @@ function layout(stop, more = 0) {
   if (!narrow()) return sheet.off();
   if (body.querySelector('.next')?.getAnimations().length) return; // half open is not its height: foldStops() measures before and after
   const v = body.dataset.vk.split(':')[0], first = body.firstElementChild, mark = body.querySelector('[data-peek]') || first.querySelector('.vh') || first;
-  const top = panel.getBoundingClientRect().top, foot = parseFloat(getComputedStyle(body).paddingBottom);
+  const top = body.getBoundingClientRect().top - body.offsetTop, foot = parseFloat(getComputedStyle(body).paddingBottom);
   const end = el => el.getBoundingClientRect().bottom - top + (el.matches('.vh') ? 0 : body.scrollTop) + foot;
   const full = searching() ? panel.offsetHeight : Math.min(panel.offsetHeight, end(body.lastElementChild) + more);
   const peek = Math.min(full, innerHeight * 0.6, end(mark));
@@ -1260,7 +1267,7 @@ function layout(stop, more = 0) {
 body.addEventListener('focusin', e => { if (narrow() && sheet.stop === 'peek' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
 addEventListener('resize', () => { paintSrc(); render(); });
 // iPhones draw the keyboard over the page: keep the last results above it
-visualViewport?.addEventListener('resize', () => { body.style.paddingBottom = innerHeight - visualViewport.height > 80 ? innerHeight - visualViewport.height + 16 + 'px' : ''; });
+visualViewport?.addEventListener('resize', () => { body.style.paddingBottom = innerHeight - visualViewport.height > 80 ? innerHeight - visualViewport.height + 16 + 'px' : ''; if (narrow()) scrollTo(0, 0); });
 
 // ---------- URL ----------
 // our own "s" parameter next to MapLibre's "c", which is left alone
@@ -1486,11 +1493,23 @@ body.addEventListener('pointerdown', e => {
 body.addEventListener('pointermove', e => { if (drag) drag.sl.scrollLeft = drag.l - (e.clientX - drag.x); });
 const endDrag = () => { if (drag) { drag.sl.style.scrollSnapType = ''; drag.sl.style.cursor = ''; drag = null; } };
 body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', endDrag);
-q.addEventListener('input', () => { S.q = q.value.trim(); if (S.q) panel.classList.add('sopen'); render(); });
+q.addEventListener('input', () => { S.q = q.value.trim(); if (S.q) seek = true; render(); });
 body.addEventListener('scroll', () => panel.classList.toggle('scrolled', body.scrollTop > 4), { passive: true });
-q.addEventListener('focus', () => { if (narrow() && !panel.classList.contains('sopen')) openSearch(); });
+q.addEventListener('focus', () => { if (narrow() && !seek) openSearch(); });
+// a phone moves the page to show a focused box above its keyboard, but ours goes up with the sheet: while it gets the focus
+// it is somewhere above the screen, so there is nothing to make room for
+{
+  const box = q.closest('.search'); let from = 0;
+  box.addEventListener('touchstart', e => { from = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', e => {
+    if (!narrow() || seek || Math.abs(e.changedTouches[0].clientY - from) > 8) return;
+    e.preventDefault();
+    q.style.transform = 'translateY(-2000px)'; q.focus({ preventScroll: true }); if (!seek) openSearch();
+    requestAnimationFrame(() => { q.style.transform = ''; });
+  });
+}
 q.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { body.querySelector('.results button')?.click(); q.blur(); }
+  if (e.key === 'Enter' && S.q) { body.querySelector('.results button')?.click(); q.blur(); }
   if (e.key === 'Escape') { e.stopPropagation(); q.blur(); closeSearch(); }
 });
 // moving the map with the keyboard: it glides while a key is down, faster with Shift

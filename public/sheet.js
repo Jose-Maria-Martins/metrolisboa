@@ -8,23 +8,36 @@ window.Sheet = (() => {
   const band = v => 8 * (Math.log(v + 1)); // how far it gives when pulled v px past an end
 
   function create({ panel, body, handle, enabled, onStop, onSnap }) {
-    let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, placed = false;
+    let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, roll = 0, placed = false;
     const H = () => panel.offsetHeight, shown = () => h[at], isFull = () => h[at] >= h.full - 1;
 
     function place(visible) {
       panel.style.transform = `translate3d(0,${(H() - visible).toFixed(1)}px,0)`;
     }
     const hide = v => panel.style.setProperty('--hide', Math.max(0, Math.round(H() - v)) + 'px');
+    // on its way down the content goes back to its top, along with the sheet
+    function rewind() {
+      const from = body.scrollTop, since = performance.now();
+      if (!from) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { body.scrollTop = 0; return; }
+      const go = T => {
+        const k = Math.min(1, Math.max(0, T - since) / (EASE_MS * 0.7));
+        body.scrollTop = from * (1 - k) ** 3;
+        if (k < 1) roll = requestAnimationFrame(go);
+      };
+      roll = requestAnimationFrame(go);
+    }
     // moves to the current stop; the content only gets shorter once the sheet has come down
     function settle(animate) {
       const v = shown();
-      clearTimeout(rest);
+      clearTimeout(rest); cancelAnimationFrame(roll);
       panel.classList.toggle('moving', !!animate);
       panel.classList.toggle('isfull', isFull());
       panel.dataset.stop = at;
       handle.setAttribute('aria-expanded', isFull());
       place(v);
       if (!animate) return hide(v);
+      if (!isFull()) rewind();
       if (H() - v < parseFloat(panel.style.getPropertyValue('--hide') || 0)) hide(v);
       rest = setTimeout(() => { panel.classList.remove('moving'); hide(v); if (!isFull()) body.scrollTop = 0; }, EASE_MS);
     }
@@ -42,13 +55,13 @@ window.Sheet = (() => {
       if (stop || changed) settle(placed); // it slides there, except the first time
       placed = true;
     }
-    function off() { clearTimeout(rest); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); for (const k of ['transform', '--hide']) panel.style.removeProperty(k); h = { peek: 0, mid: 0, full: 0 }; }
+    function off() { clearTimeout(rest); cancelAnimationFrame(roll); drag = null; placed = false; panel.classList.remove('moving', 'isfull'); for (const k of ['transform', '--hide']) panel.style.removeProperty(k); h = { peek: 0, mid: 0, full: 0 }; }
 
     // ---------- dragging ----------
     function grab(y) {
       // where it is right now, even half way through a move
       const now = H() - new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42;
-      clearTimeout(rest);
+      clearTimeout(rest); cancelAnimationFrame(roll);
       panel.classList.remove('moving'); panel.classList.add('dragging');
       hide(H());
       drag = { on: true, y, from: now, v: now, trail: [[performance.now(), y]] };
