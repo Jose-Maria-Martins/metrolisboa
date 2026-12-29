@@ -74,19 +74,21 @@ svg{display:block;flex:none}
 
 /* ---------- line badges ---------- */
 .bdg{display:inline-block;width:var(--sym);height:var(--sym);flex:none}
-.bdg svg{width:100%;height:100%}
+.bdg svg{width:100%;height:100%;overflow:visible}
 .bdg.A{color:var(--A)}.bdg.B{color:var(--B)}.bdg.C{color:var(--C)}.bdg.D{color:var(--D)}
 :where(:not(.bdg)).A{background:var(--A)}:where(:not(.bdg)).B{background:var(--B)}:where(:not(.bdg)).C{background:var(--C)}:where(:not(.bdg)).D{background:var(--D)}
 .tb>b.B{color:#10201f}
 [style*="#F4BC18"]{--on:#10201f}
-.dot{position:relative;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);flex:none}
-.dot.old{background:var(--old)}
-.dot.bad{background:var(--bad)}
-.dot.info{background:var(--focus)}
+.dot{position:relative;display:inline-block;width:6px;height:6px;border-radius:50%;--d:var(--good);background:var(--d);flex:none}
+.dot.old{--d:var(--old)}
+.dot.bad{--d:var(--bad)}
+.dot.info{--d:var(--focus)}
 .dot.off{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
 /* what is live breathes, just about */
-.dot:not(.off,.ring)::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:beat 2.8s ease-out infinite}
-@keyframes beat{0%{transform:none;opacity:.4}70%,100%{transform:scale(2.3);opacity:0}}
+/* a shadow and not a transform: phones draw what moves by itself on a layer of its own, and then the symbols after it too.
+   Each layer rounds its place by itself, so they shook against the text as the sheet went up and down */
+.dot:not(.off,.ring)::after{content:"";position:absolute;inset:0;border-radius:50%;animation:beat 2.8s ease-out infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--d) 40%,transparent)}70%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--d) 0%,transparent)}}
 
 /* ---------- over the map: one bar with everything about the map, and the credit ---------- */
 html:not(.ready) :is(.panel,.bar,.ride,.toast){visibility:hidden}
@@ -139,10 +141,10 @@ html:not(.ready) .tune{visibility:hidden}
 .tunes [aria-pressed=true]>svg{color:var(--ink)}
 @media(hover:hover){.tunes button:hover{background:var(--raised)}}
 .bars{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:2px;width:16px;height:14px}
-.bars i{width:2.5px;height:100%;border-radius:2px;background:currentColor;transform:scaleY(.35);animation:bars 1.1s ease-in-out infinite alternate}
+.bars i{width:2.5px;height:100%;border-radius:2px;background:linear-gradient(currentColor,currentColor) center/100% 35% no-repeat;animation:bars 1.1s ease-in-out infinite alternate}
 .bars i:nth-child(2){animation-duration:.8s;animation-delay:-.5s}
 .bars i:nth-child(3){animation-duration:1.3s;animation-delay:-.9s}
-@keyframes bars{50%{transform:scaleY(.6)}to{transform:scaleY(1)}}
+@keyframes bars{50%{background-size:100% 60%}to{background-size:100% 100%}}
 h3>svg{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;color:var(--B);fill:currentColor}
 h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 
@@ -239,7 +241,7 @@ h3{font-size:var(--t2);font-weight:500;color:var(--mute);margin:16px 0 4px}
 @media(hover:hover){.pick button:not(.grow):not(.go):hover{background:var(--raised)}.home .row:not(.pick):hover .grow{color:var(--ink)}}
 /* quieter than the rows above it, like the way out of the card */
 .home .row[data-go=alerts]{gap:7px;padding-left:3px;font-size:var(--t2);color:var(--mute)}
-.home .row[data-go=alerts] .bdg{opacity:.75}
+.home .row[data-go=alerts] .bdg{fill-opacity:.75}
 .more{display:flex;align-items:center;justify-content:center;gap:4px;min-height:var(--tap);margin-bottom:-4px;color:var(--mute)}
 .more button{padding:6px 10px;border-radius:7px}
 @media(hover:hover){.more button:hover{background:var(--raised);color:var(--ink)}}
@@ -296,7 +298,7 @@ h4+.go,h3+.go{border-top:0!important}
 
 /* ---------- train ---------- */
 .state{display:flex;gap:9px;margin-top:2px;font-weight:500;line-height:1.45}
-.state .dot{width:7px;height:7px;margin-top:.45em;background:var(--c)}
+.state .dot{width:7px;height:7px;margin-top:.45em;--d:var(--c)}
 .state .dot.ring{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
 .state+.prog+.slider~.acts{margin:14px 0 0}
 /* from the stop behind to the next one */

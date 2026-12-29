@@ -11,8 +11,10 @@ window.Sheet = (() => {
     let at = 'peek', h = { peek: 0, mid: 0, full: 0 }, drag = null, swallow = false, rest = 0, roll = 0, placed = false;
     const H = () => panel.offsetHeight, shown = () => h[at], isFull = () => h[at] >= h.full - 1;
 
+    // on whole pixels of the screen, so text and symbols move as one
     function place(visible) {
-      panel.style.transform = `translate3d(0,${(H() - visible).toFixed(1)}px,0)`;
+      const px = devicePixelRatio || 1;
+      panel.style.transform = `translate3d(0,${Math.round((H() - visible) * px) / px}px,0)`;
     }
     const hide = v => panel.style.setProperty('--hide', Math.max(0, Math.round(H() - v)) + 'px');
     // on its way down the content goes back to its top, along with the sheet

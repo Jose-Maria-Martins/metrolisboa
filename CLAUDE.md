@@ -48,6 +48,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - On the terrain map everything drawn by `public/trains.js` needs the height of the ground (`ground()` in `app.js`), or it sinks into the hills.
 - Start the tracks and trains on MapLibre's `style.load`, never on `load`: that one waits for every tile, so one slow tile left the map without them.
 - Opening the search on phones is a view of its own, with everything listed until something is typed. The box gets its focus above the screen (`touchend` on `.search`), and `body` clips what the sheet has below the screen: otherwise the phone scrolls the page to make room for the keyboard.
+- Nothing in the sheet may run an endless animation of `transform` or `opacity`, not even a small dot: phones then draw it and the symbols near it on layers of their own, and they shake when the sheet moves. Animate a shadow or a colour.
 - `layout()` measures inside `#body`, whose own movement must not count.
 - Changing view goes through `leave()` in `app.js`: the old content moves into a `.ghost` that fades out. Look for things in `#body`, not in the whole panel, or you may find the view that is leaving.
 - On computers a followed train has its own card (`#ride`, `renderRide()`), and stays followed when the panel goes Back: `S.train` can be set while another view is open. Phones have no such card: there the train's own view is the sheet, and leaving it stops the ride.
