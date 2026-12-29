@@ -1,9 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readTrains, readStatus, lastHeard, isClosed, closedLines, lisbon } from './feed.js';
 import { Push } from './push.js';
+import { askHolidays } from './holidays.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
-const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000; // ms
+const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000, DAY = 864e5; // ms
 const PER_IP = 200, MAX = 20000; // open connections: many people can share one address (schools, mobile networks)
 
 // One instance for everyone: Metro gets at most one arrivals call every ~10 s, however many people are watching, and none when nobody is.
@@ -15,6 +16,7 @@ export class Live extends DurableObject {
   busy = null;
   had = '';
   push = new Push(this.ctx.storage); told = null;
+  asking = null;
 
   // asks Metro again, unless it was asked less than EVERY ago
   refresh() {
@@ -67,6 +69,20 @@ export class Live extends DurableObject {
     const due = await this.push.due();
     if (due.length) await this.push.tellTrips(due, keys ? await this.get().catch(() => null) ?? {} : {});
     if (this.lines && this.lines !== this.told) await this.push.tellLines(this.told = this.lines);
+  }
+
+  // The coming public holidays, asked once a day for everyone, and only while someone visits. After a failure, again six hours later.
+  async holidays() {
+    const key = this.env.CALENDAS_API_KEY?.trim(), had = await this.ctx.storage.get('holidays') ?? { at: 0, tried: 0, dates: [] }, now = Date.now();
+    if (key && !this.asking && now - had.at > DAY && now - had.tried > DAY / 4) {
+      this.asking = (async () => {
+        await this.ctx.storage.put('holidays', { ...had, tried: now });
+        await this.ctx.storage.put('holidays', { at: now, tried: now, dates: await askHolidays(key, lisbon(now).date) });
+      })().catch(e => console.error(e.message)).finally(() => { this.asking = null; });
+      this.ctx.waitUntil(this.asking);
+    }
+    if (!had.at) await this.asking; // otherwise answer now and ask behind
+    return (await this.ctx.storage.get('holidays'))?.dates ?? [];
   }
 
   // what /api/push asks for
@@ -147,12 +163,18 @@ async function push(req, live, origin) {
   return say(200);
 }
 
+let days = [], daysAt = 0;
 let memo = null, memoAt = 0; // spares the Durable Object when many people share this server
 
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
     if (pathname === '/api/push') return push(req, live(), origin);
+    if (pathname === '/api/holidays') {
+      if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });
+      if (Date.now() - daysAt > 600000) try { days = await live().holidays(); daysAt = Date.now(); } catch (e) { console.error(e.message); }
+      return Response.json({ holidays: days }, { headers: { ...HEADERS, 'Cache-Control': 'public, max-age=3600' } });
+    }
     if (pathname !== '/api/live') return new Response('Not found', { status: 404, headers: HEADERS });
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });
     if (req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {

@@ -56,7 +56,7 @@ With live trains, using your own [Metro API](https://api.metrolisboa.pt/store/) 
 
 ## Deploy
 
-Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`.
+Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`. A third one is optional: `CALENDAS_API_KEY`, a free key from https://calendas.pt, tells the site about public holidays, which run on the weekend timetable.
 
 To run it on your own server, with Docker or Coolify, see [docker.md](docker.md).
 
@@ -69,4 +69,4 @@ The timetable in `public/data.js` is valid to 31 July 2027. To rebuild it:
    `[out:json];rel["route"="subway"](38.65,-9.30,38.80,-9.05);out body;>;out skel qt;`
 3. Run `python tools/build.py <gtfs_dir> <osm.json> public/data.js`.
 
-`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter. Add the coming public holidays to `HOLIDAYS` in the same file: Metro's file lists them only shortly before, and they run on weekend service.
+`build.py` keeps only service IDs starting with `I2_21092026`. A new timetable period will use a new prefix, so update that filter. Add the coming public holidays to `HOLIDAYS` in the same file: Metro's file lists them only shortly before, and they run on weekend service. They are what the site falls back on when it can't ask calendas.pt (`src/holidays.js`).

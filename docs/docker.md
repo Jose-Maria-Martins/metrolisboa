@@ -6,7 +6,7 @@ One container serves the page and the live data, instead of Cloudflare. `docker/
 
 1. New resource, from your Git repository, on the branch you want.
 2. Build pack: **Docker Compose**. File: `/docker-compose.yaml`.
-3. Under Environment Variables, fill in `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET` ([Metro API](https://api.metrolisboa.pt/store/)). Without them the trains follow the timetable.
+3. Under Environment Variables, fill in `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET` ([Metro API](https://api.metrolisboa.pt/store/)). Without them the trains follow the timetable. `CALENDAS_API_KEY` is optional: a free key from https://calendas.pt, so public holidays get the weekend timetable by themselves.
 4. Under Domains, type the address with the port of the container at the end: `https://map.example.com:8080`. Visitors still use the normal address.
 5. Deploy.
 

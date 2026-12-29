@@ -25,7 +25,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 
 - **A push to `main` goes live.** Work on a branch, and merge or push to `main` only when the owner says so.
 - **Commits are the owner's alone.** No co-author line and no "Generated with" line in commits or pull requests.
-- **Never read, print or commit the Metro keys.** They are Cloudflare secrets, and `.dev.vars` on a computer.
+- **Never read, print or commit the Metro keys or the calendas.pt key.** They are Cloudflare secrets, and `.dev.vars` on a computer.
 - **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching. While someone has notifications on, also once a minute during service hours.
 - **All text on the page is in both languages**, in `TXT` at the top of `public/app.js`. Portuguese is from Portugal.
 - **Check every visible change** at 375 px and 1280 px wide, in light and dark, and look for errors in the console.

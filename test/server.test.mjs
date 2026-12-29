@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 // a real process without Metro keys, so nothing here calls Metro
 const start = () => new Promise((ok, no) => {
-  const p = spawn(process.execPath, [fileURLToPath(new URL('../docker/server.mjs', import.meta.url))], { env: { ...process.env, PORT: '0', METRO_CONSUMER_KEY: '', METRO_CONSUMER_SECRET: '' } });
+  const p = spawn(process.execPath, [fileURLToPath(new URL('../docker/server.mjs', import.meta.url))], { env: { ...process.env, PORT: '0', METRO_CONSUMER_KEY: '', METRO_CONSUMER_SECRET: '', CALENDAS_API_KEY: '' } });
   p.stdout.on('data', d => { const m = /port (\d+)/.exec(d); if (m) ok({ p, port: +m[1] }); });
   p.on('exit', c => no(new Error('exit ' + c)));
 });
@@ -41,6 +41,12 @@ test('the server used with Docker', async t => {
       const r = await get(port, '/api/live');
       assert.equal(r.status, 503);
       assert.ok(JSON.parse(r.body).error);
+    });
+    await t.test('/api/holidays: an empty list without a key', async () => {
+      const r = await get(port, '/api/holidays');
+      assert.equal(r.status, 200);
+      assert.deepEqual(JSON.parse(r.body), { holidays: [] });
+      assert.equal((await get(port, '/api/holidays', { 'Content-Length': 0 }, 'POST')).status, 405);
     });
     await t.test('/api/push: gives its key, and takes requests from our own pages only', async () => {
       const r = await get(port, '/api/push');

@@ -11,6 +11,8 @@ services:
       # Metro API keys, filled in on Coolify. Without them trains follow the timetable.
       - METRO_CONSUMER_KEY=${METRO_CONSUMER_KEY:-}
       - METRO_CONSUMER_SECRET=${METRO_CONSUMER_SECRET:-}
+      # calendas.pt key, for public holidays. Without it the site only knows the ones in public/data.js.
+      - CALENDAS_API_KEY=${CALENDAS_API_KEY:-}
       # where the visitor's address comes from: cf-connecting-ip if Cloudflare's proxy is in front
       - IP_HEADER=${IP_HEADER:-x-forwarded-for}
     volumes:

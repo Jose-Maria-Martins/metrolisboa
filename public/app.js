@@ -1912,4 +1912,6 @@ Notify.start(() => { if (S.view === 'push' || S.view === 'home') render(); }, tr
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');
+// public holidays run on the weekend timetable: the ones in data.js, and the ones our server finds
+fetch('/api/holidays', { signal: AbortSignal.timeout?.(8000) }).then(r => r.ok ? r.json() : null).then(d => { M.holidays = [...new Set([...M.holidays, ...(d?.holidays ?? [])])]; }).catch(() => {});
 })();
