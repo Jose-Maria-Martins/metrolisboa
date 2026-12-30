@@ -109,8 +109,8 @@ html:not(.ready) :is(.panel,.bar,.ride,.toast){visibility:hidden}
 /* dark or light glass. On ::before, so the panel's own children can still be fixed to the screen */
 :is(.panel,.bar,.ride,.toast)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid var(--edge);background:var(--glass);box-shadow:var(--lift)}
 /* written out: Safari 18 on macOS 14 drops the blur when its value comes from a variable (WebKit bug 297620) */
-:is(.panel,.bar,.ride,.toast)::before,.tune>:is(button,.tunes){-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
-:where([data-theme=dark]) :is(.panel,.bar,.ride,.toast)::before,:where([data-theme=dark]) .tune>:is(button,.tunes){-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.5);backdrop-filter:blur(20px) saturate(1.5) brightness(1.5)}
+:is(.panel,.bar,.ride,.toast)::before,.tune>:is(button,.tunes),.hype section{-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+:where([data-theme=dark]) :is(.panel,.bar,.ride,.toast)::before,:where([data-theme=dark]) :is(.tune>:is(button,.tunes),.hype section){-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.5);backdrop-filter:blur(20px) saturate(1.5) brightness(1.5)}
 .bar{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:42px;padding:0 6px;border-radius:14px;font-size:12.5px;white-space:nowrap}
 .bar button{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border-radius:15px;flex:none}
 .near{padding:0 12px 0 10px;background:var(--ink);color:var(--surface);font-weight:500}
@@ -141,7 +141,7 @@ svg[data-i]{overflow:visible}
 
 /* the music button, and the tunes to pick from above it */
 .tune{position:absolute;z-index:2;right:16px;bottom:16px}
-html:not(.ready) .tune{visibility:hidden}
+html:not(.ready) :is(.tune,.hype){visibility:hidden}
 .tune>button,.tunes{color:var(--ink);background:var(--glass);box-shadow:0 0 0 1px var(--edge),var(--lift)}
 .tune>button{display:grid;place-items:center;width:36px;height:36px;border-radius:18px;transition:transform .16s var(--ease)}
 .tune>button:active{transform:scale(.94)}
@@ -157,6 +157,50 @@ html:not(.ready) .tune{visibility:hidden}
 .tunes [aria-pressed=true]{background:var(--raised)}
 .tunes [aria-pressed=true]>svg{color:var(--ink)}
 @media(hover:hover){.tunes button:hover{background:var(--raised)}}
+/* the logo in a corner: at the bottom left on computers, at the top left on phones. The card is always there, cut down to the logo:
+   opening it lets it grow, and the logo goes along to its place at the top (hype.js). It is made like the panel: glass, edge, width */
+.hype{--logo:36px;--wide:288px;--box:38px;display:none;position:absolute;z-index:4;left:16px;bottom:16px}
+@media(min-width:601px) and (min-height:501px){
+  .hype{display:block}
+  .panel{--foot:46px} /* it ends above the logo */
+}
+@media(max-width:600px){
+  .hype{--logo:44px;--wide:min(288px,calc(100vw - 86px));--box:44px;display:block;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top));bottom:auto}
+  body:has(.toast:not([hidden])) .hype{visibility:hidden} /* the same corner */
+}
+.hype section{position:relative;width:var(--logo);height:var(--logo);overflow:hidden;border-radius:10px;background:var(--glass);box-shadow:var(--lift);transition:width .42s var(--ease),height .42s var(--ease),border-radius .42s var(--ease),scale .16s var(--ease)}
+.hype section::after{content:"";position:absolute;inset:0;border:1px solid var(--edge);border-radius:inherit;pointer-events:none}
+.hype.open section{width:var(--wide);height:var(--h);border-radius:12px}
+.hype .in{position:absolute;left:0;top:0;display:flex;flex-wrap:wrap;align-items:center;width:var(--wide);padding:var(--gap);font-size:var(--t);line-height:1.45;color:var(--ink);transform:translate(calc(var(--gap)*-1),calc(var(--gap)*-1));transition:transform .42s var(--ease)}
+.hype.open .in{transform:none}
+.hype .logo{flex:none;width:var(--logo);height:var(--logo);border-radius:10px}
+.hype .logo img{display:block;width:100%;height:100%}
+@media(hover:hover){.hype:not(.open) section:hover{scale:1.06}}
+.hype:not(.open) section:active{scale:.94}
+.hype .in>:not(.logo){opacity:0;visibility:hidden;transition:opacity .12s,visibility .12s}
+.hype.open .in>:not(.logo){opacity:1;visibility:visible;transition:opacity .24s .05s,visibility 0s}
+.hype :is(h2,p){margin:0;padding:0}
+.hype h2{flex:1;padding-inline:10px 6px;font-size:calc(var(--t) + 2.5px);font-weight:600;letter-spacing:-.012em;line-height:1.3}
+.hype .hx{align-self:flex-start;margin:-5px -7px 0 0;color:var(--soft)}
+.hype .what{width:100%;margin-top:10px;text-wrap:balance;color:var(--soft)}
+.hype .do{display:flex;gap:8px;width:100%;margin-top:12px}
+.hype .many{flex:1;display:flex;align-items:baseline;gap:5px;height:var(--box);padding-inline:11px;border-radius:10px;line-height:var(--box);color:var(--mute);background:var(--raised);overflow:hidden;white-space:nowrap}
+.hype .many b{font-size:calc(var(--t) + 4px);font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hype .many b:empty{display:none}
+.hype .give{min-width:112px;min-height:var(--box);padding:0 13px;border-radius:10px;font-weight:600;color:#16191d;background:var(--B);transition:background-color .25s,color .25s,scale .16s var(--ease)}
+.hype .give:not(.given):active{scale:.96}
+.hype .give svg{transition:scale .25s var(--ease);transform-origin:50% 80%}
+/* `.do` so it wins over the grey every other button turns under the mouse */
+@media(hover:hover){
+  .hype .do .give:hover{background:#ffcd38}
+  .hype .give:hover svg{scale:1.25}
+}
+.hype .do .give.given{color:var(--ink);background:color-mix(in srgb,var(--B) 24%,transparent);cursor:default}
+.hype .note{width:100%;margin-top:10px;font-size:var(--t2);color:var(--mute)}
+.hype .note:empty{margin:0} /* only for when something went wrong */
+.hype .note.bad{color:var(--bad)}
+.hype>i{position:absolute;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.hype :is(section,.in,.in>*){transition:none!important}}
 .bars{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:2px;width:16px;height:14px}
 .bars i{width:2.5px;height:100%;border-radius:2px;background:linear-gradient(currentColor,currentColor) center/100% 35% no-repeat;animation:bars 1.1s ease-in-out infinite alternate}
 .bars i:nth-child(2){animation-duration:.8s;animation-delay:-.5s}
@@ -187,12 +231,12 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .tools button[hidden]{display:none}
 .tools .exit{padding:0 13px;font-weight:500;background:rgba(255,255,255,.14)}
 @media(hover:hover){.tools button:hover{background:rgba(255,255,255,.2)}}
-:is(.panel,.bar,.ride,.tune){transition:opacity .4s}
-.touring :is(.panel,.bar,.ride,.tune,.toast){opacity:0;pointer-events:none}
+:is(.panel,.bar,.ride,.tune,.hype){transition:opacity .4s}
+.touring :is(.panel,.bar,.ride,.tune,.hype,.toast){opacity:0;pointer-events:none}
 .touring :is(.st,.tb>span){display:none}
 
 /* ---------- panel ---------- */
-.panel{position:absolute;z-index:3;left:16px;top:calc(16px + env(safe-area-inset-top));width:288px;max-height:calc(100vh - 32px - env(safe-area-inset-top));display:flex;flex-direction:column;border-radius:12px;font-size:var(--t)}
+.panel{position:absolute;z-index:3;left:16px;top:calc(16px + env(safe-area-inset-top));width:288px;max-height:calc(100vh - 32px - var(--foot,0px) - env(safe-area-inset-top));display:flex;flex-direction:column;border-radius:12px;font-size:var(--t)}
 .panel>header{flex:none;padding:15px var(--gap) 0}
 .handle{display:none}
 .brand{position:relative;margin-bottom:14px;line-height:0}
@@ -739,18 +783,17 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .slider{display:none} /* the bar and the list say the same */
   .panel:not(.ishome)>header{padding-top:7px}
   .bar .near svg{margin-left:-2px}
-  .panel{max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
+  .panel{max-height:calc(100dvh - 32px - var(--foot,0px) - env(safe-area-inset-top))}
   @supports not (scrollbar-gutter:stable){.body{overflow-y:scroll}} /* Safari before 18.2: the bar's room is kept this way */
 }
 
 /* ---------- phones: the panel is a sheet (sheet.js moves it) ---------- */
 @media(max-width:600px){
-  .panel{overflow-x:clip} /* a view sliding in from the side would make the whole page wider */
   .panel{top:calc(12px + env(safe-area-inset-top));left:0;right:0;bottom:0;width:auto;max-height:none;border-radius:16px 16px 0 0;will-change:transform}
   /* solid here: place names on the map would show between the rows, and blur is slow on phones */
   :root{--glass:var(--card)}
   :root[data-theme=dark]{--card:#1b1d23;--glass:var(--card)}
-  :is(.panel,.bar,.toast)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(.panel,.bar,.toast)::before,:root .hype section{-webkit-backdrop-filter:none;backdrop-filter:none}
   .panel::before{border-width:1px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.16)}
   /* more sheet below it, for when it is pulled past its top */
   .panel::after{content:"";position:absolute;top:100%;left:0;right:0;height:120px;background:var(--glass)}
@@ -758,6 +801,9 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .panel>header{padding:0 var(--gap);touch-action:none;user-select:none;-webkit-user-select:none}
   .vh{touch-action:none;user-select:none;-webkit-user-select:none}
   .handle{display:grid;place-items:center;width:100%;height:22px;border-radius:12px;outline-offset:-4px!important}
+  /* put away there is little of it to take hold of: a bit of the map above it counts too */
+  .panel[data-stop=low] .handle{position:relative}
+  .panel[data-stop=low] .handle::after{content:"";position:absolute;inset:-20px calc(var(--gap)*-1) 0}
   .handle::before{content:"";width:36px;height:5px;border-radius:3px;background:var(--mute);opacity:.4}
   /* always on a layer of its own: iPhones round its place anew, by up to a pixel, whenever it gets or loses one */
   .body{--sb:0px;will-change:transform;scrollbar-width:none;scrollbar-gutter:auto;-webkit-mask-image:none;mask-image:none}
@@ -810,7 +856,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .tools{right:14px;bottom:calc(26px + env(safe-area-inset-bottom))}
   .tour>small{left:18px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom))}
   .tools button{min-width:44px;height:44px}
-  .credit{position:absolute;left:12px;right:auto;top:-30px;bottom:auto}
+  .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
   .credit{transition:opacity .2s,visibility .2s}
   .isfull .credit{opacity:0;visibility:hidden}
 }

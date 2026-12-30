@@ -52,6 +52,11 @@ const TXT = {
       reported: s => `Live · reported ${s < 60 ? 'just now' : Math.round(s / 60) + ' min ago'}`, bikeWord: n => n === 1 ? 'bike' : 'bikes', dockWord: n => n === 1 ? 'free dock' : 'free docks', split: (e, c) => `${e} electric, ${c} classic`, electric: 'Electric', classic: 'Classic', bikesKey: 'Bikes', freeKey: 'Free', idleKey: n => `${n} not in use`,
       credits: d => `Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana), live positions and timetables. Gira stations: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, shortened, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Free bikes and docks: the Gira service itself, about once a minute; it isn’t open data. Cycle lanes in the city, and how many docks each station has: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
     },
+    hype: {
+      open: 'Give this project some Hype', title: 'Like this map?', close: 'Close', many: 'Hype', first: 'Be the first!', give: 'Give Hype', thanks: 'Thank you!',
+      what: 'Let it show! If the Hype fills the train, the next stop could be a native app.',
+      full: 'There was a lot of Hype from this connection today. Try again tomorrow.', failed: 'Your Hype wasn’t counted. Try again in a moment.'
+    },
     news: {
       title: 'What’s new', version: 'Version 2', row: 'What’s new', close: 'Close', done: 'Go to the map',
       lead: 'Version 2 brings a new interface and adds buses, trams and bikes to the metro map. The main changes are listed below.',
@@ -117,6 +122,11 @@ const TXT = {
       docks: 'Docas', hours: 'Horário', isOpen: 'Aberta agora', isShut: 'Fechada agora', nearMetro: 'Metro mais próximo', noBikes: 'Não sabemos quantas bicicletas há neste momento.', counting: 'A contar as bicicletas…', giraOff: 'Liga a Gira em Mapa e definições para veres quantas bicicletas há.', outOfUse: 'Fora de serviço',
       reported: s => `Em direto · ${s < 60 ? 'agora mesmo' : 'há ' + Math.round(s / 60) + ' min'}`, bikeWord: n => n === 1 ? 'bicicleta' : 'bicicletas', dockWord: n => n === 1 ? 'doca livre' : 'docas livres', split: (e, c) => `${plural(e, 'elétrica', 'elétricas')}, ${plural(c, 'clássica', 'clássicas')}`, electric: 'Elétricas', classic: 'Clássicas', bikesKey: 'Bicicletas', freeKey: 'Livres', idleKey: n => `${n} ${n === 1 ? 'indisponível' : 'indisponíveis'}`,
       credits: d => `Autocarros e elétricos: Carris e Transportes Metropolitanos de Lisboa (Carris Metropolitana), posições em direto e horários. Estações Gira: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, resumidas, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Bicicletas e docas livres: o próprio serviço da Gira, cerca de uma vez por minuto; não são dados abertos. Ciclovias na cidade e número de docas de cada estação: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
+    },
+    hype: {
+      open: 'Dar Hype ao projeto', title: 'Gostas deste mapa?', close: 'Fechar', many: 'Hype', first: 'Dá o primeiro!', give: 'Dar Hype', thanks: 'Obrigado!',
+      what: 'Mostra que sim! Se o Hype encher a carruagem, a próxima paragem pode ser uma app nativa.',
+      full: 'Já houve muito Hype desta ligação hoje. Tenta outra vez amanhã.', failed: 'O teu Hype não foi contado. Tenta outra vez daqui a pouco.'
     },
     news: {
       title: 'Novidades', version: 'Versão 2', row: 'Novidades', close: 'Fechar', done: 'Ir para o mapa',
@@ -909,7 +919,7 @@ function placeBadges() {
   if (relabel) {
     lastLab = T;
     point();
-    const covers = [panel, bar, compass, ride, toast, document.getElementById('credit')].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+    const covers = [panel, bar, compass, ride, toast, document.getElementById('credit'), hypeEl].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
     // names that would overlap, cover another dot, or be cut by the panel or the edge, move to the other side of their dot. Without room
     // there either they give way: to the open station first, then to interchanges
     {
@@ -991,6 +1001,7 @@ const ENGLISH = { A: 'blueline', B: 'yellowline', C: 'greenline', D: 'redline', 
 const badge = l => `<span class="bdg ${l}" role="img" aria-label="${esc(tr.line(M.lines[l].name))}">${symbol(l)}</span>`;
 const svg = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
+  flame: svg('<path d="M12.5 2.500c.6 3.700 5.500 6 5.500 11.500a6 6 0 0 1-12 0c0-2.300 1-4 2.300-5.300.4 1.500 1.200 2.300 2.200 2.600-.5-3.400.2-6.600 2-8.800z" fill="currentColor"/>'),
   back: svg('<path d="m15 5-7 7 7 7"/>'),
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   way: svg('<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5 19 9l-4.5 4.5"/>'),
@@ -1678,8 +1689,10 @@ function layout(stop, more = 0) {
   const peek = Math.min(full, innerHeight * 0.6, end(mark));
   // put away: only the title, and on home the name
   const low = searching() ? peek : Math.min(peek, S.view === 'home' ? header[0].getBoundingClientRect().bottom - panel.getBoundingClientRect().top + foot - 8 : end(first.querySelector('.vh') || mark));
+  // over the bar an iPhone draws at the bottom of an installed page: swipes from there are the phone's, so there has to be enough above it
+  const under = foot - parseFloat(getComputedStyle(body).getPropertyValue('--fade')), least = under > 0 ? Math.min(peek, under + 72) : 0;
   // these are short: nothing useful to stop at half way
-  sheet.measure({ low, peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
+  sheet.measure({ low: Math.max(low, least), peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
 }
 // keyboard focus moving below the fold opens the sheet
 body.addEventListener('focusin', e => { if (narrow() && sheet.stop !== 'full' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
@@ -2105,7 +2118,7 @@ function setLang(l) {
   if (l === lang) return;
   lang = l; tr = TXT[l];
   try { localStorage.setItem('lang', l); } catch {}
-  applyStatic(); mapLang(); tick(); paintMusic();
+  applyStatic(); mapLang(); tick(); paintMusic(); hype.paint();
   for (const B of badges.values()) B.el.remove();
   badges.clear(); lastLab = 0;
   lastHtml = '';
@@ -2117,7 +2130,7 @@ function setLang(l) {
 // ---------- music and Explore ----------
 let tune = null; // the one picked by hand; until then each scene brings its own
 const OWN = { plain: 'calm', dusk: 'guitar', night: 'calm', snow: 'jolly', rain: 'calm' };
-const tuneEl = document.getElementById('tune'), tourEl = document.getElementById('tour');
+const tuneEl = document.getElementById('tune'), tourEl = document.getElementById('tour'), hypeEl = document.getElementById('hype');
 function paintMusic() {
   const [btn, menu] = tuneEl.children, k = Music.on, [sound, full, exit] = tourEl.querySelector('.tools').children;
   btn.innerHTML = k ? BARS : ICON.note; btn.title = tr.playing(tr.tunes[k || 'off']); btn.setAttribute('aria-label', btn.title);
@@ -2154,7 +2167,7 @@ const tour = Tour.create({
     if (over(S.view)) closeOver();
     S.follow = false; render(); if (narrow()) sheet.to('peek');
     document.body.classList.add('touring'); solid(); around.hush(true);
-    for (const e of [panel, document.getElementById('bar'), tuneEl, mapEl]) e.inert = true;
+    for (const e of [panel, document.getElementById('bar'), tuneEl, hypeEl, mapEl]) e.inert = true;
     // the city without its names, as from a window
     names = map.getStyle().layers.filter(l => l.type === 'symbol' && l.layout?.visibility !== 'none').map(l => l.id);
     for (const id of names) map.setLayoutProperty(id, 'visibility', 'none');
@@ -2164,7 +2177,7 @@ const tour = Tour.create({
   },
   end() {
     document.body.classList.remove('touring'); solid(); around.hush(false);
-    for (const e of [panel, document.getElementById('bar'), tuneEl, mapEl]) e.inert = false;
+    for (const e of [panel, document.getElementById('bar'), tuneEl, hypeEl, mapEl]) e.inert = false;
     for (const id of names) map.setLayoutProperty(id, 'visibility', 'visible');
     if (!wasPlaying) Music.stop();
     render();
@@ -2205,6 +2218,7 @@ const news = News.create({
     }
   }
 });
+const hype = Hype.create({ el: hypeEl, t: () => tr.hype, lang: () => lang, esc, icons: ICON, calm: () => RM.matches });
 // it opens by itself once for each version, and only for who has been here before: to anyone else all of it is new.
 // Not over a link to something, nor once they have started to do something
 if (News.seen() !== News.V) {

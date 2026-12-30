@@ -4,7 +4,7 @@
 // The panel always has its full height and slides down by what is hidden, so dragging never lays the page out again.
 // Nothing inside changes size with the stop: iPhones would draw the content a pixel off. It only scrolls once fully open.
 window.Sheet = (() => {
-  const STOPS = ['low', 'peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500; // px per ms; the same time as in app.css
+  const STOPS = ['low', 'peek', 'mid', 'full'], FLICK = 0.4, EASE_MS = 500, LIFT = 12; // px per ms; the same time as in app.css; px
   const band = v => 8 * (Math.log(v + 1)); // how far it gives when pulled v px past an end
 
   function create({ panel, body, handle, enabled, onStop, onSnap, onGrab }) {
@@ -80,7 +80,11 @@ window.Sheet = (() => {
       // a finger that stopped before letting go is not a flick
       const speed = performance.now() - b[0] > 80 ? 0 : (a[1] - b[1]) / Math.max(1, b[0] - a[0]);
       let stop = STOPS.reduce((x, y) => Math.abs(h[y] - v) < Math.abs(h[x] - v) ? y : x);
-      if (cancelled) stop = at;
+      // put away, it is mostly off the screen and the next stop is far: a short pull up is enough to open it. Even one the phone cuts
+      // short, as an iPhone does with a finger that starts near the bar at the bottom of an installed page
+      const next = at === 'low' && speed >= 0 && v > h.low + (cancelled ? 8 : LIFT) && STOPS.find(k => h[k] > h.low + 1);
+      if (next && (cancelled || stop === 'low')) stop = next;
+      else if (cancelled) stop = at;
       else if (Math.abs(speed) > FLICK) {
         const ahead = STOPS.filter(k => speed > 0 ? h[k] > v + 1 : h[k] < v - 1);
         if (ahead.length) stop = speed > 0 ? ahead[0] : ahead[ahead.length - 1];

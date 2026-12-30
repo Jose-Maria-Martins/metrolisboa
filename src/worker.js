@@ -4,6 +4,7 @@ import { Push } from './push.js';
 import { around } from './around.js';
 export { Around } from './around.js';
 import { askHolidays } from './holidays.js';
+import { Hype } from './hype.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000, DAY = 864e5; // ms
@@ -20,6 +21,7 @@ export class Live extends DurableObject {
   had = '';
   push = new Push(this.ctx.storage); told = null;
   asking = null;
+  liked = new Hype(this.ctx.storage);
 
   // asks Metro again, unless it was asked less than EVERY ago
   refresh() {
@@ -107,6 +109,9 @@ export class Live extends DurableObject {
     return (await this.ctx.storage.get('holidays'))?.dates ?? [];
   }
 
+  // what /api/hype asks for
+  async hype(ip) { return ip === undefined ? this.liked.count() : this.liked.add(ip, lisbon(Date.now()).date); }
+
   // what /api/push asks for
   async pushKey() { return (await this.push.vapid()).public; }
   async subscribe(body, site) {
@@ -185,6 +190,16 @@ async function push(req, live, origin) {
   return say(200);
 }
 
+// GET: how much hype there is. POST: one more, and the new number.
+async function hype(req, live, origin) {
+  const say = (status, body = {}) => Response.json(body, { status, headers: HEADERS });
+  if (req.method === 'GET') return say(200, { hype: await live.hype() });
+  if (req.method !== 'POST') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET, POST' } });
+  if (req.headers.get('Origin') !== origin) return say(403); // our own pages only
+  const n = await live.hype(req.headers.get('CF-Connecting-IP') ?? '');
+  return n === null ? say(429) : say(200, { hype: n });
+}
+
 let days = [], daysAt = 0;
 let memo = null, memoAt = 0; // spares the Durable Object when many people share this server
 
@@ -192,6 +207,7 @@ export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
     if (pathname === '/api/push') return push(req, live(), origin);
+    if (pathname === '/api/hype') return hype(req, live(), origin);
     if (pathname.startsWith('/api/around')) return around(req, env, HEADERS);
     if (pathname === '/api/holidays') {
       if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });

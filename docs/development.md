@@ -72,7 +72,8 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `src/stops.js` and `public/around/`: stops, lines and timetables, made by `tools/around.mjs`.
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
-- `src/worker.js`: serves `/api/live` and `/api/push`, and talks to Metro.
+- `src/worker.js`: serves `/api/live`, `/api/push` and `/api/hype`, and talks to Metro.
+- `src/hype.js` and `public/hype.js`: the logo in a corner of the map, where people say they like the project, once a day each. Only the number is stored. Tested by `test/hype.test.mjs`.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
 - `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
 - `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, Gira stations and how one is at a set time, and the hours for each kind.

@@ -36,6 +36,7 @@ window.Feel = (() => {
     map: [['', { translate: ['0', '0 -5px', '0', '0 -1.5px', '0'], scale: ['1', '.94 1.06', '1.08 .92', '1', '1'] }, 560]],
     aim: [['', { rotate: ['0deg', '90deg'], scale: [1, .8, 1] }, 480]],
     line: [['circle:nth-of-type(1)', { translate: ['5px', '0'] }, 420], ['circle:nth-of-type(2)', { translate: ['-5px', '0'] }, 420], ['path', { scale: ['.2 1', '1 1'] }, 420]],
+    flame: [['', { scale: ['1 1', '.9 1.2', '1.08 .92', '1 1'] }, 480]],
     star: [['', { rotate: ['0deg', '-14deg', '10deg', '0deg'], scale: [1, .72, 1.28, 1] }, 520]],
     tour: [['path', { rotate: ['0deg', '400deg', '360deg'] }, 900]],
     note: [['', { rotate: ['0deg', '-16deg', '12deg', '-6deg', '0deg'] }, 620]],

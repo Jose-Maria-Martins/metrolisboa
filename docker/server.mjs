@@ -228,7 +228,7 @@ const server = createServer(async (req, res) => {
       let site = 'http://localhost';
       try { const from = new URL(req.headers.origin); if (from.host === req.headers.host?.toLowerCase()) site = from.origin; } catch {}
       const body = req.method === 'POST' || req.method === 'DELETE' ? await read(req) : undefined;
-      const r = await worker.fetch(new Request(site + req.url, { method: req.method, headers: site === 'http://localhost' ? {} : { Origin: site }, body }), env);
+      const r = await worker.fetch(new Request(site + req.url, { method: req.method, headers: { 'CF-Connecting-IP': ipOf(req) ?? '', ...(site === 'http://localhost' ? {} : { Origin: site }) }, body }), env);
       return res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();

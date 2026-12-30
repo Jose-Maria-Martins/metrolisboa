@@ -57,6 +57,18 @@ test('the server used with Docker', async t => {
       assert.equal((await get(port, '/api/push', { ...h, Origin: 'https://mapa.example' }, 'POST')).status, 400);
       assert.equal((await get(port, '/api/push', h, 'PUT')).status, 405);
     });
+    await t.test('/api/hype: a number for everyone, one more from our own pages only, and a limit for each address', async () => {
+      const h = { Host: 'mapa.example', 'Content-Length': 0 }, ours = { ...h, Origin: 'https://mapa.example' }, count = async () => JSON.parse((await get(port, '/api/hype')).body).hype;
+      assert.equal(await count(), 0);
+      assert.equal((await get(port, '/api/hype', h, 'POST')).status, 403);
+      assert.equal((await get(port, '/api/hype', { ...h, Origin: 'https://other.example' }, 'POST')).status, 403);
+      assert.equal((await get(port, '/api/hype', h, 'PUT')).status, 405);
+      assert.deepEqual(JSON.parse((await get(port, '/api/hype', ours, 'POST')).body), { hype: 1 });
+      const many = await Promise.all(Array.from({ length: 70 }, () => get(port, '/api/hype', { ...ours, 'X-Forwarded-For': '9.9.9.9' }, 'POST')));
+      assert.equal(many.filter(r => r.status === 200).length, 60);
+      assert.equal(many.filter(r => r.status === 429).length, 10);
+      assert.equal(await count(), 61);
+    });
     await t.test('WebSocket: our pages only, and it sends an answer', async () => {
       const ws = { Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13', Host: 'mapa.example' };
       assert.equal((await get(port, '/api/live', { ...ws, Origin: 'https://other.example' })).status, 403);
