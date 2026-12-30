@@ -39,6 +39,8 @@ With live trains, using your own [Metro API](https://api.metrolisboa.pt/store/) 
 
 Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`.
 
+It also runs on any computer or server with Docker, without Cloudflare: see [docker.md](docker.md).
+
 ## Refresh the timetable
 
 The timetable in `public/data.js` is valid to 31 July 2027. To rebuild it:

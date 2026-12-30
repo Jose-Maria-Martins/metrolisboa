@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/feed.js
+node --test                                        # tests for src/feed.js and the Docker server
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars

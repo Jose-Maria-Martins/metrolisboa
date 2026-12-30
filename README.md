@@ -40,7 +40,7 @@ Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/)
 
 ## Help out
 
-Saw a train in the wrong place? [Open an issue](https://github.com/Jose-Maria-Martins/metrolisboa/issues) with the station and the time. To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). [How it works](docs/development.md) explains each file, the live data and how to refresh the timetable.
+Saw a train in the wrong place? [Open an issue](https://github.com/Jose-Maria-Martins/metrolisboa/issues) with the station and the time. To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). [How it works](docs/development.md) explains each file, the live data and how to refresh the timetable. To run it on your own server, there is [Docker](docs/docker.md).
 
 ## Credits
 
