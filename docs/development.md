@@ -80,6 +80,7 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/install.js`: installing the site as an app, from Notifications: the browser's own offer where there is one, and the steps for each device. Gone once it is open as an app.
 - `public/docks.js`: the 3D pieces of a Gira station, drawn by `public/buses.js`. Tested by `test/docks.test.mjs`.
 - `public/news.js`, `public/news.css` and `public/news/`: the window with what is new in this version. Tested by `test/news.test.mjs`.
+- `public/me.js`: the blue dot of where you are, and the circle of how sure the browser is.
 - `public/routes.js`: the way from one station to another. Used by the page and by `src/push.js`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.

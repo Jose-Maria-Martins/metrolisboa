@@ -14,7 +14,7 @@ const TXT = {
     code: 'en', dec: '.', title: 'Transportes · Lisbon live, on a 3D map',
     map: '3D map of Lisbon’s public transport', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
     north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station',
-    near: 'Near me', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
+    near: 'Near me', here: 'My location', nearHead: 'Location button shows', nears: ['My location', 'Nearest station'], geoFar: 'You’re outside the area of this map.', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
     noStatusText: 'Metro isn’t telling us about its lines right now. This doesn’t mean everything is running normally.', alertsFrom: 'From Metropolitano de Lisboa', showMap: 'Show on the map',
     kinds: { halted: 'Service suspended', delays: 'Delays', special: 'Special service', closed: 'Service closed', notice: 'Notice', strike: 'Strike' },
     causes: { signal: 'signal fault', train: 'train fault', power: 'power failure', outside: 'cause outside Metro', passenger: 'incident with a passenger', station: 'fault at a station' },
@@ -85,7 +85,7 @@ const TXT = {
     code: 'pt-PT', dec: ',', title: 'Transportes · Lisboa em direto, num mapa 3D',
     map: 'Mapa 3D dos transportes de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
     north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa e créditos', nearest: 'Estação mais próxima',
-    near: 'Perto de mim', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
+    near: 'Perto de mim', here: 'Onde estou', nearHead: 'O botão de localização mostra', nears: ['Onde estou', 'Estação mais próxima'], geoFar: 'Estás fora da área deste mapa.', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
     noStatusText: 'Neste momento, o Metro não nos dá o estado das linhas. Isto não quer dizer que esteja tudo normal.', alertsFrom: 'Do Metropolitano de Lisboa', showMap: 'Ver no mapa',
     kinds: { halted: 'Circulação interrompida', delays: 'Perturbações', special: 'Serviço especial', closed: 'Serviço encerrado', notice: 'Aviso', strike: 'Greve' },
     causes: { signal: 'avaria na sinalização', train: 'avaria de comboio', power: 'falha de energia', outside: 'causa alheia ao Metro', passenger: 'incidente com passageiro', station: 'anomalia numa estação' },
@@ -481,14 +481,17 @@ function findTrain(key) {
 
 // ---------- static text ----------
 // what index.html holds; runs before the first paint of the panel and again on a language switch
+// what the location button shows: where you are, or the nearest station
+const NEARS = ['me', 'station'];
+let nearPick = 'me'; try { if (localStorage.getItem('near') === 'station') nearPick = 'station'; } catch {}
 function applyStatic() {
   const $ = s => document.querySelector(s), label = (s, v) => $(s).setAttribute('aria-label', v);
   document.documentElement.lang = tr.code;
   document.title = tr.title;
   label('#map', tr.map); label('#handle', tr.panel); label('#q', tr.search); label('#sclose', tr.closeSearch);
-  label('#compass', tr.north); label('#setBtn', tr.settings); label('#near', tr.nearest); label('#bar', tr.canvas); label('#credit', tr.aboutBtn); label('#name', 'Transportes. ' + tr.aboutBtn); label('#gear', tr.settings); $('#gear').title = tr.settings;
-  for (const [id, v] of [['#compass', tr.north], ['#setBtn', tr.settings], ['#alertBtn', tr.alerts], ['#near', tr.nearest]]) $(id).title = v;
-  for (const [id, v] of [['#near', tr.near], ['#alertBtn', tr.alertsBtn], ['#setBtn', tr.canvas]]) $(id + ' span').textContent = v;
+  label('#compass', tr.north); label('#setBtn', tr.settings); label('#near', nearPick === 'me' ? tr.here : tr.nearest); label('#bar', tr.canvas); label('#credit', tr.aboutBtn); label('#name', 'Transportes. ' + tr.aboutBtn); label('#gear', tr.settings); $('#gear').title = tr.settings;
+  for (const [id, v] of [['#compass', tr.north], ['#setBtn', tr.settings], ['#alertBtn', tr.alerts], ['#near', nearPick === 'me' ? tr.here : tr.nearest]]) $(id).title = v;
+  for (const [id, v] of [['#near', nearPick === 'me' ? tr.here : tr.near], ['#alertBtn', tr.alertsBtn], ['#setBtn', tr.canvas]]) $(id + ' span').textContent = v;
   $('#q').placeholder = tr.placeholder;
   paintSrc();
   document.documentElement.classList.add('ready');
@@ -624,10 +627,12 @@ document.addEventListener('visibilitychange', () => {
 // start view: the last one, else the centre (see glideIn); the user's spot if location is already granted (never prompts)
 let moved = false; // from here on the camera is the user's
 for (const e of ['mousedown', 'touchstart', 'wheel']) map.once(e, () => { moved = true; });
-if (!hasCam) {
+const me = Me.create({ map, mpp: MPP }); me.paint(tr.here);
+if (navigator.geolocation) {
   navigator.permissions?.query({ name: 'geolocation' }).then(r => {
     if (r.state !== 'granted') return;
-    navigator.geolocation.getCurrentPosition(pos => {
+    if (nearPick === 'me') me.find().catch(() => {}); // it was allowed before: the dot is there from the start
+    if (!hasCam) navigator.geolocation.getCurrentPosition(pos => {
       const u = [pos.coords.longitude, pos.coords.latitude];
       if (!moved && map.getMaxBounds().contains(u)) { moved = true; map.jumpTo({ center: u, zoom: 15, pitch: 50 }); }
     }, () => {}, { timeout: 8000 });
@@ -1435,7 +1440,7 @@ function viewAbout() {
       <div class="row"><span class="grow">${tr.source}</span>${[['https://github.com/Jose-Maria-Martins/metrolisboa', 'GitHub'], [FORK, 'Fork']].map(([u, t]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ICON.out}</a>`).join('')}</div>
       <div class="row"><span class="grow">${tr.licence}</span><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener license">AGPL-3.0${ICON.out}</a></div></div></div>`;
 }
-const viewKeys = () => `<div class="keys"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.keysHead}</h2></div>${KEYS.map((k, i) => `<div><span class="grow">${tr.keys[i]}</span>${k.split(' ').map(x => x === '|' ? `<small>${tr.or}</small>` : `<kbd>${esc(x)}</kbd>`).join('')}</div>`).join('')}</div>`;
+const viewKeys = () => `<div class="keys"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.keysHead}</h2></div>${KEYS.map((k, i) => `<div><span class="grow">${i || nearPick !== 'me' ? tr.keys[i] : tr.here}</span>${k.split(' ').map(x => x === '|' ? `<small>${tr.or}</small>` : `<kbd>${esc(x)}</kbd>`).join('')}</div>`).join('')}</div>`;
 
 // Photos of the map itself for the map types and the scenes, in public/thumbs/. LIKE: the ones that change with the theme
 const LIKE = ['standard', 'terrain', 'plain'];
@@ -1453,6 +1458,7 @@ function viewSettings() {
     <button class="lead-in" data-tour>${ICON.tour}<span class="grow"><b>${tr.explore}</b><small>${tr.exploreSub}</small></span></button>
     <h3>${tr.musicHead}${Music.on ? BARS : ''}</h3>${seg(tr.musicHead, ['off', ...Music.ALL], ['off', ...Music.ALL].map(k => tr.tunes[k]), Music.on || 'off', plain('tune'))}
     <h3>${tr.onMap}</h3>${CITY.map(k => `<button class="sw" role="switch" data-show="${k}" aria-checked="${!off.has(k)}"><span class="grow">${tr.shows[k]}</span><i></i></button>`).join('')}
+    <h3>${tr.nearHead}</h3>${seg(tr.nearHead, NEARS, tr.nears, nearPick, plain('near'))}
     <h3>${tr.theme}</h3>${seg(tr.theme, THEMES, tr.themes, themePick, plain('theme'))}
     <h3>${tr.language}</h3>${seg(tr.language, ['pt', 'en'], ['Português', 'English'], lang, langAttr)}
     ${Feel.can ? `<button class="sw buzz" role="switch" data-buzz aria-checked="${Feel.on}"><span class="grow">${tr.buzz}</span><i></i></button>` : ''}
@@ -1759,8 +1765,8 @@ function restore() {
 
 // ---------- actions ----------
 // the camera to a station. flyTo takes as long as the way is far, which from close by is a jump, so there it glides instead
-function approach(s) {
-  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(Math.min(z, 18), 15.8);
+function approach(s, most = 18) { // most: the closest it may end up
+  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(Math.min(z, most), Math.min(most, 15.8));
   const far = Math.hypot(p.x - (innerWidth + pad.left - pad.right) / 2, p.y - (innerHeight + pad.top - pad.bottom) / 2) / Math.max(innerWidth, innerHeight);
   const to = { center: [s.lon, s.lat], zoom, padding: pad, essential: true };
   if (far > 1.2 || zoom - z > 2) map.flyTo(mo({ ...to, speed: 1.4 }));
@@ -1982,6 +1988,7 @@ body.addEventListener('click', e => {
   else if ('tour' in b.dataset) tour.start();
   else if ('buzz' in b.dataset) { Feel.on = !Feel.on; render(); }
   else if (b.dataset.tune) pickTune(b.dataset.tune);
+  else if (b.dataset.near) { nearPick = b.dataset.near; keep('near', nearPick); if (nearPick === 'station') me.hide(); applyStatic(); render(); }
   else if (b.dataset.theme) { themePick = b.dataset.theme; keep('theme', themePick); if (Scene.dark(scene) && themePick !== 'dark') { scenePick = scene = 'plain'; keep('scene', 'plain'); } soften(() => { dress(); render(); }); }
   else if (b.dataset.map) { mapType = b.dataset.map; keep('map', mapType); soften(() => { dress(); render(); }); }
 });
@@ -2080,7 +2087,7 @@ addEventListener('keydown', e => {
 
 // a short message over the map, with what to do next
 function say(msg) {
-  toast.innerHTML = `<p>${esc(tr[msg])}</p>${msg === 'noGeo' ? '' : `<button class="btn" data-do="retry">${tr.retry}</button>`}<button class="btn" data-do="search">${tr.searchStations}</button><button class="shut" data-do="close" aria-label="${tr.close}">${ICON.x}</button>`;
+  toast.innerHTML = `<p>${esc(tr[msg])}</p>${msg === 'noGeo' || msg === 'geoFar' ? '' : `<button class="btn" data-do="retry">${tr.retry}</button>`}<button class="btn" data-do="search">${tr.searchStations}</button><button class="shut" data-do="close" aria-label="${tr.close}">${ICON.x}</button>`;
   toast.hidden = false;
 }
 toast.addEventListener('click', e => {
@@ -2089,16 +2096,29 @@ toast.addEventListener('click', e => {
   if (what === 'retry') document.getElementById('near').click();
   if (what === 'search') openSearch();
 });
-document.getElementById('near').addEventListener('click', () => {
+const nearBtn = document.getElementById('near'), nearestTo = u => M.stations.reduce((a, s) => distM(u, [s.lon, s.lat]) < distM(u, [a.lon, a.lat]) ? s : a);
+// the camera to where you are, close enough to see the street, or as far as it takes to see all of the circle when the browser isn't sure
+function goHere({ at, acc }) {
+  if (!map.getMaxBounds().contains(at)) return say('geoFar');
+  moved = true;
+  if (S.follow) { S.follow = false; render(); }
+  if (narrow() && sheet.visible > innerHeight * 0.6) sheet.to('peek');
+  const pad = pad4(), free = Math.min(innerWidth - pad.left - pad.right, innerHeight - pad.top - pad.bottom) * 0.42;
+  approach({ lon: at[0], lat: at[1] }, Math.min(18, Math.log2(free * MPP / Math.max(acc, 1))));
+}
+nearBtn.addEventListener('click', () => {
   toast.hidden = true;
   if (!navigator.geolocation) return say('noGeo');
+  const pick = nearPick, fail = e => { nearBtn.classList.remove('busy'); if (pick === nearPick) say(e.code === 1 ? 'geoFail' : 'geoMiss'); };
+  nearBtn.classList.add('busy');
+  if (pick === 'me') return me.find().then(spot => { nearBtn.classList.remove('busy'); if (pick !== nearPick) return; S.userPos = spot.at; S.near = nearestTo(spot.at).id; goHere(spot); }, fail);
   navigator.geolocation.getCurrentPosition(pos => {
+    nearBtn.classList.remove('busy');
     const u = [pos.coords.longitude, pos.coords.latitude];
     S.userPos = u;
-    const best = M.stations.reduce((a, s) => distM(u, [s.lon, s.lat]) < distM(u, [a.lon, a.lat]) ? s : a);
-    S.near = best.id;
-    openStation(best.id, true);
-  }, e => say(e.code === 1 ? 'geoFail' : 'geoMiss'), { enableHighAccuracy: true, timeout: 10000 });
+    S.near = nearestTo(u).id;
+    openStation(S.near, true);
+  }, fail, { enableHighAccuracy: true, timeout: 10000 });
 });
 document.getElementById('sclose').addEventListener('click', closeSearch);
 compass.addEventListener('click', () => map.easeTo(mo({ bearing: 0, duration: 600 })));
@@ -2118,7 +2138,7 @@ function setLang(l) {
   if (l === lang) return;
   lang = l; tr = TXT[l];
   try { localStorage.setItem('lang', l); } catch {}
-  applyStatic(); mapLang(); tick(); paintMusic(); hype.paint();
+  applyStatic(); mapLang(); tick(); paintMusic(); hype.paint(); me.paint(tr.here);
   for (const B of badges.values()) B.el.remove();
   badges.clear(); lastLab = 0;
   lastHtml = '';
