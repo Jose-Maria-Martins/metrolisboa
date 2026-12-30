@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readTrains, readStatus, lastHeard, isClosed, closedLines, lisbon } from './feed.js';
+import { Push } from './push.js';
 import { around } from './around.js';
 export { Around } from './around.js';
 import { askHolidays } from './holidays.js';
@@ -8,6 +9,7 @@ import { config, script } from './config.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000, DAY = 864e5; // ms
+const DOCKS_EVERY = 118000, NOTICES_EVERY = 298000; // ms, for notifications of Gira and of the buses
 const PER_IP = 200, MAX = 20000; // open connections: many people can share one address (schools, mobile networks)
 
 // One instance for everyone: Metro gets at most one arrivals call every ~10 s, however many people are watching, and none when nobody is.
@@ -18,6 +20,7 @@ export class Live extends DurableObject {
   token = null; tokenEnd = 0;
   busy = null;
   had = '';
+  push = new Push(this.ctx.storage); told = null;
   asking = null;
   liked = new Hype(this.ctx.storage);
 
@@ -48,18 +51,49 @@ export class Live extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // someone is here: start asking
+  // someone is here: don't wait for the slow round
   async soon() {
     const next = await this.ctx.storage.getAlarm(), at = Date.now() + EVERY + 500;
     if (next === null || next > at) await this.ctx.storage.setAlarm(at);
   }
 
-  // runs every ~10 s while anyone is connected
+  // runs every ~10 s while anyone is connected, and once a minute while someone waits for notifications
   async alarm() {
-    if (!this.ctx.getWebSockets().length) return;
-    await this.ctx.storage.setAlarm(Date.now() + EVERY + 500);
-    await this.refresh();
-    this.send(this.ctx.getWebSockets(), await this.get());
+    const watched = this.ctx.getWebSockets().length, waited = await this.push.any();
+    if (!watched && !waited) return;
+    await this.ctx.storage.setAlarm(Date.now() + (watched ? EVERY : STATUS_EVERY) + 500);
+    if (watched) {
+      await this.refresh();
+      this.send(this.ctx.getWebSockets(), await this.get());
+    }
+    if (waited) await this.notify();
+  }
+
+  async notify() {
+    const keys = this.env.METRO_CONSUMER_KEY?.trim() && this.env.METRO_CONSUMER_SECRET?.trim(), { min } = lisbon(Date.now());
+    if (keys && (min < 90 || min >= 360) && await this.push.wantsLines()) await this.status(); // the metro runs from 6:30 to 1:00
+    const all = await this.push.due(), due = all.filter(d => d[2].to), rides = all.filter(d => d[2].line), checks = all.filter(d => d[2].station);
+    this.ctx.waitUntil(this.nearby(rides, checks).catch(e => console.error('nearby failed:', e.message))); // on its own: the metro doesn't wait for it
+    if (due.length) await this.push.tellTrips(due, keys ? await this.get().catch(() => null) ?? {} : {});
+    if (this.lines && this.lines !== this.told) await this.push.tellLines(this.told = this.lines);
+  }
+
+  // What notifications need of Carris Metropolitana and Gira, asked of the other Durable Object (around.js) and only when someone wants it.
+  // Gira's database is read with nobody on the page only for this: every two minutes at most (720 times a day), in the hours of those who follow
+  // a station, or when somebody asked to be told of one at this time
+  async nearby(rides, checks) {
+    if (!this.env.AROUND) return;
+    const near = this.env.AROUND.get(this.env.AROUND.idFromName('lisbon'), { locationHint: 'weur' });
+    // kept in storage: between two alarms Cloudflare may forget everything else
+    const time = async (key, every) => { const now = Date.now(); if (now - (await this.ctx.storage.get(key) ?? 0) < every) return false; await this.ctx.storage.put(key, now); return true; };
+    if (rides.length) await this.push.tellRides(rides, id => near.stops(id));
+    if ((checks.length || (await this.push.stations()).length) && await time('askedDocks', DOCKS_EVERY)) {
+      const docks = await near.docks(DOCKS_EVERY).catch(() => null); if (docks) await this.push.tellDocks(docks);
+      if (checks.length) await this.push.tellChecks(checks, docks);
+    }
+    if (await this.push.wantsBuses() && await time('askedNotices', NOTICES_EVERY)) {
+      const list = await near.notices(); if (list) await this.push.tellNotices(list);
+    }
   }
 
   // The coming public holidays, asked once a day for everyone, and only while someone visits. After a failure, again six hours later.
@@ -78,6 +112,16 @@ export class Live extends DurableObject {
 
   // what /api/hype asks for
   async hype(ip) { return ip === undefined ? this.liked.count() : this.liked.add(ip, lisbon(Date.now()).date); }
+
+  // what /api/push asks for
+  async pushKey() { return (await this.push.vapid()).public; }
+  async subscribe(body, site) {
+    const status = await this.push.save(body, site);
+    if (status === 200 && await this.push.any()) await this.wake();
+    return status;
+  }
+  async unsubscribe(endpoint) { await this.push.remove(endpoint); }
+  async wake() { if (await this.push.any() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 1000); }
 
   send(sockets, data) {
     const text = JSON.stringify(answer(data));
@@ -132,6 +176,21 @@ export class Live extends DurableObject {
 const answer = data => data ? { now: Date.now(), ...data } : { now: Date.now(), error: 'No live data right now' };
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" };
 
+// GET: our public key. POST { sub, lang, lines, good, hours, trips, rides, checks, gira, buses }: tell this browser about these. DELETE { endpoint }: stop.
+async function push(req, live, origin) {
+  const say = (status, body = {}) => Response.json(body, { status, headers: HEADERS });
+  if (req.method === 'GET') return say(200, { key: await live.pushKey() });
+  if (req.method !== 'POST' && req.method !== 'DELETE') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET, POST, DELETE' } });
+  if (req.headers.get('Origin') !== origin) return say(403); // our own pages only
+  const text = await req.text();
+  let body;
+  try { body = text.length < 8000 && JSON.parse(text); } catch {}
+  if (!body) return say(400);
+  if (req.method === 'POST') return say(await live.subscribe(body, origin));
+  await live.unsubscribe(body.endpoint);
+  return say(200);
+}
+
 // GET: how much hype there is. POST: one more, and the new number.
 async function hype(req, live, origin) {
   const say = (status, body = {}) => Response.json(body, { status, headers: HEADERS });
@@ -148,6 +207,7 @@ let memo = null, memoAt = 0; // spares the Durable Object when many people share
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
+    if (pathname === '/api/push') return push(req, live(), origin);
     // what this site has on, for the page. A script and not data, so the page has it before it starts
     if (pathname === '/api/config.js') return new Response(script(env), { headers: { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (pathname === '/api/hype' && config(env).hype) return hype(req, live(), origin);

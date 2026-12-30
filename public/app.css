@@ -545,6 +545,111 @@ h4+.go,h3+.go{border-top:0!important}
 .picks .bdg{width:22px;height:22px}
 .picks [aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
 .picks [aria-pressed=false] .bdg{opacity:.4;filter:grayscale(1)}
+/* notifications and favourite trips */
+.push>.sw{border:0}
+.push .note{padding:2px 0 6px}
+.wants{transition:opacity .2s}
+.wants[inert]{opacity:.45}
+/* installing the app (install.js) */
+.get{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:0 12px;margin:6px 0 14px;padding:12px;border-radius:14px;background:var(--raised)}
+.get>img{border-radius:11px}
+.get b{display:block;font-weight:500}
+.get small{display:block;font-size:var(--t2);line-height:1.35;color:var(--mute)}
+.get>.acts,.get>.ar-rest{grid-column:1/-1}
+.get>.acts{margin-top:12px}
+.get .btn{flex:1}
+.get .btn:not(.main){background:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.get .seg{margin-top:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.get .seg::before{background:var(--press)}
+.get .seg button{min-height:36px;font-size:var(--t2)}
+.get ol{display:grid;gap:12px;margin:14px 0 2px;padding:0;list-style:none}
+.get li{display:flex;align-items:center;gap:11px;font-size:var(--t2);line-height:1.4;color:var(--soft)}
+.get li i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.push .trip small{display:block;font-size:var(--t2);color:var(--mute)}
+.push .row.trip{min-height:calc(var(--tap) + 10px);margin:0}
+.push .row.add{margin:0;justify-content:flex-start;color:var(--soft)}
+/* a place in the list of trips, see reslot() in app.js */
+.slot{position:relative;display:flow-root}
+.slot.slides{overflow:clip}
+.slot>.old{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.push .add svg{width:17px;height:17px}
+/* the bus lines chosen, and the Gira stations watched */
+.tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 10px;font-size:var(--t2);color:var(--mute)}
+.tags button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 9px 0 7px;border-radius:9px;background:var(--raised);color:var(--soft)}
+.tags svg{width:13px;height:13px}
+.push .row.watch{margin:0}
+.watch .grow{min-height:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch .ibtn{margin-right:-6px;color:var(--mute)}
+.watch .ibtn svg{width:15px;height:15px}
+.menu small{color:var(--mute);font-size:var(--t2)}
+.btn.bell{transition:background-color .2s,color .2s}
+.btn.bell[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+@media(hover:hover){.tags button:hover,.watch button:hover{color:var(--ink)}}
+.od.check small{width:auto;margin-right:4px}
+/* the hours to be told in */
+.span{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.push .ar-rest .draft.hours{margin:2px 0 12px}
+.push .tab>.wants+h3{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.draft{display:grid;gap:12px;margin:4px 0 8px;padding:12px;border-radius:12px;background:var(--raised)}
+/* from and to, one above the other */
+.od{border-radius:11px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.od button{display:flex;align-items:center;gap:6px;width:100%;min-height:42px;padding:0 10px 0 12px;font-size:var(--t);transition:background-color .16s}
+.od button+button{box-shadow:inset 0 1px 0 var(--line)}
+.od small{flex:none;width:38px;font-size:var(--t2);color:var(--mute)}
+.od .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.od .bdg,.menu .bdg{width:20px;height:20px}
+.od svg[data-i]{flex:none;width:15px;height:15px;margin-left:2px;color:var(--mute)}
+.od [aria-expanded=true]{background:var(--raised)}
+.time{position:relative}
+.time button{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--mute);transition:background-color .16s,color .16s}
+.time button svg{width:16px;height:16px}
+.time [aria-expanded=true]{background:var(--raised);color:var(--ink)}
+.time input::-webkit-calendar-picker-indicator{display:none}
+@media(hover:hover){.od button:hover,.time button:hover{background:var(--raised);color:var(--ink)}}
+/* the list they open */
+.menu{position:fixed;z-index:30;overflow:hidden auto;overscroll-behavior:contain;padding:5px max(0px,5px - var(--bar,0px)) 5px 5px;border-radius:14px;color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--edge),var(--lift);opacity:0;transform:scale(.97);transform-origin:50% var(--o);transition:opacity .14s,transform .22s var(--ease)}
+.menu::-webkit-scrollbar{width:5px} /* scrollbar-width would bring the arrows of Windows back */
+.menu::-webkit-scrollbar-thumb{border:1px solid transparent;border-radius:5px;background:var(--press) padding-box}
+.menu::-webkit-scrollbar-track{margin:8px 0}
+@supports not selector(::-webkit-scrollbar){.menu{scrollbar-width:thin;scrollbar-color:var(--press) transparent}}
+.menu.open{opacity:1;transform:none}
+.menu button{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:0 5px 0 10px;border-radius:9px;font-size:var(--t)}
+.menu button+button{margin-top:2px}
+.menu svg[data-i]{flex:none;width:15px;height:15px;margin-left:2px;visibility:hidden}
+.menu [aria-selected=true]{background:var(--raised);font-weight:500}
+.menu [aria-selected=true] svg[data-i]{visibility:visible}
+.menu button:focus-visible{outline:0;background:var(--press)}
+@media(hover:hover){.menu button:hover{background:var(--raised)}}
+.field{display:grid;gap:5px;min-width:0}
+.field>span{font-size:var(--t2);color:var(--mute)}
+.field input{width:100%;min-width:0;height:40px;padding:0 10px;border:0;border-radius:9px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font:400 var(--t) Inter,system-ui,sans-serif;color:var(--ink);text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+[data-theme=dark] .field input{color-scheme:dark}
+.draft .seg{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.draft .seg::before{background:var(--press)}
+.draft .seg button{font-size:var(--t2);padding:0;min-width:0;min-height:36px;white-space:nowrap}
+/* the first one has more to say, so it is half as wide again */
+.draft .seg{--u:calc((100% - 14px)/5.5)}
+.draft .seg button:first-child{flex-grow:1.5}
+.draft .seg::before{left:calc(3px + var(--i)*(var(--u) + 2px) + min(1,var(--i))*var(--u)/2);width:calc(var(--u)*(1.5 - min(1,var(--i))/2));transform:none;transition:left .3s var(--ease),width .3s var(--ease)}
+.hd{display:flex;align-items:center;gap:10px;font-size:var(--t2);color:var(--mute)}
+.hd span{flex:1}
+.hd button{position:relative;color:var(--mute);transition:color .16s}
+.hd button::after{content:"";position:absolute;inset:-9px -5px}
+.hd [aria-pressed=true]{color:var(--ink);font-weight:500}
+@media(hover:hover){.hd button:hover{color:var(--ink)}}
+/* days next to each other join into one */
+.week{display:grid;grid-template-columns:repeat(7,1fr);padding:3px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.week button{height:36px;text-align:center;border-radius:9px;font-size:var(--t2);color:var(--mute);transition:background-color .16s,color .16s,border-radius .2s}
+.week [aria-pressed=true]{background:var(--press);color:var(--ink);font-weight:500}
+.week .r{border-top-right-radius:0;border-bottom-right-radius:0}
+.week .l{border-top-left-radius:0;border-bottom-left-radius:0}
+.week .lr{border-radius:0}
+@media(hover:hover){.week button:hover{color:var(--ink)}}
+.draft .btn:not(.main){background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.draft .btn{padding-inline:11px}
+.draft .btn:disabled{opacity:.4}
+.draft .bin{color:var(--bad);margin-left:auto}
+.alerts .lead-in svg{flex:none}
 #setBtn{position:relative}
 #setBtn.cut::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--focus)}
 .set .row+.row{margin-top:0!important}
@@ -722,6 +827,10 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .ready body::after{content:"";position:fixed;z-index:3;left:0;right:0;bottom:0;height:calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card));pointer-events:none;transition:opacity .3s}
   .ready .touring::after{opacity:0}
   .panel:not(.isfull) .body{touch-action:pan-x}
+  .field input{font-size:16px} /* any smaller and iPhones zoom in */
+  .time button{display:none} /* the phone has its own wheel for the time */
+  .od button{min-height:46px}
+  .menu button{min-height:42px}
   .stack{--av:24px}
   .search kbd,.prog,.ride,.more{display:none} /* About is behind the name */
   /* put away, only the name shows: the rest would peep out at the bottom of the screen */

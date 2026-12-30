@@ -5,7 +5,7 @@ window.News = (() => {
   const V = '2', DAY = '2026-12-30'; // the day it goes live
   // the parts, in the order of `parts` in the texts: [name, its colour in the CSS, its pictures: 0 none, 1 for both themes, 2 one for
   // each, 4 one for each and in each language]
-  const PARTS = [['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['phone', 'B', 0]];
+  const PARTS = [['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['push', 'B', 0], ['phone', 'C', 0]];
   // "V2" in the four lines side by side, [line, path]: they come in from the top and leave by the side
   const VEE = [
     ['A', 'M71.6 -35.5L140.8 161.5A5.5 5.5 0 0 0 151.2 161.5L200.2 22'],
@@ -40,7 +40,7 @@ window.News = (() => {
     const part = ([k, c, pics], i) => {
       const [title, first, rest, button] = t().parts[i], src = pics ? `news/${k}${pics > 2 ? '-' + lang() : ''}${pics > 1 ? (dark() ? '-dark' : '-light') : ''}.webp` : '';
       return `<section class="nw-part" style="--c:var(--${c})" data-c="${c}"><h3>${title}</h3>
-        ${src ? `<img src="${src}" width="1040" height="${pics > 2 ? 580 : 520}" alt="" decoding="async"${i ? ' loading="lazy"' : ''}>` : ''}
+        ${src ? `<img src="${src}" width="1040" height="${pics > 2 ? 580 : 520}" alt="" decoding="async"${i ? ' loading="lazy"' : ''}>` : ''}${k === 'push' ? `<div class="nw-push" aria-hidden="true">${t().says.map(([a, b]) => `<div><img src="icon.png" width="34" height="34" alt=""><p><b>${a}</b><span>${b}</span></p></div>`).join('')}</div>` : ''}
         <p class="first">${first}</p><p>${rest}</p>${button ? `<button class="btn" data-try="${k}">${button}</button>` : ''}</section>`;
     };
     // the train takes the colour of the line it is on

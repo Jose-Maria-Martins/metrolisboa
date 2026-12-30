@@ -82,6 +82,13 @@ export class Around extends DurableObject {
     return answer;
   }
 
+  // the stations of Gira for notifications, not older than `old` ms, or null
+  async docks(old) {
+    if (Date.now() - (this.got.gira?.at || 0) > old) await this.refresh('gira');
+    const g = this.got.gira;
+    return g && Date.now() - g.at < old + KEEP ? g.v : null;
+  }
+
   // the notices of Carris Metropolitana, or null. A failure is remembered for half a minute only
   notices() {
     if (this.told && Date.now() - this.told.at < (this.told.bad ? 30000 : NOTICES_EVERY)) return this.told.answer;

@@ -574,7 +574,7 @@ window.Around = (() => {
     }
 
     // ---------- the page of a Gira station ----------
-    function viewDock(id, { back, way: arrow }) {
+    function viewDock(id, { back, way: arrow, bell }) {
       const w = t(), tr = texts(), s = racks().find(x => x[0] === id), n = bikes[id];
       if (!s) return `<div class="vh" data-grip>${back}<h2 class="grow">Gira</h2></div><p class="fine" data-peek>${files.gira?.bad ? w.none : w.wait}</p>`;
       const [, name, lon, lat, from, to, docks] = s, { sec } = now(), at = x => x.split(':').reduce((h, m) => h * 60 + +m, 0) * 60;
@@ -592,7 +592,7 @@ window.Around = (() => {
       }
       return `<div class="vh ar-vh" data-grip>${back}${n?.[4] ? glyph('gira').replace('gira"', 'gira idle"') : glyph('gira')}<h2 class="grow">${esc(name)}</h2></div>
         <div class="under"><p>${w.giraNo(id)}</p>${state}
-        <div class="acts" data-peek><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${lat.toFixed(6)},${lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${arrow}${tr.directions}</a></div></div>
+        <div class="acts" data-peek><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${lat.toFixed(6)},${lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${arrow}${tr.directions}</a>${bell(id)}</div></div>
         <div class="ar"><div class="way">${docks || n?.[8] ? row(w.docks, docks || n[8]) : ''}${from ? row(`${w.hours}<small>${isOpen ? w.isOpen : w.isShut}</small>`, `${from} – ${to}`) : ''}</div>
         <div class="way"><h3>${w.nearMetro}</h3><button class="go" data-station="${metro[1].id}">${metro[1].lines.map(badge).join('')}<span class="grow">${esc(metro[1].name)}</span><span class="in"><b>${far(metro[0])}</b></span></button></div></div>`;
     }
@@ -778,6 +778,12 @@ window.Around = (() => {
         if (c?.kind === 'vehicle') openRide(keyOf(c.k, c.id), true); else if (c?.kind === 'gira') this.goDock(c.id); // comes closer, as for a metro station or a bus
         return !!c;
       },
+      // for notifications: the lines of Carris Metropolitana at each metro station, or null until they are here; a line with where it goes; Gira's stations
+      linesNear: () => file('near').data,
+      busName(line) { const ways = file('map').data?.cm.ways || {}, to = [...new Set(Object.values(ways).filter(w => w[0] === line).map(w => w[1]))]; return to.length ? `${line} · ${to.slice(0, 2).join(' / ')}` : line; },
+      sign: line => sign('cm', line),
+      dockList: () => (file('gira'), racks()).map(s => [s[0], s[1]]).sort((a, b) => a[1].localeCompare(b[1], 'pt') || a[0] - b[0]),
+      dockName: id => esc((file('gira'), racks()).find(s => s[0] === id)?.[1] || t().giraNo(id)),
       // for What's new: opens the nearest bus or Gira station. False when it is switched off
       show(what) {
         const c = map.getCenter(), at = [c.lng, c.lat], nets = what === 'gira' ? ['gira'] : BUS, k = nets.find(k => on.has(k)); if (!k) return false;

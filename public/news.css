@@ -55,6 +55,14 @@
 .nw-train.dark{--on:#10201f}
 .nw-train::after{content:"";position:absolute;left:4px;right:4px;bottom:7px;height:7px;background:var(--on);clip-path:polygon(0 0,100% 0,50% 100%)}
 
+/* two notifications as they arrive on a phone */
+.nw-push{display:grid;gap:8px;margin-top:12px;padding:16px;border-radius:12px;background:var(--raised)}
+.nw-push>div{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.08)}
+[data-theme=dark] .nw-push>div{background:var(--back)}
+.nw-push img{flex:none;border-radius:8px}
+.nw-push p{font-size:13.5px;line-height:1.35}
+.nw-push b{display:block;font-weight:600}
+.nw-push span{color:var(--soft)}
 
 .nw footer{padding:12px var(--pad) max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .nw footer .btn{width:100%;min-height:46px;border-radius:12px}

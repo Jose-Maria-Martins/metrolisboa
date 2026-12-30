@@ -48,7 +48,11 @@ window.Feel = (() => {
     tick: [['path', draw, 320]], ok: [['path', draw, 320]],
     near: [['', { translate: ['0', '5px -5px', '-3px 3px', '0'], opacity: [1, 0, 0, 1] }, 460]],
     bell: [['', { rotate: ['0deg', '-13deg', '10deg', '-5deg', '0deg'] }, 520]],
+    ring: [['', { rotate: ['0deg', '-15deg', '12deg', '-7deg', '0deg'] }, 560]],
+    drop: [['', { scale: ['1 1', '1 1.25', '1 1'] }, 320]],
     clock: [['', { rotate: ['0deg', '360deg'] }, 520]],
+    bin: [['', { rotate: ['0deg', '-9deg', '7deg', '0deg'] }, 380]],
+    plus: [['', { rotate: ['0deg', '90deg'] }, 320]],
     layers: [['path:nth-of-type(1)', { translate: ['0', '0 -3px', '0'] }, 460], ['path:nth-of-type(2)', { translate: ['0', '0 2.5px', '0'] }, 460]],
     north: [['', { scale: [1, .78, 1.12, 1] }, 420]]
   };
