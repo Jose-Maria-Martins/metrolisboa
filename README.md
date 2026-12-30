@@ -19,7 +19,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/metro-dark.webp"><img src="public/news/metro-light.webp" width="100%" alt="A yellow metro train in 3D on its way to Campo Pequeno"></picture><br><br><b>Metro</b><br>Every train on the four lines, with its next stops and minutes.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/metro-dark.webp"><img src="public/news/metro-light.webp" width="100%" alt="A red line metro train in 3D on its way to Moscavide"></picture><br><br><b>Metro</b><br>Every train on the four lines, with its next stops and minutes.</td>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/bus-dark.webp"><img src="public/news/bus-light.webp" width="100%" alt="Tram 28E in 3D on its street"></picture><br><br><b>Buses and trams</b><br>Carris and Carris Metropolitana, each with its number and its stops.</td>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/gira-dark.webp"><img src="public/news/gira-light.webp" width="100%" alt="A Gira station in 3D with six bikes in its docks"></picture><br><br><b>Gira</b><br>How many bikes and free docks each station has, and the cycle lanes.</td>
   </tr>
@@ -59,6 +59,8 @@ Your location stays on your device. There are no cookies and no accounts. Cloudf
 I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so I built it on Metro’s live times.
 
 Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
+
+Maintained by [João Chung](https://github.com/Rodaviva29). Send me a message on [chung.pt](https://chung.pt).
 
 ## Help out
 

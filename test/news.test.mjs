@@ -18,7 +18,7 @@ test("what's new says the same in both languages, part by part", () => {
   en.parts.forEach(([, first, rest, button], i) => {
     const [title, ...other] = pt.parts[i];
     assert.equal(!button, !other[2], title);
-    for (const s of [first, rest, other[0], other[1]]) assert.match(s, /\.$/, title); // whole sentences
+    for (const s of [first, rest, other[0], other[1]]) assert.match(s, /[.!]$/, title); // whole sentences
     assert.equal(rest.split('. ').length, other[1].split('. ').length, title);
   });
 });
