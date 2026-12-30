@@ -16,7 +16,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back', followTrain: 'Follow train',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike on 31 December. Closed from 6:30 to 19:00, then a few trains until 2:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', seeOpen: 'See open stations', hideOpen: 'Hide open stations', strikeOpen: 'Strike on 31 December: open from 19:00 to 2:00.', strikeClosed: 'Strike on 31 December: this station is closed.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike on 31 December. Closed from 6:30 to 19:00, then a few trains until 3:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', seeOpen: 'See open stations', hideOpen: 'Hide open stations', strikeOpen: 'Strike on 31 December: open from 19:00 to 3:00.', strikeClosed: 'Strike on 31 December: this station is closed.', saved: 'Saved', lines: 'Lines', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.', noMore: 'No more trains tonight.',
     to: h => `to ${h}`, now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     movingShort: 'Moving', waitingShort: 'Waiting', waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`, next: s => `Next ${s}`,
@@ -40,7 +40,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar', followTrain: 'Seguir o comboio',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro a 31 de dezembro. Fechado das 6:30 às 19:00, depois poucos comboios até às 2:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', seeOpen: 'Ver estações abertas', hideOpen: 'Esconder estações abertas', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 2:00.', strikeClosed: 'Greve a 31 de dezembro: esta estação está fechada.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro a 31 de dezembro. Fechado das 6:30 às 19:00, depois poucos comboios até às 3:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', seeOpen: 'Ver estações abertas', hideOpen: 'Esconder estações abertas', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 3:00.', strikeClosed: 'Greve a 31 de dezembro: esta estação está fechada.', saved: 'Guardadas', lines: 'Linhas', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.', noMore: 'Já não há comboios hoje.',
     to: h => `para ${h}`, now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     movingShort: 'Em andamento', waitingShort: 'À espera', waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`, next: s => `Próxima: ${s}`,
@@ -170,8 +170,8 @@ function posOf(p, rel) {
 // days with a Metro strike, each with the stations that open: no timetable trains, only the ones Metro reports live
 const STRIKES = { '20261231': ['RB', 'PO', 'CM', 'JZ', 'SS', 'MP', 'BC', 'SP', 'OD', 'CG', 'SA', 'RA', 'TE', 'AM', 'RO', 'CS', 'AP', 'OR'] };
 const strike = day => ymd(day) in STRIKES;
-// a day's service ends at 2:00 the next night
-const serviceDay = () => { const { day, sec } = now(); return sec < 2 * 3600 ? day - 1 : day; };
+// a day's service ends at 3:00 the next night
+const serviceDay = () => { const { day, sec } = now(); return sec < 3 * 3600 ? day - 1 : day; };
 // the strike to warn about, from 14:00 the day before: its open stations, and whether it is in force
 function strikeNow() {
   const { day, sec } = now(), on = strike(serviceDay());
