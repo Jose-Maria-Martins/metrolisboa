@@ -1,4 +1,5 @@
-# Every Monday: makes the timetables of Carris and of the metro again and puts them live. See docs/development.md
+# Every Monday: makes the timetables of Carris and of the metro again and opens a pull request with them, or commits them itself when the
+# repository variable TIMETABLES is `push`. See docs/development.md
 name: Timetables
 on:
   schedule:
@@ -12,7 +13,7 @@ permissions:
 concurrency:
   group: timetables-${{ github.ref }}
 
-# only main of the original repository publishes: the condition is in "publish" and in "issue"
+# only main publishes, and only in the original repository or where TIMETABLES is set: the condition is in "publish" and in "issue"
 jobs:
   around:
     name: Carris, Carris Metropolitana and Gira
@@ -64,15 +65,19 @@ jobs:
     name: Publish
     needs: [around, metro]
     if: >-
-      !cancelled() && github.repository == 'Jose-Maria-Martins/metrolisboa' && github.ref == 'refs/heads/main' && github.event_name != 'push'
+      !cancelled() && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
       && (needs.around.result == 'success' || (needs.metro.result == 'success' && needs.metro.outputs.changed == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
+    env:
+      BASE: ${{ github.ref_name }}
+      BRANCH: timetables/update # made again from BASE each time: don't work on it
     steps:
       - uses: actions/checkout@v7
-        with: { ref: main }
+        with: { ref: '${{ github.ref_name }}' }
       - if: needs.around.result == 'success'
         run: rm -r public/around src/stops.js
       - if: needs.around.result == 'success'
@@ -93,12 +98,26 @@ jobs:
           day="replace(/(....)(..)(..)/, '\$1-\$2-\$3')"
           save Carris "$(node -p "JSON.parse(require('fs').readFileSync('public/around/CG.json', 'utf8')).to.$day")" public/around src/stops.js
           save 'the metro' "$(node -p "const w = {}; new Function('window', require('fs').readFileSync('public/data.js', 'utf8'))(w); w.METRO.feed.end.$day")" public/data.js
-          git push origin HEAD:main
+          echo "NEW=$(git rev-list --count "origin/$BASE..HEAD")" >> "$GITHUB_ENV"
+      - name: Put them live
+        if: env.NEW != '0' && vars.TIMETABLES == 'push'
+        run: git push origin "HEAD:$BASE"
+      - name: Open a pull request, or bring the open one up to date
+        if: env.NEW != '0' && vars.TIMETABLES != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Update the timetables
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          { git log --reverse --format='- %s' "origin/$BASE..HEAD"; printf '\nMade by [the weekly task](%s), which ran the checks and the tests before this.\n' "$RUN"; } > body.md
+          open=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh pr edit "$open" --body-file body.md; else gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file body.md; fi
 
   issue:
     name: Ask for a hand
     needs: metro
-    if: needs.metro.outputs.problem == 'true' && github.repository == 'Jose-Maria-Martins/metrolisboa' && github.ref == 'refs/heads/main' && github.event_name != 'push'
+    if: needs.metro.outputs.problem == 'true' && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

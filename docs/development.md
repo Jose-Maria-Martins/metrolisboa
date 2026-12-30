@@ -68,11 +68,20 @@ The weekly task does this by itself (below). It downloads about 200 MB, takes un
 
 `.github/workflows/timetables.yml` runs on GitHub every Monday, before the metro opens:
 
-- **Carris, Carris Metropolitana and Gira**: it runs `tools/around.mjs`, the check above and the tests, then commits `public/around/` and `src/stops.js` to `main`, which puts them live. If anything fails, none of it is committed and GitHub sends an email. There is about a week left to run it again or by hand. The metro doesn't wait for it, nor the other way round.
-- **Metro**: `tools/metro.mjs` compares this week of Metro's file with `public/data.js`. If the trips, the last day or the public holidays have changed, it writes them there and, after the tests, commits that file too. A new period goes live on the Monday of its first week. The tracks and the stations never change.
+- **Carris, Carris Metropolitana and Gira**: it runs `tools/around.mjs`, the check above and the tests, then publishes `public/around/` and `src/stops.js`. If anything fails, none of it is published and GitHub sends an email. There is about a week left to run it again or by hand. The metro doesn't wait for it, nor the other way round.
+- **Metro**: `tools/metro.mjs` compares this week of Metro's file with `public/data.js`. If the trips, the last day or the public holidays have changed, it writes them there and, after the tests, publishes that file too. A new period comes on the Monday of its first week. The tracks and the stations never change.
 - **What needs a hand**: a new station or line, a day with trips of its own, a period that starts in the middle of a week, far fewer trips, or Metro's file ending within 30 days. It looks 8 weeks ahead, leaves the timetable as it is and opens an issue.
 
-It only publishes from `main` of the original repository. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
+Publishing means one of two things, chosen with the repository variable `TIMETABLES` (Settings, Secrets and variables, Actions, Variables):
+
+| `TIMETABLES` | What happens |
+| --- | --- |
+| not set, or `pr` | It opens a pull request from the branch `timetables/update`, or brings the open one up to date. Nothing goes live until someone merges it, which has to be before the timetable of Carris ends. |
+| `push` | It commits to `main` by itself, which puts them live. |
+
+To open pull requests it needs "Allow GitHub Actions to create and approve pull requests", in Settings, Actions, General.
+
+It only publishes from `main`, in the original repository or in a fork that sets the variable. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
 
 ## Files
 
