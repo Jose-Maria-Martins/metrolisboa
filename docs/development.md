@@ -66,8 +66,9 @@ The weekly task does this by itself (below). It downloads about 200 MB, takes un
 
 `.github/workflows/timetables.yml` runs on GitHub every Monday, before the metro opens:
 
-- **Carris, Carris Metropolitana and Gira**: it runs `tools/around.mjs`, the check above and the tests, then commits `public/around/` and `src/stops.js` to `main`, which puts them live. If anything fails, nothing is committed and GitHub sends an email. There is about a week left to run it again or by hand.
-- **Metro**: `tools/metro-check.mjs` compares the next 60 days of Metro's file with `public/data.js`. If they differ, or if ours ends within 30 days, it opens an issue. It never changes the timetable: that is still done by hand ("Refresh the timetable", below).
+- **Carris, Carris Metropolitana and Gira**: it runs `tools/around.mjs`, the check above and the tests, then commits `public/around/` and `src/stops.js` to `main`, which puts them live. If anything fails, none of it is committed and GitHub sends an email. There is about a week left to run it again or by hand. The metro doesn't wait for it, nor the other way round.
+- **Metro**: `tools/metro.mjs` compares this week of Metro's file with `public/data.js`. If the trips, the last day or the public holidays have changed, it writes them there and, after the tests, commits that file too. A new period goes live on the Monday of its first week. The tracks and the stations never change.
+- **What needs a hand**: a new station or line, a day with trips of its own, a period that starts in the middle of a week, far fewer trips, or Metro's file ending within 30 days. It looks 8 weeks ahead, leaves the timetable as it is and opens an issue.
 
 It only publishes from `main` of the original repository. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
 
@@ -131,7 +132,7 @@ To run it on your own server, with Docker or Coolify, see [docker.md](docker.md)
 
 ## Refresh the timetable
 
-The timetable in `public/data.js` is valid to 31 July 2027. To rebuild it:
+The weekly task keeps the trips up to date by itself (above), and `node tools/metro.mjs` does the same by hand. The rest of `public/data.js`, the tracks and the stations, only changes when the network does. To make it all again:
 
 1. Download the latest Metro de Lisboa GTFS from https://www.metrolisboa.pt/google_transit/googleTransit.zip (or https://mobilitydatabase.org/feeds/gtfs/tld-716) and unzip it.
 2. Get the track geometry from Overpass:
