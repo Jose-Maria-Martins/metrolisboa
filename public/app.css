@@ -682,6 +682,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 /* where you are (me.js): blue on both maps, and no blue of a line */
 .me{z-index:2;width:22px;height:22px;transform-style:preserve-3d;pointer-events:none}
 .me i{position:absolute;inset:0;margin:auto;border-radius:50%}
+.me i,.me::after,.me-ring{opacity:var(--me,1)} /* each slice by itself: on .me it would flatten the dot */
 .me i:first-child{box-shadow:0 0 6px rgba(0,0,0,.32)} /* its shadow on the ground */
 .me::after{content:"";position:absolute;inset:0;border-radius:50%;animation:me 2.6s ease-out infinite}
 @keyframes me{0%{box-shadow:0 0 0 0 rgba(96,142,255,.5)}70%,100%{box-shadow:0 0 0 16px rgba(96,142,255,0)}}
