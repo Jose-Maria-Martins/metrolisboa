@@ -1,0 +1,84 @@
+# Every Monday: makes the timetable of Carris again and puts it live, and says so when Metro's has changed. See docs/development.md
+name: Timetables
+on:
+  schedule:
+    - cron: '23 4 * * 1' # UTC
+  workflow_dispatch:
+  push: # a branch that changes this: everything but publishing
+    branches-ignore: [main]
+    paths: [.github/workflows/timetables.yml, tools/around.mjs, tools/around-check.mjs, tools/metro-check.mjs]
+permissions:
+  contents: read
+concurrency:
+  group: timetables-${{ github.ref }}
+env:
+  PUBLISH: ${{ github.repository == 'Jose-Maria-Martins/metrolisboa' && github.ref == 'refs/heads/main' && github.event_name != 'push' }}
+
+jobs:
+  around:
+    name: Carris, Carris Metropolitana and Gira
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      publish: ${{ env.PUBLISH }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node tools/around.mjs
+      - run: node tools/around-check.mjs
+      - run: node --test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: around
+          path: |
+            public/around
+            src/stops.js
+          if-no-files-found: error
+          retention-days: 14
+
+  # apart from the rest, so that only this one can write to the repository
+  publish:
+    name: Publish
+    needs: around
+    if: needs.around.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - run: rm -r public/around src/stops.js
+      - uses: actions/download-artifact@v8
+        with: { name: around }
+      - name: Commit only the timetable
+        run: |
+          git add -A public/around src/stops.js
+          if git diff --cached --quiet; then echo 'Nothing new'; exit 0; fi
+          to=$(node -p "JSON.parse(require('fs').readFileSync('public/around/CG.json', 'utf8')).to.replace(/(....)(..)(..)/, '\$1-\$2-\$3')")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Update the timetable of Carris, up to $to"
+          git push origin HEAD:main
+
+  metro:
+    name: Metro
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node tools/metro-check.mjs metro.md
+      - name: Open an issue, unless there is one
+        if: env.PUBLISH == 'true' && hashFiles('metro.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: The timetable of the metro needs a rebuild
+        run: |
+          open=$(gh issue list --state open --limit 500 --json title --jq 'map(select(.title == env.TITLE)) | length')
+          if [ "$open" = 0 ]; then gh issue create --title "$TITLE" --body-file metro.md; else echo 'There is one already'; fi

@@ -58,7 +58,18 @@ Positions, stops and timetables come from:
 node tools/around.mjs
 ```
 
-It downloads about 200 MB, takes under a minute and writes `public/around/` and `src/stops.js`, to commit together. Carris only covers about two weeks at a time, so run it every week or so: it prints the last day. After that day the page hides Carris's times and says why, instead of showing wrong ones.
+The weekly task does this by itself (below). It downloads about 200 MB, takes under a minute and writes `public/around/` and `src/stops.js`, to commit together. Carris only covers about two weeks at a time, so run it every week or so: it prints the last day. After that day the page hides Carris's times and says why, instead of showing wrong ones.
+
+`node tools/around-check.mjs` compares what was just written with what is committed, and fails if a metro station, many stops or lines, or any of the next 10 days is missing.
+
+### The weekly task
+
+`.github/workflows/timetables.yml` runs on GitHub every Monday, before the metro opens:
+
+- **Carris, Carris Metropolitana and Gira**: it runs `tools/around.mjs`, the check above and the tests, then commits `public/around/` and `src/stops.js` to `main`, which puts them live. If anything fails, nothing is committed and GitHub sends an email. There is about a week left to run it again or by hand.
+- **Metro**: `tools/metro-check.mjs` compares the next 60 days of Metro's file with `public/data.js`. If they differ, or if ours ends within 30 days, it opens an issue. It never changes the timetable: that is still done by hand ("Refresh the timetable", below).
+
+It only publishes from `main` of the original repository. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
 
 ## Notifications
 
