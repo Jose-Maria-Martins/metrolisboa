@@ -5,7 +5,7 @@ Metro's API  <-  one Durable Object  ->  /api/live  ->  every browser
               about every 10 s, shared     one WebSocket per visit
 ```
 
-Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and sends the answer to everyone. The last answer lives only in memory. While someone waits for notifications it also asks once a minute during service hours, with nobody on the page.
+Metro's API returns the next three trains for every platform in one call. The Worker makes that call at most about once every 10 seconds, only while someone is watching, and sends the answer to everyone. The last answer lives only in memory.
 
 Each visit opens one WebSocket, so it costs one request however long it lasts. Page files are free on Cloudflare. A hidden tab disconnects. A browser that can't open a WebSocket asks `/api/live` with a normal request instead, at most every 30 seconds or so. One address can hold 200 connections, and only this site's own pages can open them.
 
@@ -62,29 +62,19 @@ node tools/around.mjs
 
 It downloads about 200 MB, takes under a minute and writes `public/around/` and `src/stops.js`, to commit together. Carris only covers about two weeks at a time, so run it every week or so: it prints the last day. After that day the page hides Carris's times and says why, instead of showing wrong ones.
 
-## Notifications
-
-`public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants, and in which hours. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
-
-On Cloudflare's free plan one run can make 50 requests to other sites, so many people at once need the paid plan.
-
 ## Files
 
 - `src/around.js`: Carris and Carris Metropolitana for everyone (`/api/around`), and `src/transit.js`: reads what they answer. Tested by `test/around.test.mjs` and `test/transit.test.mjs`.
 - `src/stops.js` and `public/around/`: stops, lines and timetables, made by `tools/around.mjs`.
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
-- `src/worker.js`: serves `/api/live`, `/api/push` and `/api/hype`, and talks to Metro.
+- `src/worker.js`: serves `/api/live` and `/api/hype`, and talks to Metro.
 - `src/config.js`: what a site can choose (`/api/config.js`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.
 - `src/hype.js` and `public/hype.js`: the logo in a corner of the map, where people say they like the project, once a day each. Off unless `HYPE` is on. Only the number is stored. Tested by `test/hype.test.mjs`.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
-- `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
-- `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, Gira stations and how one is at a set time, and the hours for each kind.
-- `public/install.js`: installing the site as an app, from Notifications: the browser's own offer where there is one, and the steps for each device. Gone once it is open as an app.
 - `public/docks.js`: the 3D pieces of a Gira station, drawn by `public/buses.js`. Tested by `test/docks.test.mjs`.
 - `public/news.js`, `public/news.css` and `public/news/`: the window with what is new in this version. Tested by `test/news.test.mjs`.
 - `public/me.js`: the blue dot of where you are, and the circle of how sure the browser is.
-- `public/routes.js`: the way from one station to another. Used by the page and by `src/push.js`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.
 - `public/sheet.js`: the bottom sheet on phones: its four stops, dragging and flicks.

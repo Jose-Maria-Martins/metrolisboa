@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/, public/alerts.js, public/routes.js
+node --test                                        # tests for src/ and public/alerts.js
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars
@@ -26,7 +26,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - **A push to `main` goes live.** Work on a branch, and merge or push to `main` only when the owner says so.
 - **Commits are the owner's alone.** No co-author line and no "Generated with" line in commits or pull requests.
 - **Never read, print or commit the Metro keys, the calendas.pt key or `GIRA_KEY`.** They are Cloudflare secrets, and `.dev.vars` on a computer.
-- **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching. While someone has notifications on, also once a minute during service hours.
+- **Only the Worker talks to Metro**, at most once every 10 seconds or so for everyone, and only while someone is watching.
 - **Carris, Carris Metropolitana and Gira never hold the metro up.** Only `src/around.js` talks to them, every 15 seconds or so for everyone and only for what somebody has on. A timetable is never shown as live.
 - **All text on the page is in both languages**, in `TXT` at the top of `public/app.js`. Portuguese is from Portugal.
 - **Check every visible change** at 375 px and 1280 px wide, in light and dark, and look for errors in the console.
@@ -67,15 +67,8 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - What visitors take off the map in Map and settings is in `off`, where `metro` is all of the metro (`lineOn()`, `trainOn()`, `stationOn()` in `app.js`). What they open shows all the same. Anything new drawn on the map should respect it. `CITY` is what isn't transport: the 3D buildings and the names of areas and streets (`WORDS`, by layer).
 - A train's tag only shows for the one under the mouse (`hov`) or the open one, and is filled by `tagOf()`. Preview windows under 768 px pretend to be a phone, so nothing reacts to the mouse there.
 - The name at the top is a drawing in `index.html`, not text in a font. `public/wordmark.js` has its letters, for another `SITE_NAME`. It opens About, and on phones it is the only way there from home.
-- Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage, `/data` on Docker). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
-- `public/alerts.js` and `public/routes.js` run on the server too: nothing of the browser in them.
-- `public/sw.js` must show something for every message, or iPhones take the permission away. It keeps no files on purpose.
-- A list to pick from is `openMenu()` in `app.js`, never a `<select>`. It sits outside the panel, which would cut it, and closes when anything scrolls. Its symbols sit exactly under those of the button. The hour is still a time field, because phones have their own wheel for it.
 - The pictures of the contributors are kept in `public/people/`, so nobody's visit reaches GitHub. `PEOPLE` in `app.js` lists them.
-- Notifications has a tab for each kind (`pushTab`: metro, buses, Gira), each with its own hours (`viewHours()`, `openDay()` in `src/push.js`). What is wrong when somebody's hours begin is told once, and bus notices from other hours wait for them.
 - The pictures of the map types and scenes (`public/thumbs/`) are photos of the map itself, at noon with the clock stopped. Take them again when the map or a scene changes its look.
-- The lists of trips, buses and Gira stations in Notifications change through `reslot()` in `app.js`, which animates each `.slot` and knows it by its `data-k` (`trip:0`, `dock:-1` for the button that adds). `patch()` goes by position, so nothing above a list may come and go: give it a place that is always there.
-- `render()` runs every second, so a form must keep what was typed in a variable (`draft` in `app.js`), not only in its fields.
 - `public/share.jpg` and `share-pt.jpg` are the link preview: 1200x630, made from the page itself. Make them again when the look changes.
 - `README.md` has its own banner and charts in `docs/readme/`, in light and dark. `node tools/readme.mjs` draws the charts again.
 - Shortcuts are listed in `KEYS` in `app.js`, with their labels in `TXT` in the same order. The keys that move the map (`MOVES`, `glide`) work for as long as they are held: moving stops a ride, turning and zooming don't.
@@ -96,9 +89,8 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The metro runs on the left, on all four lines (measured on the two tracks of OpenStreetMap). `OFF` in `app.js` is negative for that, and the marks in the line's diagram (`.mk`, `.strip i`) follow it.
 - Notices: Carris Metropolitana publishes them (`/api/around/notices`, asked every 5 minutes at most, only the lines near the metro). Carris has them on its site only, and its terms forbid copying them, so we link there. Gira has none: we list the stations out of service.
 - Up close (`RACKS` in `around.js`) a Gira station is drawn in 3D by `public/buses.js` with the pieces of `public/docks.js`, in the same layer as the buses. Which way it faces comes from the nearest street on the map (`face()`), and which dock holds each bike is made up: Gira only gives the count. Opening one brings the camera so close that the ring around it fills the view (`approachDock()` in `app.js`), whatever its size, and Back takes it away again.
-- Notifications about the buses and Gira go through `nearby()` in `src/worker.js`, which asks `src/around.js` and never holds the metro up. When it last asked is kept in storage, because Cloudflare forgets the rest between alarms. Carris can't be there: it has no open notices or arrivals.
 - What each of the three shows can be taken off by itself (`PARTS` in `around.js`, kept in `around-off`), and drawing asks `shows(k, part)`.
-- The free bikes of Gira aren't open data. By default Gira is only EMEL's open list of stations (`giraLive` in `around.js` is false) and nobody is asked. A site that sets `GIRA_KEY` (a secret, never committed) reads them: only the stations, only from `src/around.js`, once a minute while someone has Gira on, and for notifications every two minutes at most, in the hours chosen by those who follow a station and at the times somebody asked for one. Nothing more from that database without the owner's say.
+- The free bikes of Gira aren't open data. By default Gira is only EMEL's open list of stations (`giraLive` in `around.js` is false) and nobody is asked. A site that sets `GIRA_KEY` (a secret, never committed) reads them: only the stations, only from `src/around.js`, once a minute while someone has Gira on. Nothing more from that database without the owner's say.
 - The location button (`#near`) shows where you are, or opens the nearest station: `nearPick` in `app.js`, chosen in Map and settings. The blue dot and its circle are `public/me.js`, two markers, so Explore hides them with a class. The dot is a pile of slices in CSS 3D (`SLICES`): an `opacity`, `filter` or `overflow` on `.me` would flatten it. Where permission was given before, the dot is there from the start; it never asks without a click. The place never leaves the device.
-- Hype is the logo in a corner of the map, at the bottom left on computers and at the top left on phones (`public/hype.js`, `src/hype.js`): one a day for each browser, and `PER_IP` a day for each address, which is only kept in memory. Only the number is stored (`hype` in the Durable Object, `/data` on Docker). The panel ends above the logo through `--foot`. The logo is the card itself, cut to its size, and it grows when opened: `paint()` measures the height it grows to (`--h`).
+- Hype is the logo in a corner of the map, at the bottom left on computers and at the top left on phones (`public/hype.js`, `src/hype.js`): one a day for each browser, and `PER_IP` a day for each address, which is only kept in memory. Only the number is stored (`hype` in the Durable Object). The panel ends above the logo through `--foot`. The logo is the card itself, cut to its size, and it grows when opened: `paint()` measures the height it grows to (`--h`).
 - What's new (`public/news.js`, `news.css`, the texts in `news` in `TXT`) opens by itself once for each version, and only for who has been here before and didn't follow a link; About and Map and settings open it again. For a new version change `V` and `DAY` (the date it shows, the day it goes live), the drawing, the texts and the pictures in `public/news/`, which are of the map itself, in light and dark.
