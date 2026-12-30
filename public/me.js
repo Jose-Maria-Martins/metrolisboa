@@ -5,9 +5,9 @@ window.Me = (() => {
 
   function create({ map, mpp }) { // mpp: metres in a pixel at zoom 0
     let watch = null, on = false, spot = null, seen = 0, waiting = [], dot = null, ring = null, label = '';
-    const make = (cls, more) => {
+    const make = cls => { // both lie on the ground, so they tilt and turn with the map
       const el = document.createElement('div'); el.className = cls;
-      const m = new maplibregl.Marker({ element: el, anchor: 'center', subpixelPositioning: true, ...more });
+      const m = new maplibregl.Marker({ element: el, anchor: 'center', subpixelPositioning: true, pitchAlignment: 'map', rotationAlignment: 'map' });
       m._updateOpacity = () => {}; // as for the stations, in app.js
       return m;
     };
@@ -18,7 +18,7 @@ window.Me = (() => {
       if (!el.hidden) el.style.width = el.style.height = 2 * r + 'px';
     }
     function draw() {
-      if (!dot) { ring = make('me-ring', { pitchAlignment: 'map', rotationAlignment: 'map' }); dot = make('me'); dot.getElement().setAttribute('role', 'img'); map.on('zoom', size); }
+      if (!dot) { ring = make('me-ring'); dot = make('me'); dot.getElement().setAttribute('role', 'img'); map.on('zoom', size); }
       ring.setLngLat(spot.at); dot.setLngLat(spot.at); size(); paint(label);
       if (!dot.getElement().isConnected) { ring.addTo(map); dot.addTo(map); }
     }

@@ -680,7 +680,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 #map:not(.drawn) :is(.tbs,.st){opacity:0;pointer-events:none}
 /* stations: a dot and a solid tag, so names need no glow to stay readable */
 /* where you are (me.js): blue on both maps, and no blue of a line */
-.me{z-index:2;width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#1a73ff;box-shadow:0 1px 5px rgba(0,0,0,.4);pointer-events:none}
+.me{z-index:2;width:22px;height:22px;border:3px solid #fff;border-radius:50%;background:#1a73ff;box-shadow:0 1px 5px rgba(0,0,0,.4);pointer-events:none}
 .me::after{content:"";position:absolute;inset:-3px;border-radius:50%;animation:me 2.6s ease-out infinite}
 @keyframes me{0%{box-shadow:0 0 0 0 rgba(26,115,255,.5)}70%,100%{box-shadow:0 0 0 16px rgba(26,115,255,0)}}
 .me-ring{border-radius:50%;background:rgba(26,115,255,.14);box-shadow:inset 0 0 0 1.5px rgba(26,115,255,.4);pointer-events:none}
