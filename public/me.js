@@ -1,6 +1,9 @@
 // Where you are: a blue dot on the map that follows you, with a circle as wide as the browser is unsure. The place never leaves the device.
 // It asks for permission only when the button is clicked, and stops asking the phone for it while the page is hidden.
 window.Me = (() => {
+  // the dot has a little height: thin slices on top of each other, [pixels wide, colour], one pixel apart. A white disc and a blue one
+  // just above it. The map tilts them, so from above it is only a dot
+  const SLICES = [[22, '#dce2ec'], [22, '#fff'], [16, '#5c8afa'], [16, '#6b97ff']];
   const OPTIONS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 };
 
   function create({ map, mpp }) { // mpp: metres in a pixel at zoom 0
@@ -18,7 +21,7 @@ window.Me = (() => {
       if (!el.hidden) el.style.width = el.style.height = 2 * r + 'px';
     }
     function draw() {
-      if (!dot) { ring = make('me-ring'); dot = make('me'); dot.getElement().setAttribute('role', 'img'); map.on('zoom', size); }
+      if (!dot) { ring = make('me-ring'); dot = make('me'); dot.getElement().innerHTML = SLICES.map(([w, c], z) => `<i style="width:${w}px;height:${w}px;background:${c};transform:translateZ(${z}px)"></i>`).join(''); dot.getElement().setAttribute('role', 'img'); map.on('zoom', size); }
       ring.setLngLat(spot.at); dot.setLngLat(spot.at); size(); paint(label);
       if (!dot.getElement().isConnected) { ring.addTo(map); dot.addTo(map); }
     }
