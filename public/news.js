@@ -1,11 +1,11 @@
 // What's new: a window with everything a version brought, laid out as a metro line. Each part is a stop, and a train
 // goes down the line as you scroll. The texts are `news` in TXT (app.js), the pictures are in public/news/.
-// For the next version: change V, the drawing at the top, those texts and the pictures.
+// For the next version: change V and DAY, the drawing at the top, those texts and the pictures.
 window.News = (() => {
-  const V = '2';
+  const V = '2', DAY = '2026-12-30'; // the day it goes live
   // the parts, in the order of `parts` in the texts: [name, its colour in the CSS, its pictures: 0 none, 1 for both themes, 2 one for
   // each, 4 one for each and in each language]
-  const PARTS = [['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['push', 'B', 0], ['phone', 'C', 0], ['rest', 'D', 0]];
+  const PARTS = [['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['push', 'B', 0], ['phone', 'C', 0]];
   // "V2" in the four lines side by side, [line, path]: they come in from the top and leave by the side
   const VEE = [
     ['A', 'M71.6 -35.5L140.8 161.5A5.5 5.5 0 0 0 151.2 161.5L200.2 22'],
@@ -26,6 +26,7 @@ window.News = (() => {
 
   function create({ t, lang, esc, calm, dark, icons, act }) {
     let box = null;
+    const date = () => new Date(DAY).toLocaleDateString(lang() === 'pt' ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     const art = () => `<svg class="nw-v" viewBox="0 0 600 220" preserveAspectRatio="xMinYMid slice" role="img" aria-label="${esc(t().version)}">${[VEE, TWO].map((g, i) => g.map(([c, d], j) => `<path class="${c}" pathLength="1" style="--w:${i * 350 + j * 70}ms" d="${d}"/>`).join('')).join('')}${calm() ? '' : RUNS.map(([d, s, end, wait]) => {
       const way = end ? '0;1;1;0;0' : '1;0;0;1;1';
       return `<g opacity="0"><rect x="-17" y="-4.5" width="34" height="9" rx="4.5"/><path d="M-6 -4.5v9M6 -4.5v9"/><animateMotion path="${d}" dur="${s}s" begin="${wait}s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyPoints="${way}" keyTimes="0;.36;.5;.86;1" keySplines=".2 0 .2 1;0 0 1 1;.6 0 .8 1;0 0 1 1"/><set attributeName="opacity" to="1" begin="${wait}s"/></g>`;
@@ -78,7 +79,7 @@ window.News = (() => {
       if (box) return;
       mark();
       const w = t(); box = document.createElement('dialog'); box.className = 'nw'; box.setAttribute('aria-labelledby', 'nw-h');
-      box.innerHTML = `<div class="nw-in" tabindex="-1"><header>${art()}<button class="nw-x" data-shut aria-label="${esc(w.close)}">${icons.x}</button></header><div class="nw-top"><h2 id="nw-h">${w.title}</h2><p>${w.lead}</p>${thanks()}</div>
+      box.innerHTML = `<div class="nw-in" tabindex="-1"><header>${art()}<button class="nw-x" data-shut aria-label="${esc(w.close)}">${icons.x}</button></header><div class="nw-top"><h2 id="nw-h">${w.title}</h2><time datetime="${DAY}">${esc(w.version)} · ${date()}</time><p>${w.lead}</p>${thanks()}</div>
         <div class="nw-way"><div class="nw-rail"><i class="nw-train"></i></div>${PARTS.map(part).join('')}</div>${everyone()}</div>
         <footer><button class="btn main" data-shut>${w.done}</button></footer>`;
       box.addEventListener('click', e => {
@@ -99,5 +100,5 @@ window.News = (() => {
     }
     return { open, close: () => close(), get on() { return !!box; } };
   }
-  return { V, PARTS, create, seen, mark };
+  return { V, DAY, PARTS, create, seen, mark };
 })();

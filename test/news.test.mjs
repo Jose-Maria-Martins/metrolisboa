@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 globalThis.window = globalThis;
 await import('../public/news.js');
-const { PARTS } = globalThis.News;
+const { PARTS, DAY } = globalThis.News;
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 // the two `news: { ... },` in TXT: English first
 const texts = [...app.matchAll(/^    news: (\{\n[\s\S]*?\n    \}),$/gm)].map(m => Function(`return ${m[1]}`)());
@@ -21,6 +21,10 @@ test("what's new says the same in both languages, part by part", () => {
     for (const s of [first, rest, other[0], other[1]]) assert.match(s, /\.$/, title); // whole sentences
     assert.equal(rest.split('. ').length, other[1].split('. ').length, title);
   });
+});
+
+test("what's new has a real date", () => {
+  assert.equal(new Date(DAY).toISOString().slice(0, 10), DAY);
 });
 
 test("what's new has all its pictures", () => {

@@ -153,7 +153,7 @@ function upgrade(req, tcp) {
 
 const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml',
-  txt: 'text/plain; charset=utf-8', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json'
+  txt: 'text/plain; charset=utf-8', xml: 'application/xml', png: 'image/png', ico: 'image/x-icon', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json'
 };
 
 // public/_headers: a path (* at the end matches the rest), then its headers, indented

@@ -19,7 +19,8 @@
 
 .nw-top{padding:22px var(--pad) 26px}
 .nw-top h2{font-size:27px;font-weight:650;letter-spacing:-.03em;line-height:1.15}
-.nw-top>p{margin-top:7px;font-size:15px;line-height:1.5;color:var(--soft)}
+.nw-top>time{display:block;margin-top:5px;font-size:13.5px;color:var(--mute)}
+.nw-top>p{margin-top:12px;font-size:15px;line-height:1.5;color:var(--soft)}
 
 /* both edges straight; long words are cut, or narrow screens would get wide gaps */
 :is(.nw-top,.nw-part)>p{text-align:justify;-webkit-hyphens:auto;hyphens:auto}

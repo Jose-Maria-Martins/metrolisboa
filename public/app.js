@@ -24,7 +24,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strike: 'Metro strike today. We only show the trains Metro confirms.', strikeSoon: 'Metro strike tomorrow, 31 December. Closed until 19:00, then few trains and only at some stations.', saved: 'Saved', lines: 'Metro', noMatch: 'No station or line matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strikeDay: 'Strike on 31 December', strike: 'Metro closes from 6:30 to 19:00. Then a few trains run until 2:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', openThen: 'Open stations, from 19:00 to 2:00', strikeOpen: 'Strike on 31 December: open from 19:00 to 2:00', strikeClosed: 'Strike on 31 December: this station does not open', saved: 'Saved', lines: 'Metro', noMatch: 'No station or line matches that.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.',
     now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`,
@@ -54,19 +54,18 @@ const TXT = {
     },
     news: {
       title: 'What’s new', version: 'Version 2', row: 'What’s new', close: 'Close', done: 'Go to the map',
-      lead: 'Version 2 brings a new interface and adds buses, trams and bikes to the metro map. All the changes are listed below.',
+      lead: 'Version 2 brings a new interface and adds buses, trams and bikes to the metro map. The main changes are listed below.',
       thanks: 'Special thanks', role: 'Contributor to this version', site: 'Personal site',
       all: ['Thank you to the community', 'A special thank you to everyone for the feedback and for the warm welcome given to this project.'],
       says: [['Gira 407: bikes available', '3 bikes and 11 free docks.'], ['Bus 1706 · Colégio Militar/Luz', 'To Casal Mira: 4 min, 19 min, 34 min.']],
       parts: [
-        ['New interface', 'The interface has been redesigned and is clearer and smoother.', 'On phones, the panel follows the finger and the whole experience has been improved. The cards for stations, lines and trains have been rebuilt, dark mode is available throughout the app, and changes between pages, scenes and themes are smoother. Search and keyboard shortcuts have been added, and the home screen shows how many trains, buses, bikes and stations there are at the moment.', ''],
+        ['New interface', 'The interface has been redesigned and is clearer and smoother.', 'The app has a new name: Transportes. On phones, the panel follows the finger and the whole experience has been improved. The cards for stations, lines and trains have been rebuilt, dark mode is available throughout the app, and changes between pages, scenes and themes are smoother. Keyboard shortcuts have been added, and the home screen shows how many trains, buses, bikes and stations there are at the moment.', ''],
         ['Buses and trams', 'Carris and Carris Metropolitana vehicles appear on the map, live and in 3D.', 'Any of them can be followed, with its line and next stops. Each metro station lists the buses that stop nearby, and detours and changed stops on Carris Metropolitana are shown.', 'Follow a bus'],
-        ['Gira', 'Up close, stations are drawn in 3D, with their docks and bikes.', 'The number of free bikes and docks is shown live, and the city’s cycle lanes are on the map. Stations out of service are marked and can be hidden.', 'See a station'],
+        ['Gira', 'Up close, stations are drawn in 3D, with their docks and bikes.', 'Opening a station brings the map closer, until each dock can be seen. The number of free bikes and docks is shown live, and the city’s cycle lanes are on the map. Stations out of service are marked and can be hidden.', 'See a station'],
         ['Metro', 'The train being followed has its own card, with its next stops.', 'The symbols of the lines have been added, on top of the trains as well. Trains run on the left, as they do in reality, and where two lines cross one of them goes over a viaduct. Service alerts are at the top of the home screen, and arrivals can be shown as minutes left or as the time of day. Sharing a train includes its line, destination and position. At night, the app states that the metro is closed. The timetable is valid until 31 July 2027 and takes public holidays into account.', 'Follow a train'],
-        ['Map and scenes', 'The map includes terrain, 3D buildings and a sky, with sunset, night, snow and rain scenes.', 'The scene can also follow the time of day. Explore mode tours the city automatically, with background music if desired. In the settings it is possible to choose what appears on the map, including the names of neighborhoods and streets.', 'Explore the city'],
+        ['Map and scenes', 'The map includes terrain, 3D buildings and a sky, with sunset, night, snow and rain scenes.', 'The two bridges over the Tagus are also in 3D. The scene can follow the time of day. Explore mode tours the city automatically, with background music if desired. In the settings it is possible to choose what appears on the map, including the names of neighborhoods and streets.', 'Explore the city'],
         ['Notifications', 'Alerts can be received about problems on the chosen metro lines.', 'Notifications are also available for favorite trips, with the next trains at the time of departure, and for the next Carris Metropolitana buses, at a set time. They also cover the service notices of Carris Metropolitana and Gira stations: when one runs out of bikes or free docks, has some again or goes out of service, or how it is at a set time. The hours and days for each kind can be chosen.', 'Choose notifications'],
-        ['On the phone', 'Taps give a light vibration and icons are animated.', 'Search opens with every line and station listed, and the map’s buttons are gathered in a single column. When the app is installed on an iPhone, the map extends to the top of the screen. Two quick taps no longer zoom the page.', ''],
-        ['Other improvements', 'The app has a new name: Transportes.', 'While a train is followed, names and dots remain still and the cursor no longer blinks. The trail behind trains no longer has gaps on curves, and the text no longer moves when the scrollbar appears. The picture shown when the link is shared has been updated, and the app can be installed on a private server, with Docker.', '']
+        ['On the phone', 'Taps give a light vibration and icons are animated.', 'Search opens with every line and station listed. The app can be installed on a phone or computer, with the steps shown in Notifications, and on an iPhone the map then extends to the top of the screen. It also opens on iPhones with older versions of iOS.', '']
       ]
     },
     about: 'About', tag: 'Lisbon’s transport, live.', lead: 'Metro, buses, trams and bikes, where they are right now. Tap one and ride along.',
@@ -91,7 +90,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strike: 'Greve no Metro hoje. Só mostramos os comboios que o Metro confirmar.', strikeSoon: 'Greve no Metro amanhã, 31 de dezembro. Fechado até às 19:00, depois poucos comboios e só em algumas estações.', saved: 'Guardadas', lines: 'Metro', noMatch: 'Nenhuma estação ou linha com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strikeDay: 'Greve a 31 de dezembro', strike: 'O Metro fecha das 6:30 às 19:00. Depois circulam poucos comboios até às 2:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', openThen: 'Estações abertas, das 19:00 às 2:00', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 2:00', strikeClosed: 'Greve a 31 de dezembro: esta estação não abre', saved: 'Guardadas', lines: 'Metro', noMatch: 'Nenhuma estação ou linha com esse nome.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.',
     now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`,
@@ -121,19 +120,18 @@ const TXT = {
     },
     news: {
       title: 'Novidades', version: 'Versão 2', row: 'Novidades', close: 'Fechar', done: 'Ir para o mapa',
-      lead: 'A versão 2 traz uma nova interface e acrescenta autocarros, elétricos e bicicletas ao mapa do metro. Seguem-se todas as alterações.',
+      lead: 'A versão 2 traz uma nova interface e acrescenta autocarros, elétricos e bicicletas ao mapa do metro. Seguem-se as principais alterações.',
       thanks: 'Agradecimento especial', role: 'Contribuidor desta versão', site: 'Site pessoal',
       all: ['Obrigado à comunidade', 'Um agradecimento especial a todos pelo feedback e pelo acolhimento dado a este projeto.'],
       says: [['Gira 407: já há bicicletas', '3 bicicletas e 11 docas livres.'], ['Autocarro 1706 · Colégio Militar/Luz', 'Para Casal Mira: 4 min, 19 min, 34 min.']],
       parts: [
-        ['Nova interface', 'A interface foi redesenhada e está mais clara e fluida.', 'No telemóvel, o painel acompanha o dedo e toda a experiência foi melhorada. Os cartões das estações, das linhas e dos comboios foram refeitos, o modo escuro está disponível em toda a aplicação e as transições entre páginas, ambientes e temas são mais suaves. Foram acrescentados a pesquisa e os atalhos de teclado, e a página inicial indica quantos comboios, autocarros, bicicletas e estações existem no momento.', ''],
+        ['Nova interface', 'A interface foi redesenhada e está mais clara e fluida.', 'A aplicação tem um novo nome: Transportes. No telemóvel, o painel acompanha o dedo e toda a experiência foi melhorada. Os cartões das estações, das linhas e dos comboios foram refeitos, o modo escuro está disponível em toda a aplicação e as transições entre páginas, ambientes e temas são mais suaves. Foram acrescentados atalhos de teclado, e a página inicial indica quantos comboios, autocarros, bicicletas e estações existem no momento.', ''],
         ['Autocarros e elétricos', 'Os veículos da Carris e da Carris Metropolitana aparecem no mapa, em direto e em 3D.', 'É possível seguir qualquer um deles, com a linha e as próximas paragens. Cada estação de metro apresenta os autocarros que param nas proximidades, e são indicados os desvios e as paragens alteradas da Carris Metropolitana.', 'Seguir um autocarro'],
-        ['Gira', 'De perto, as estações são apresentadas em 3D, com as docas e as bicicletas.', 'O número de bicicletas e de docas livres é apresentado em direto, e as ciclovias da cidade estão no mapa. As estações fora de serviço estão assinaladas e podem ser ocultadas.', 'Ver uma estação'],
+        ['Gira', 'De perto, as estações são apresentadas em 3D, com as docas e as bicicletas.', 'Ao abrir uma estação, o mapa aproxima-se até se ver cada doca. O número de bicicletas e de docas livres é apresentado em direto, e as ciclovias da cidade estão no mapa. As estações fora de serviço estão assinaladas e podem ser ocultadas.', 'Ver uma estação'],
         ['Metro', 'O comboio que está a ser seguido tem um cartão próprio, com as próximas paragens.', 'Foram acrescentados os símbolos das linhas, também em cima dos comboios. Os comboios circulam pela esquerda, como na realidade, e onde duas linhas se cruzam uma delas passa em viaduto. Os avisos de serviço estão no topo da página inicial, e as chegadas podem ser apresentadas em minutos ou em horas. A partilha de um comboio inclui a linha, o destino e a posição. À noite, a aplicação indica que o metro está encerrado. O horário é válido até 31 de julho de 2027 e tem em conta os feriados.', 'Seguir um comboio'],
-        ['Mapa e ambientes', 'O mapa inclui relevo, edifícios em 3D e céu, com ambientes de pôr do sol, noite, neve e chuva.', 'O ambiente pode também acompanhar a hora do dia. O modo Explorar percorre a cidade automaticamente, com música de fundo, se desejado. Nas definições é possível escolher o que aparece no mapa, incluindo os nomes das zonas e das ruas.', 'Explorar a cidade'],
+        ['Mapa e ambientes', 'O mapa inclui relevo, edifícios em 3D e céu, com ambientes de pôr do sol, noite, neve e chuva.', 'As duas pontes sobre o Tejo estão também em 3D. O ambiente pode acompanhar a hora do dia. O modo Explorar percorre a cidade automaticamente, com música de fundo, se desejado. Nas definições é possível escolher o que aparece no mapa, incluindo os nomes das zonas e das ruas.', 'Explorar a cidade'],
         ['Notificações', 'É possível receber alertas sobre problemas nas linhas de metro escolhidas.', 'Há também notificações para os trajetos favoritos, com os próximos comboios à hora de partida, e para os próximos autocarros da Carris Metropolitana, a uma hora definida. Abrangem ainda os avisos de serviço da Carris Metropolitana e as estações Gira: quando uma fica sem bicicletas ou sem docas livres, volta a ter ou fica fora de serviço, ou o seu estado a uma hora definida. É possível escolher as horas e os dias de cada tipo.', 'Escolher notificações'],
-        ['No telemóvel', 'Os toques produzem uma vibração leve e os ícones são animados.', 'A pesquisa abre com todas as linhas e estações listadas, e os botões do mapa estão reunidos numa única coluna. Quando a aplicação é instalada no iPhone, o mapa estende-se até ao topo do ecrã. Dois toques seguidos já não ampliam a página.', ''],
-        ['Outras melhorias', 'A aplicação tem um novo nome: Transportes.', 'Enquanto se segue um comboio, os nomes e os pontos mantêm-se estáveis e o cursor já não pisca. O rasto dos comboios já não apresenta falhas nas curvas, e o texto já não se desloca quando aparece a barra de deslocamento. A imagem apresentada na partilha do link foi atualizada, e a aplicação pode ser instalada num servidor próprio, com Docker.', '']
+        ['No telemóvel', 'Os toques produzem uma vibração leve e os ícones são animados.', 'A pesquisa abre com todas as linhas e estações listadas. A aplicação pode ser instalada no telemóvel ou no computador, com os passos indicados em Notificações, e no iPhone o mapa estende-se então até ao topo do ecrã. Abre também em iPhones com versões mais antigas do iOS.', '']
       ]
     },
     about: 'Sobre', tag: 'Os transportes de Lisboa, em direto.', lead: 'Metro, autocarros, elétricos e bicicletas, no sítio onde estão agora. Toca num e segue viagem com ele.',
@@ -277,9 +275,17 @@ function posOf(p, rel) {
   return { m: p.ms[n - 1], i: n - 1, dwell: true };
 }
 
-// days with a Metro strike: no timetable trains, only the ones Metro reports live
-const STRIKES = ['20261231'];
-const strike = day => STRIKES.includes(ymd(day));
+// days with a Metro strike, each with the stations that open: no timetable trains, only the ones Metro reports live
+const STRIKES = { '20261231': ['RB', 'PO', 'CM', 'JZ', 'SS', 'MP', 'BC', 'SP', 'OD', 'CG', 'SA', 'RA', 'TE', 'AM', 'RO', 'CS', 'AP', 'OR'] };
+const strike = day => ymd(day) in STRIKES;
+// a day's service ends at 2:00 the next night
+const serviceDay = () => { const { day, sec } = now(); return sec < 2 * 3600 ? day - 1 : day; };
+// the strike to tell about, from 14:00 the day before: its open stations, and whether it is in force
+function strikeNow() {
+  const { day, sec } = now(), on = strike(serviceDay());
+  const d = on ? serviceDay() : strike(day) ? day : sec >= 14 * 3600 && strike(day + 1) ? day + 1 : null;
+  return d === null ? null : { on, open: STRIKES[ymd(d)] };
+}
 
 function activeTrains() {
   const { day, sec } = now();
@@ -365,14 +371,14 @@ function notices() {
   return noticesNow;
 }
 // what needs attention: not a line that is just closed for the night; a strike counts, even without live data
-const strikeText = ({ day, sec } = now()) => strike(day) ? tr.strike : sec >= 14 * 3600 && strike(day + 1) ? tr.strikeSoon : ''; // the day before, from 14:00
-const alerts = () => [...(strikeText() ? [{ kind: 'strike', lines: [], text: strikeText(), cause: '', between: null }] : []), ...(notices() || []).filter(n => n.kind !== 'closed')];
+const strikeAlert = st => st ? [{ kind: 'strike', lines: [], text: tr.strike + (st.on ? ' ' + tr.strikeLive : ''), cause: '', between: null, open: st.open }] : [];
+const alerts = () => [...strikeAlert(strikeNow()), ...(notices() || []).filter(n => n.kind !== 'closed')];
 const alertOf = l => alerts().find(n => n.lines.includes(l));
 const alertTone = n => n.kind === 'halted' || n.kind === 'strike' ? 'bad' : n.kind === 'special' || n.kind === 'notice' ? 'info' : 'old';
 const alertDot = n => `<span class="dot ${alertTone(n)}"></span>`;
-const alertTitle = n => tr.kinds[n.kind] + (n.cause ? ' · ' + tr.causes[n.cause] : '');
+const alertTitle = n => (n.kind === 'strike' ? tr.strikeDay : tr.kinds[n.kind]) + (n.cause ? ' · ' + tr.causes[n.cause] : '');
 // back from another app, the live data needs a moment before a ride is judged lost
-let shownAt = 0;
+let shownAt = 0, gotAt = 0; // gotAt: when the last answer came in
 document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
 // pick the source of trains and drop the ones that stopped reporting
 function refresh() {
@@ -383,7 +389,7 @@ function refresh() {
   for (const t of live) if (t.live) step(t);
   // the selected train belongs to the other source: fall back to its line, leaving the camera alone
   const l = S.train && !isBus(S.train) && findTrain(S.train).p.line;
-  if (l && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > 5000) {
+  if (l && !document.hidden && (S.train[0] === 'L') !== on[l] && Date.now() - shownAt > (gotAt > shownAt ? 5000 : 30000)) {
     if ((over(S.view) ? S.under : S.view) !== 'train') { S.train = null; S.follow = false; }
     else if (!over(S.view)) pickLine(l, true);
     else { S.under = 'line'; S.line = l; S.train = null; S.follow = false; applyLine(); }
@@ -408,7 +414,7 @@ function paintSrc() {
 }
 function receive(j) {
   if (!Array.isArray(j.trains)) return;
-  skew = j.now - Date.now(); feed = j;
+  gotAt = Date.now(); skew = j.now - gotAt; feed = j;
   for (const t of LT.values()) t.here = false;
   for (const train of j.trains) {
     const key = 'L' + train.id;
@@ -627,7 +633,7 @@ const spans = Spans.create({
 });
 
 // not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
-map.once('style.load', () => { try { start(); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
+map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
 map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
 function start() {
   const layers = map.getStyle().layers;
@@ -1149,6 +1155,7 @@ function render() {
   layout(fresh ? searching() ? 'full' : REST[v] : null);
   arrive?.();
   renderRide();
+  paintClosed();
   syncHash();
 }
 setInterval(() => { refresh(); render(); }, 1000);
@@ -1159,7 +1166,7 @@ function viewHome() {
   const n = live.length;
   const { day, sec } = now();
   let first = '';
-  if (!n && !strike(day) && !(isLive && activeTrains().length)) {
+  if (!n && !strike(day) && !strikeNow()?.on && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
@@ -1168,7 +1175,7 @@ function viewHome() {
   const al = alerts(), on = [...new Set(al.flatMap(n => n.lines))], known = notices(), shut = known?.length && known.every(n => n.kind === 'closed');
   // the closed sheet on phones shows the notices and ends on the lines
   return `<div class="home">${notes}
-    ${off.has('metro') ? '' : `<button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
+    ${off.has('metro') ? '' : `<button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al[0]?.kind === 'strike' ? tr.strikeDay + (al.length > 1 ? ` +${al.length - 1}` : '') : al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
     <div class="row pick"${around.any() ? '' : ' data-peek'}><button class="grow" data-go="lines">${METRO_LOGO}${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>`}
     ${around.tiles()}
     ${off.has('metro') && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
@@ -1191,17 +1198,25 @@ function notice(n, open) {
   const at = n.between ? ` data-from="${n.between[0]}" data-to="${n.between[1]}"` : '';
   return `<div class="notice${open ? ' open' : ''}"><button data-notice="${esc(n.text)}" aria-expanded="${open}">
       <span class="mark">${one ? badge(n.lines[0]) : ''}${alertDot(n)}</span>
-      <span class="grow"><b>${esc(tr.kinds[n.kind])}</b>${sub ? `<small>${esc(sub)}</small>` : `<small class="first"${own}>${esc(n.text)}</small>`}</span>${one ? '' : `<span class="chip">${n.lines.map(badge).join('')}</span>`}${chev}</button>
+      <span class="grow"><b>${esc(n.kind === 'strike' ? tr.strikeDay : tr.kinds[n.kind])}</b>${sub ? `<small>${esc(sub)}</small>` : `<small class="first"${own}>${esc(n.text)}</small>`}</span>${one ? '' : `<span class="chip">${n.lines.map(badge).join('')}</span>`}${chev}</button>
     <div class="fold"><div>${where && cause ? `<p class="why">${esc(cause)}</p>` : ''}<p${own}>${esc(n.text)}</p>
-      ${n.lines.length ? `<div class="acts">${n.lines.map(l => `<button class="btn" data-line="${l}"${at}>${one ? ICON.map + tr.showMap : badge(l) + esc(M.lines[l].name)}</button>`).join('')}</div>` : ''}</div></div></div>`;
+      ${n.open ? openList(n.open) : ''}${n.lines.length ? `<div class="acts">${n.lines.map(l => `<button class="btn" data-line="${l}"${at}>${one ? ICON.map + tr.showMap : badge(l) + esc(M.lines[l].name)}</button>`).join('')}</div>` : ''}</div></div></div>`;
+}
+// the stations that open on a strike, by line
+const openList = ids => `<div class="opens"><h4>${tr.openThen}</h4>${LINE_IDS.map(l => `<div>${badge(l)}<p>${LO[l].filter(([id]) => ids.includes(id)).map(([id]) => `<button data-station="${esc(id)}">${esc(ST[id].name)}</button>`).join('')}</p></div>`).join('')}</div>`;
+const openNotice = al => S.open ?? (al.length === 1 ? al[0].text : ''); // a single notice is open from the start
+// stations closed by a strike fade while it is in force, and before that while its notice is open
+function paintClosed() {
+  const st = strikeNow(), fade = st && (st.on || S.view === 'alerts' && alerts().some(n => n.kind === 'strike' && n.text === openNotice(alerts())));
+  for (const [s, el] of dots) el.classList.toggle('closed', !!fade && !st.open.includes(s.id));
 }
 function viewAlerts() {
   const al = alerts(), known = notices(), busy = new Set((known || []).flatMap(n => n.lines)), shut = (known || []).filter(n => n.kind === 'closed').flatMap(n => n.lines);
-  const open = S.open ?? (al.length === 1 ? al[0].text : ''), more = around.notices(open);
+  const open = openNotice(al), more = around.notices(open);
   const calm = (ls, text, mark) => ls.length ? `<div class="calm">${mark}<span class="grow">${text}</span><span class="chip">${ls.map(badge).join('')}</span></div>` : '';
   return `<div class="alerts"><div class="vh" data-grip>${backBtn()}<div class="grow"><h2>${tr.alerts}</h2>${more ? '' : `<p>${tr.alertsFrom}</p>`}</div></div>
     ${off.has('metro') && more ? '' : `${more ? '<h3>Metro</h3>' : ''}${al.map(n => notice(n, n.text === open)).join('')}
-    ${known ? calm(LINE_IDS.filter(l => !busy.has(l)), tr.good, `<span class="tick">${ICON.ok}</span>`) + calm(shut, tr.closed, '<span class="dot off"></span>') : `<p class="note"><b>${tr.noStatus}.</b> ${tr.noStatusText}</p>`}`}${more}${off.has('metro') && more ? '' : leadPush()}</div>`;
+    ${known ? calm(LINE_IDS.filter(l => !busy.has(l) && !strikeNow()?.on), tr.good, `<span class="tick">${ICON.ok}</span>`) + calm(shut, tr.closed, '<span class="dot off"></span>') : `<p class="note"><b>${tr.noStatus}.</b> ${tr.noStatusText}</p>`}`}${more}${off.has('metro') && more ? '' : leadPush()}</div>`;
 }
 // the trains of a line where they are between its two ends, always in the same order so each mark keeps its train
 const strip = l => live.filter(t => t.p.line === l).sort((a, b) => a.key < b.key ? -1 : 1).map(t => `<i${t.p.dir < 0 ? ' class="up"' : ''} style="left:${(Math.max(0, Math.min(1, t.m / G[l].len)) * 100).toFixed(1)}%"></i>`).join('');
@@ -1263,6 +1278,8 @@ function liveDepartures(sid) {
 
 // a notice inside another view: one row that opens them all
 const tellAlert = n => `<button class="tell" data-go="alerts">${alertDot(n)}<span class="grow">${esc(alertTitle(n))}</span>${n.lines.map(badge).join('')}${chev}</button>`;
+// at a station on a strike: whether this one opens
+const strikeHere = id => { const st = strikeNow(), yes = st?.open.includes(id); return st ? `<button class="tell" data-go="alerts"><span class="dot ${yes ? 'old' : 'bad'}"></span><span class="grow">${yes ? tr.strikeOpen : tr.strikeClosed}</span>${chev}</button>` : ''; };
 // "4 min" with the number standing out, or "now"
 const wait = txt => { const [n, unit] = txt.split(' '); return `<span class="in"><b>${n}</b>${unit ? `<small>${unit}</small>` : ''}</span>`; };
 const whenBtn = () => { const says = byClock ? tr.showLeft : tr.showTimes; return `<button class="when${byClock ? ' at' : ''}" data-when aria-label="${says}" title="${says}">${ICON.clock}</button>`; };
@@ -1275,14 +1292,15 @@ function viewStation() {
     <div class="under">
       ${dist != null && dist < 30000 ? `<p>${tr.fromYou(dist < 1000 ? dist + ' m' : km(dist))}${dist < 4000 ? ' · ' + tr.walk(Math.max(1, Math.round(dist * 1.3 / 80))) : ''}</p>` : ''}
       <div class="acts"><a class="btn main" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=${s.lat.toFixed(6)},${s.lon.toFixed(6)}" target="_blank" rel="noopener noreferrer">${ICON.way}${tr.directions}</a>${shareBtn()}<button class="btn sq star" data-save aria-pressed="${saved}" aria-label="${tr.save}">${ICON.star}</button><button class="btn sq" data-from-here aria-label="${tr.tripFromHere}" title="${tr.tripFromHere}">${ICON.ring}</button></div></div>
-    ${alerts().filter(n => n.lines.some(l => s.lines.includes(l))).map(tellAlert).join('')}
+    ${strikeHere(s.id)}${alerts().filter(n => n.lines.some(l => s.lines.includes(l))).map(tellAlert).join('')}
     <div class="sec" data-peek><h3>${tr.arrivals}</h3><span>${src}</span>${whenBtn()}</div>`;
   let later = null;
+  const st = strikeNow(), tonight = st?.on && st.open.includes(s.id); // trains still to come, but nobody knows when
   // one block for each way out of the station; each row is a train you can ride
   for (const l of s.lines) for (const dir of [-1, 1]) {
     const next = nb(l, s.id, dir); if (!next) continue;
     const list = deps.filter(d => d.line === l && d.dir === dir).slice(0, 3), end = ends[l][dir > 0 ? 1 : 0];
-    const then = list.length ? null : (later ||= ttDepartures(s.id, 30 * 3600)).find(d => d.line === l && d.dir === dir);
+    const then = list.length || tonight ? null : (later ||= ttDepartures(s.id, 30 * 3600)).find(d => d.line === l && d.dir === dir);
     html += `<div class="way"><h4><i aria-hidden="true">${dir > 0 ? '↓' : '↑'}</i>${esc(tr.nextIs(ST[next].name))}</h4>` + (list.length
       ? list.map(d => `<button class="go" data-train="${esc(d.key)}" aria-label="${esc(tr.trainTo(d.head))}: ${minsTxt(d.wait)}">${badge(l)}<span class="grow">${esc(d.head)}</span>${wait(minsTxt(d.wait))}</button>`).join('')
       : `<div class="go none">${badge(l)}<span class="grow">${esc(then ? then.head : end)}<small>${then ? tr.nextTt : tr.noTrains}</small></span>${then ? `<span class="in"><b>${hhmm(then.dep)}</b></span>` : ''}</div>`) + '</div>';

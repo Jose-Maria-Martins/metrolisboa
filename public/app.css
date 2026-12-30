@@ -435,6 +435,12 @@ h4+.go,h3+.go{border-top:0!important}
 .open .fold{grid-template-rows:1fr;visibility:visible;opacity:1}
 .fold p{margin:0 12px;font-size:var(--t2);line-height:1.5;color:var(--soft);overflow-wrap:anywhere;text-wrap:pretty}
 .fold p:last-child{margin-bottom:12px}
+.opens{padding:12px 12px 8px}
+.opens h4{margin:0 0 4px;font-size:var(--t2);font-weight:500;color:var(--ink)}
+.opens>div{display:flex;align-items:flex-start;gap:9px;padding:5px 0}
+.opens .bdg{flex:none;margin-top:3px}
+.fold .opens p{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.opens button{min-height:28px;padding:0 10px;border-radius:8px;font-size:var(--t2);color:var(--ink);background:var(--press)}
 .fold .why{margin-bottom:3px;font-weight:500;color:var(--ink)}
 .notice .acts{gap:6px;margin:0;padding:10px 12px 12px}
 .notice .btn{flex:1;justify-content:center;background:var(--press)}
@@ -652,7 +658,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .mid .st:not(.hub,.sel) i{transform:scale(.62)}
 .far .st:not(.hub,.on,.sel) i,.lights .st:not(.on,.sel) i{opacity:0}
 .far .st.hub:not(.on,.sel) i{transform:scale(.75)}
-.dimmed .st:not(.on)>*{opacity:.35}
+.dimmed .st:not(.on)>*,.st.closed:not(.sel)>*{opacity:.35}
 .dimmed .st.crowd:not(.on,.sel) div,.far.dimmed .st:not(.on,.sel) i{opacity:0}
 .st.gone{pointer-events:none}
 .st.gone>*{opacity:0!important;visibility:hidden!important}
