@@ -14,8 +14,8 @@ test('without variables it is Metropolitano, with everything else off', () => {
   assert.deepEqual(config({ SITE_NAME: 'Transportes', HYPE: 'true', MUSIC: '1', NOTIFICATIONS: 'on', GIRA_KEY: 'k' }), { name: 'Transportes', hype: true, music: true, push: true, gira: true });
 });
 test('the page gets them as a script, without any key and without a way out of it', async () => {
-  const r = await worker.fetch(new Request('https://mapa.example/api/config.js'), { GIRA_KEY: 'secret', SITE_NAME: '</script>' }), text = await r.text();
-  assert.match(r.headers.get('Content-Type'), /javascript/);
+  const r = await worker.fetch(new Request('https://mapa.example/api/config'), { GIRA_KEY: 'secret', SITE_NAME: '</script>' }), text = await r.text();
+  assert.match(r.headers.get('Content-Type'), /javascript/); assert.equal(r.headers.get('Cache-Control'), 'no-store');
   assert.doesNotMatch(text, /secret|<\/script/);
   const window = {}; new Function('window', text)(window);
   assert.deepEqual(window.CONFIG, { name: '</script>', hype: false, music: false, push: false, gira: true });

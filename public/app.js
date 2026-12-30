@@ -7,7 +7,7 @@ const LINE_IDS = ['A', 'B', 'C', 'D'];
 const symbol = l => `<svg viewBox="0 0 1000 1000" aria-hidden="true"><use href="#sym-${l}"/></svg>`; // from symbols.js
 const METRO_LOGO = '<svg class="metro" viewBox="0 0 1280 1595" aria-hidden="true"><use href="#sym-metro"/></svg>';
 
-// what whoever runs the site chose (src/config.js), from /api/config.js. A plain file server has none, and these stay
+// what whoever runs the site chose (src/config.js), from /api/config. A plain file server has none, and these stay
 const CONFIG = { name: 'Metropolitano', hype: false, music: false, push: false, gira: false, ...window.CONFIG };
 
 // ---------- language ----------

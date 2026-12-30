@@ -8,7 +8,7 @@
   if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   try { if (/^(night|dusk)$/.test(localStorage.getItem('scene'))) theme = 'dark'; } catch (e) {}
   document.documentElement.setAttribute('data-theme', theme);
-  // our own files only, and not /api/config.js, which only the Worker has: ad blockers stop the visit counter, and the map works without it
+  // our own files only, and not /api/config, which only the Worker has: ad blockers stop the visit counter, and the map works without it
   function ours(t) { return t && t.tagName === 'SCRIPT' && t.src.indexOf(location.origin) === 0; }
   // how far the start got; left behind only if the page froze, since leaving it normally clears it
   function save(v) { try { if (v && !document.hidden) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }

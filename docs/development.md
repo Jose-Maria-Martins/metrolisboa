@@ -77,7 +77,7 @@ Nothing is sent straight away. Messages go on a list in storage (`out:`), in gro
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live`, `/api/push` and `/api/hype`, and talks to Metro.
-- `src/config.js`: what a site can choose (`/api/config.js`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.
+- `src/config.js`: what a site can choose (`/api/config`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.
 - `src/hype.js` and `public/hype.js`: the logo in a corner of the map, where people say they like the project, once a day each. Off unless `HYPE` is on. Only the number is stored. Tested by `test/hype.test.mjs`.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
 - `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
@@ -123,7 +123,7 @@ Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set wi
 
 ### What a site can choose
 
-Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/config.js` (`src/config.js`) before it starts; browsers keep that for 5 minutes. Without them it is as below.
+Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/config` (`src/config.js`) before it starts. It is never kept, and has no `.js` in its address, because Cloudflare keeps those for hours: a variable that changes shows at the next visit. Without them it is as below.
 
 | Variable | Without it | What it does |
 | :-- | :-- | :-- |
