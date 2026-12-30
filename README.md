@@ -46,7 +46,7 @@ Mostly, and the map says so when it isn’t.
 | **Metro** | Estimated from Metro’s live times | Live, about every 10 seconds |
 | **Carris** | Live positions, about every 15 seconds | Timetable |
 | **Carris Metropolitana** | Live positions, about every 15 seconds | Live for some buses, timetable for the rest |
-| **Gira** | Live bikes and docks, about once a minute | – |
+| **Gira** | Live bikes and docks, about once a minute | Not applicable |
 
 Metro trains have no public GPS, so between two stations their place is an estimate. If the live data stops, the metro follows the official timetable.
 
@@ -54,11 +54,11 @@ Metro trains have no public GPS, so between two stations their place is an estim
 
 Your location stays on your device. There are no cookies and no accounts. Cloudflare Web Analytics counts visits: country, browser and the site people came from.
 
-## Why it exists
+## Why I built it
 
-José Maria saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so he built it on Metro’s live times. Version 2 brought the new interface and the rest of the city’s transport.
+I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so I built it on Metro’s live times.
 
-Say hi to José Maria on his [site](https://portfolio.jose-maria-martins.workers.dev/), [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
+Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
 
 ## Help out
 
@@ -66,21 +66,23 @@ Saw something in the wrong place? [Open an issue](https://github.com/Jose-Maria-
 
 ## Credits
 
-Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana). Gira stations: [EMEL](https://dados.emel.pt), shortened, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `public/around/gira.json`. Cycle lanes: [Câmara Municipal de Lisboa](https://geodados-cml.hub.arcgis.com) (CC0).
+- **Inspiration:** [subwaze](https://subwaze.io), the live map of the New York subway.
+- **Metro:** arrival times and timetable from [Metropolitano de Lisboa](https://www.metrolisboa.pt) (live data under CC BY 4.0).
+- **Carris:** live positions and timetable from the [Carris API](https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS/realtime/vehiclepositions).
+- **Carris Metropolitana:** live positions, arrivals and notices from the [Carris Metropolitana API](https://api.carrismetropolitana.pt/v2), by Transportes Metropolitanos de Lisboa.
+- **Gira:** stations from [EMEL](https://dados.emel.pt), shortened, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `public/around/gira.json`.
+- **Cycle lanes:** [Câmara Municipal de Lisboa](https://geodados-cml.hub.arcgis.com) (CC0).
+- **Map:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 
-Arrival times and timetable: [Metropolitano de Lisboa](https://www.metrolisboa.pt) (live data under CC BY 4.0). Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
-
-This is a personal project, not affiliated with Metropolitano de Lisboa.
+This is a personal project, not affiliated with Metropolitano de Lisboa, Carris, Carris Metropolitana, Gira, EMEL or subwaze.
 
 ## License
 
-The changes João Chung ([Rodaviva29](https://github.com/Rodaviva29)) made for version 2 are under the [GNU Affero General Public License, version 3](LICENSE). Whoever runs a changed version for others has to offer them its source.
-
-The original code is by José Maria Martins, who has not published it under a license yet: for that part, ask its author. What is in `public/vendor/` and the data above keep their own.
+[GNU Affero General Public License v3.0](LICENSE)
 
 ## Repo activity
 
-<p align="center"><a href="https://github.com/Rodaviva29/metrolisboa/commits"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/activity-dark.svg"><img src="docs/readme/activity-light.svg" width="100%" alt="Commits per day"></picture></a></p>
+<p align="center"><a href="https://github.com/Jose-Maria-Martins/metrolisboa/commits"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/activity-dark.svg"><img src="docs/readme/activity-light.svg" width="100%" alt="Commits per day"></picture></a></p>
 
 ## Top contributors
 
