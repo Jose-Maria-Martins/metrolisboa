@@ -178,14 +178,17 @@ function strikeNow() {
   const d = on ? serviceDay() : strike(day) ? day : sec >= 14 * 3600 && strike(day + 1) ? day + 1 : null;
   return d === null ? null : { on, open: STRIKES[ymd(d)] };
 }
-// no timetable trains today, or last night's strike service is still running
-const strikeService = () => strike(now().day) || strike(serviceDay());
+// nights Metro shuts early, in seconds of that day: no timetable trains after it
+const EARLY = { '20261230': 23 * 3600 };
+const shut = () => { const { day, sec } = now(), d = serviceDay(); return sec + (day - d) * 86400 >= EARLY[ymd(d)]; };
+// no timetable trains today, last night's strike service is still running, or Metro shut early
+const strikeService = () => strike(now().day) || strike(serviceDay()) || shut();
 
 function activeTrains() {
   const { day, sec } = now();
   const out = [];
   for (const [d, off] of serviceDays(day).slice(0, 2)) {
-    if (strike(d)) continue;
+    if (strike(d) || shut()) continue;
     const t = sec - off;
     for (const [pi, t0] of M.trips[dayType(d)]) {
       if (t0 > t) break;
@@ -777,7 +780,7 @@ function ttDepartures(sid) {
   const { day, sec } = now();
   const out = [];
   for (const [d, off] of serviceDays(day)) {
-    if (strike(d)) continue;
+    if (strike(d) || shut()) continue;
     for (const [pi, t0] of M.trips[dayType(d)]) {
       const p = P[pi], i = p.idx[sid];
       if (i === undefined || i === p.st.length - 1) continue;
