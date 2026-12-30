@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 await import('../public/news.js');
 const { PARTS, DAY } = globalThis.News;
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // Git gives Windows its own line ends
 // the two `news: { ... },` in TXT: English first
 const texts = [...app.matchAll(/^    news: (\{\n[\s\S]*?\n    \}),$/gm)].map(m => Function(`return ${m[1]}`)());
 

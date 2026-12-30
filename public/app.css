@@ -658,7 +658,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .mid .st:not(.hub,.sel) i{transform:scale(.62)}
 .far .st:not(.hub,.on,.sel) i,.lights .st:not(.on,.sel) i{opacity:0}
 .far .st.hub:not(.on,.sel) i{transform:scale(.75)}
-.dimmed .st:not(.on)>*,.st.closed:not(.sel)>*{opacity:.35}
+.dimmed .st:not(.on,.sel)>*,.st.closed:not(.sel)>*{opacity:.35}
 .dimmed .st.crowd:not(.on,.sel) div,.far.dimmed .st:not(.on,.sel) i{opacity:0}
 .st.gone{pointer-events:none}
 .st.gone>*{opacity:0!important;visibility:hidden!important}
