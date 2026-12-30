@@ -8,7 +8,7 @@
   if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   try { if (/^(night|dusk)$/.test(localStorage.getItem('scene'))) theme = 'dark'; } catch (e) {}
   document.documentElement.setAttribute('data-theme', theme);
-  // our own files only: ad blockers stop the visit counter, and the map works without it
+  // our own files only, and not /api/config.js, which only the Worker has: ad blockers stop the visit counter, and the map works without it
   function ours(t) { return t && t.tagName === 'SCRIPT' && t.src.indexOf(location.origin) === 0; }
   // how far the start got; left behind only if the page froze, since leaving it normally clears it
   function save(v) { try { if (v && !document.hidden) localStorage.setItem('boot', v); else localStorage.removeItem('boot'); } catch (e) {} }
@@ -31,7 +31,7 @@
   addEventListener('error', function (e) {
     var t = e.target, name = (e.filename || '').split(/[?#]/)[0], file = name.split('/').pop();
     if (done || document.querySelector('.fail:not(.froze)')) return;
-    if (ours(t)) show('no ' + t.src.split('/').pop());
+    if (ours(t) && t.src.indexOf('/api/') < 0) show('no ' + t.src.split('/').pop());
     // only errors in our files: browsers such as Brave run scripts of their own in the page, and theirs may fail
     else if (name.indexOf(location.origin) === 0 && /\.js$/.test(file)) show((/webgl/i.test(e.message) ? 'no WebGL' : e.message) + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
   }, true);

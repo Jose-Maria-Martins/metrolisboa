@@ -5,6 +5,7 @@ import { around } from './around.js';
 export { Around } from './around.js';
 import { askHolidays } from './holidays.js';
 import { Hype } from './hype.js';
+import { config, script } from './config.js';
 
 const METRO = 'https://api.metrolisboa.pt:8243';
 const EVERY = 9500, STATUS_EVERY = 60000, KEEP = 180000, DAY = 864e5; // ms
@@ -207,7 +208,9 @@ export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
     if (pathname === '/api/push') return push(req, live(), origin);
-    if (pathname === '/api/hype') return hype(req, live(), origin);
+    // what this site has on, for the page. A script and not data, so the page has it before it starts
+    if (pathname === '/api/config.js') return new Response(script(env), { headers: { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (pathname === '/api/hype' && config(env).hype) return hype(req, live(), origin);
     if (pathname.startsWith('/api/around')) return around(req, env, HEADERS);
     if (pathname === '/api/holidays') {
       if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...HEADERS, Allow: 'GET' } });

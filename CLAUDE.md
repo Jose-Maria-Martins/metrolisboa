@@ -1,4 +1,4 @@
-# metrolisboa (Transportes)
+# metrolisboa (Metropolitano)
 
 A live 3D map of every Lisbon metro train. Plain JavaScript and MapLibre in `public/`, one Cloudflare Worker with two Durable Objects in `src/`. No framework, no build step, no `package.json`.
 
@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/, public/alerts.js, public/routes.js and the Docker server
+node --test                                        # tests for src/, public/alerts.js, public/routes.js
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars
@@ -63,9 +63,10 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - A new scene, theme or map type goes through `soften()`: a picture of the old map melts away once the new one has loaded, and the page's colours turn through `@property` in `app.css`. A new colour variable needs its `@property` and a place in that `transition`.
 - The switches in Map and settings fade each thing by itself: tracks through feature state (`fadeTracks()`), trains through `sight`. Don't use `soften()` there, it fades the whole page.
 - Map and settings has two tabs (`setTab`): the map itself, and Transport (`viewWays()`) with the metro, Carris, Carris Metropolitana and Gira.
+- What a site can choose is in `src/config.js`, from variables, and reaches the page as `CONFIG` (`/api/config.js`, a script before all others): the name, Hype and the music. They are off by default, also on `python -m http.server`, which has no Worker. Try a change with them on and off.
 - What visitors take off the map in Map and settings is in `off`, where `metro` is all of the metro (`lineOn()`, `trainOn()`, `stationOn()` in `app.js`). What they open shows all the same. Anything new drawn on the map should respect it. `CITY` is what isn't transport: the 3D buildings and the names of areas and streets (`WORDS`, by layer).
 - A train's tag only shows for the one under the mouse (`hov`) or the open one, and is filled by `tagOf()`. Preview windows under 768 px pretend to be a phone, so nothing reacts to the mouse there.
-- The name at the top is a drawing in `index.html`, not text in a font. It opens About, and on phones it is the only way there from home.
+- The name at the top is a drawing in `index.html`, not text in a font. `public/wordmark.js` has its letters, for another `SITE_NAME`. It opens About, and on phones it is the only way there from home.
 - Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage, `/data` on Docker). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
 - `public/alerts.js` and `public/routes.js` run on the server too: nothing of the browser in them.
 - `public/sw.js` must show something for every message, or iPhones take the permission away. It keeps no files on purpose.
@@ -97,7 +98,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - Up close (`RACKS` in `around.js`) a Gira station is drawn in 3D by `public/buses.js` with the pieces of `public/docks.js`, in the same layer as the buses. Which way it faces comes from the nearest street on the map (`face()`), and which dock holds each bike is made up: Gira only gives the count. Opening one brings the camera so close that the ring around it fills the view (`approachDock()` in `app.js`), whatever its size, and Back takes it away again.
 - Notifications about the buses and Gira go through `nearby()` in `src/worker.js`, which asks `src/around.js` and never holds the metro up. When it last asked is kept in storage, because Cloudflare forgets the rest between alarms. Carris can't be there: it has no open notices or arrivals.
 - What each of the three shows can be taken off by itself (`PARTS` in `around.js`, kept in `around-off`), and drawing asks `shows(k, part)`.
-- The free bikes of Gira aren't open data. The owner decided to read them with the app's key (`GIRA_KEY`, a secret, never committed): only the stations, only from `src/around.js`, once a minute while someone has Gira on, and for notifications every two minutes at most, in the hours chosen by those who follow a station and at the times somebody asked for one. Nothing more from that database without the owner's say.
+- The free bikes of Gira aren't open data. By default Gira is only EMEL's open list of stations (`giraLive` in `around.js` is false) and nobody is asked. A site that sets `GIRA_KEY` (a secret, never committed) reads them: only the stations, only from `src/around.js`, once a minute while someone has Gira on, and for notifications every two minutes at most, in the hours chosen by those who follow a station and at the times somebody asked for one. Nothing more from that database without the owner's say.
 - The location button (`#near`) shows where you are, or opens the nearest station: `nearPick` in `app.js`, chosen in Map and settings. The blue dot and its circle are `public/me.js`, two markers, so Explore hides them with a class. The dot is a pile of slices in CSS 3D (`SLICES`): an `opacity`, `filter` or `overflow` on `.me` would flatten it. Where permission was given before, the dot is there from the start; it never asks without a click. The place never leaves the device.
 - Hype is the logo in a corner of the map, at the bottom left on computers and at the top left on phones (`public/hype.js`, `src/hype.js`): one a day for each browser, and `PER_IP` a day for each address, which is only kept in memory. Only the number is stored (`hype` in the Durable Object, `/data` on Docker). The panel ends above the logo through `--foot`. The logo is the card itself, cut to its size, and it grows when opened: `paint()` measures the height it grows to (`--h`).
 - What's new (`public/news.js`, `news.css`, the texts in `news` in `TXT`) opens by itself once for each version, and only for who has been here before and didn't follow a link; About and Map and settings open it again. For a new version change `V` and `DAY` (the date it shows, the day it goes live), the drawing, the texts and the pictures in `public/news/`, which are of the map itself, in light and dark.

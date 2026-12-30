@@ -137,11 +137,14 @@ svg[data-i]{overflow:visible}
 /* the knob of a switch stretches under the finger */
 .sw:active i::after{width:19px}
 .sw[aria-checked=true]:active i::after{margin-left:-4px}
-.credit{position:fixed;right:62px;bottom:22px;padding:4px 8px;border-radius:6px;font-size:11px;color:var(--mute);background:var(--surface)}
+.credit{position:fixed;right:16px;bottom:22px;padding:4px 8px;border-radius:6px;font-size:11px;color:var(--mute);background:var(--surface)}
+
+.with-music .credit{right:62px}
 
 /* the music button, and the tunes to pick from above it */
 .tune{position:absolute;z-index:2;right:16px;bottom:16px}
 html:not(.ready) :is(.tune,.hype){visibility:hidden}
+:is(.tune,.hype)[hidden]{display:none!important}
 .tune>button,.tunes{color:var(--ink);background:var(--glass);box-shadow:0 0 0 1px var(--edge),var(--lift)}
 .tune>button{display:grid;place-items:center;width:36px;height:36px;border-radius:18px;transition:transform .16s var(--ease)}
 .tune>button:active{transform:scale(.94)}
@@ -162,7 +165,7 @@ html:not(.ready) :is(.tune,.hype){visibility:hidden}
 .hype{--logo:36px;--wide:288px;--box:38px;display:none;position:absolute;z-index:4;left:16px;bottom:16px}
 @media(min-width:601px) and (min-height:501px){
   .hype{display:block}
-  .panel{--foot:46px} /* it ends above the logo */
+  .with-hype .panel{--foot:46px} /* it ends above the logo */
 }
 @media(max-width:600px){
   .hype{--logo:44px;--wide:min(288px,calc(100vw - 86px));--box:44px;display:block;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top));bottom:auto}
@@ -243,6 +246,7 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .brand h1 svg{width:auto;height:23px;margin-left:-1px;transition:opacity .16s}
 .brand .ibtn{position:absolute;right:-6px;top:50%;margin-top:-16px;width:32px;height:32px;color:var(--soft)}
 .brand h1 button{display:block;position:relative;line-height:0;border-radius:6px}
+.brand h1 .said{font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:23px} /* a name that isn’t drawn (wordmark.js) */
 .brand h1 button::after{content:"";position:absolute;inset:-9px -10px} /* easier to hit */
 .brand h1 button:active svg{opacity:.6}
 .run{display:flex;align-items:center;gap:7px;margin:17px 0 11px;padding-left:3px;font-size:var(--t2);line-height:17px;color:var(--soft);white-space:nowrap}
@@ -866,7 +870,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .tools{right:14px;bottom:calc(26px + env(safe-area-inset-bottom))}
   .tour>small{left:18px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom))}
   .tools button{min-width:44px;height:44px}
-  .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
+  .credit,.with-music .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
   .credit{transition:opacity .2s,visibility .2s}
   .isfull .credit{opacity:0;visibility:hidden}
 }

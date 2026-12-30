@@ -20,7 +20,8 @@ const secs = () => Math.floor(Date.now() / 1000);
 const SOURCES = {
   carris: async () => readCarris(new Uint8Array(await (await ask(CARRIS)).arrayBuffer()), secs()),
   cm: async () => readCM(await (await ask(CM + '/vehicles')).json(), secs()),
-  // not open data: the app's own database, with the app's key, by the owner's decision. Without the key there are no free bikes and nobody is asked
+  // EMEL's open list of stations (public/around/gira.json) is what everyone gets. The free bikes are not open data: they are only read where
+  // whoever runs the site has set GIRA_KEY. Without it nobody is asked
   gira: async key => key ? readDocks(await (await ask(DOCKS, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key }, body: JSON.stringify(GIRA) })).json(), secs()) : null
 };
 

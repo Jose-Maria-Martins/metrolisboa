@@ -1,4 +1,4 @@
-<h1 align="center">Transportes</h1>
+<h1 align="center">Metropolitano</h1>
 
 <p align="center"><a href="https://metropolitano.pt"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp"><img src="docs/readme/banner-light.webp" width="100%" alt="Lisbon by the river on a 3D map, with a metro train, trams, buses and Gira bike stations, and the words: Watch Lisbon move, live"></picture></a></p>
 
@@ -11,7 +11,6 @@
   <b><a href="https://metropolitano.pt">Open the map</a></b> &nbsp;·&nbsp;
   <a href="https://metropolitano.pt/pt">Em português</a> &nbsp;·&nbsp;
   <a href="docs/development.md">How it works</a> &nbsp;·&nbsp;
-  <a href="docs/docker.md">Run your own</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -21,7 +20,7 @@
   <tr>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/metro-dark.webp"><img src="public/news/metro-light.webp" width="100%" alt="A red line metro train in 3D on its way to Moscavide"></picture><br><br><b>Metro</b><br>Every train on the four lines, with its next stops and minutes.</td>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/bus-dark.webp"><img src="public/news/bus-light.webp" width="100%" alt="Tram 28E in 3D on its street"></picture><br><br><b>Buses and trams</b><br>Carris and Carris Metropolitana, each with its number and its stops.</td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/gira-dark.webp"><img src="public/news/gira-light.webp" width="100%" alt="A Gira station in 3D with six bikes in its docks"></picture><br><br><b>Gira</b><br>How many bikes and free docks each station has, and the cycle lanes.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/gira-dark.webp"><img src="public/news/gira-light.webp" width="100%" alt="A Gira station in 3D with six bikes in its docks"></picture><br><br><b>Gira</b><br>Every station, with its docks and its hours, and the cycle lanes.</td>
   </tr>
 </table>
 
@@ -46,7 +45,7 @@ Mostly, and the map says so when it isn’t.
 | **Metro** | Estimated from Metro’s live times | Live, about every 10 seconds |
 | **Carris** | Live positions, about every 15 seconds | Timetable |
 | **Carris Metropolitana** | Live positions, about every 15 seconds | Live for some buses, timetable for the rest |
-| **Gira** | Live bikes and docks, about once a minute | Not applicable |
+| **Gira** | Stations from EMEL’s open data, not live | Not applicable |
 
 Metro trains have no public GPS, so between two stations their place is an estimate. If the live data stops, the metro follows the official timetable.
 
@@ -58,9 +57,9 @@ Your location stays on your device. There are no cookies and no accounts. Cloudf
 
 I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so I built it on Metro’s live times.
 
-Made by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
+Made and maintained by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
 
-Maintained by [João Chung](https://github.com/Rodaviva29). Send me a message on [chung.pt](https://chung.pt).
+With contributions from [João Chung](https://github.com/Rodaviva29), who maintains [a fork](https://github.com/Rodaviva29/metrolisboa) and helps to keep this version up to date. Say hi on [chung.pt](https://chung.pt).
 
 ## Help out
 
@@ -77,10 +76,6 @@ Saw something in the wrong place? [Open an issue](https://github.com/Jose-Maria-
 - **Map:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 
 This is a personal project, not affiliated with Metropolitano de Lisboa, Carris, Carris Metropolitana, Gira, EMEL or subwaze.
-
-## License
-
-[GNU Affero General Public License v3.0](LICENSE)
 
 ## Repo activity
 

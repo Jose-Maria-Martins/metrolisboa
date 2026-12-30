@@ -107,7 +107,8 @@ window.Around = (() => {
   // the stops still to come: [stop, seconds]. An estimate: from where it was `age` seconds ago, at the speed of the timetable
   const ahead = (r, seen, age, m) => { const from = secondsAt(r, seen); return r.stops.filter(s => s[1] > m + 4).map(s => [s, Math.max(0, s[2] - from - age)]); };
 
-  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, rails, lift, openRide, openDock, openNet, drop, texts }) {
+  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, rails, lift, openRide, openDock, openNet, drop, texts, giraLive }) {
+    // giraLive: does the server know the free bikes? Without them Gira is EMEL's open list of stations, and nobody is asked for more
     const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
     const on = new Set(ALL); // all of them, until the visitor chooses
     try { const own = JSON.parse(store('around')); if (Array.isArray(own)) for (const k of ALL) if (!own.includes(k)) on.delete(k); } catch {}
@@ -152,7 +153,7 @@ window.Around = (() => {
           : all.slice(0, NOTES).map(row).join('') + tail('notices', all.slice(NOTES).map(row).join(''), all.length - NOTES));
       }
       if (on.has('carris')) html += `<h3>${w.names.carris}</h3>${site()}`;
-      if (shows('gira', 'docks')) {
+      if (giraLive && shows('gira', 'docks')) {
         const idle = racks().filter(s => bikes[s[0]]?.[4]);
         html += `<h3>${w.names.gira}</h3>` + (!heard.gira ? `<p class="ar-quiet">${heard.gira === false ? w.noBikes : w.counting}</p>` : idle.length ? fold('gira', bikeOf(true), `<b>${w.idleDocks(idle.length)}</b>`, esc(idle.slice(0, 3).map(s => s[1]).join(', ')), `<p>${esc(idle.map(s => s[1]).join(' · '))}</p>`) : `<p class="ar-quiet">${w.allDocks}</p>`);
       }
@@ -190,7 +191,7 @@ window.Around = (() => {
       if (!was) render();
     }
     function connect() {
-      const want = [...BUS.filter(moving), ...(shows('gira', 'docks') ? ['gira'] : [])].join();
+      const want = [...BUS.filter(moving), ...(giraLive && shows('gira', 'docks') ? ['gira'] : [])].join();
       if (document.hidden || !want) return hangUp();
       if (ws && onNow === want) return;
       hangUp(); onNow = want; last = Date.now();
@@ -580,7 +581,7 @@ window.Around = (() => {
       const isOpen = from && (at(from) < at(to) ? sec >= at(from) && sec < at(to) : sec >= at(from) || sec < at(to));
       const metro = stations.map(m => [metres([lon, lat], [m.lon, m.lat]), m]).sort((a, b) => a[0] - b[0])[0], far = d => d < 995 ? Math.max(10, Math.round(d / 10) * 10) + ' m' : (d / 1000).toFixed(1).replace('.', w.dec) + ' km';
       const row = (what, says) => `<div class="go none"><span class="grow">${what}</span><span class="in"><b>${says}</b></span></div>`;
-      let state = !shows('gira', 'docks') ? `<p class="ar-quiet">${w.giraOff}</p>` : `<p class="ar-quiet">${heard.gira === undefined ? w.counting : w.noBikes}</p>`;
+      let state = !giraLive ? '' : !shows('gira', 'docks') ? `<p class="ar-quiet">${w.giraOff}</p>` : `<p class="ar-quiet">${heard.gira === undefined ? w.counting : w.noBikes}</p>`;
       if (n?.[4]) state = `<p class="state" style="--c:var(--old)"><span class="dot ring"></span><span>${w.outOfUse}</span></p>`;
       else if (n) {
         const [all, free, electric, seen] = n, cells = electric === null ? { any: all } : { electric, any: all - electric }, idle = Math.max(0, (n[8] || 0) - all - free); // idle: docks, or bikes in them, that can't be used
@@ -632,13 +633,13 @@ window.Around = (() => {
         const [line, head] = wayOf(k, x);
         return `<button class="go" data-ar-ride="${keyOf(k, id)}">${line ? sign(k, line) : ''}<span class="grow">${esc(head || w.names[k])}<small>${w.seen(Math.max(0, secs() - x.t))}</small></span>${away}</button>`;
       });
-      const total = k === 'gira' ? Object.values(bikes).reduce((n, b) => n + b[0], 0) : all.size;
+      const total = k === 'gira' && giraLive ? Object.values(bikes).reduce((n, b) => n + b[0], 0) : all.size;
       // side by side: how many are out there, and what there is to know about them
       const big = (n, word) => `<span><b>${n}</b>${word}</span>`, idle = k === 'gira' && Object.values(bikes).filter(b => b[4]).length;
       const tellAll = (n, word) => `<button data-go="alerts"${k === 'gira' ? ' data-open="gira"' : ''}>${big(n, word)}${icons.chev}</button>`;
       const told = k === 'carris' ? `<a href="${CARRIS_SITE}" target="_blank" rel="noopener noreferrer"><span><b class="word">${w.noticesHead}</b>${w.onSite}</span>${icons.out}</a>` : k === 'cm' ? notes()?.length ? tellAll(notes().length, w.noticeWord(notes().length)) : '' : idle ? tellAll(idle, w.idleWord(idle)) : '';
       return `<div class="vh ar-vh" data-grip>${back}${glyph(k)}<h2 class="grow">${k === 'gira' ? w.tiles.gira : w.names[k]}</h2></div>
-        <div class="ar-total" data-peek><div>${total ? big(total, w.running[k](total)) : `<span>${none ? w.none : k === 'gira' ? heard.gira === false ? w.noBikes : w.counting : w.wait}</span>`}</div>${told}</div>
+        <div class="ar-total" data-peek><div>${total ? big(total, k === 'gira' && !giraLive ? w.stationWord(total) : w.running[k](total)) : `<span>${none ? w.none : k !== 'gira' ? w.wait : !giraLive ? '…' : heard.gira === false ? w.noBikes : w.counting}</span>`}</div>${told}</div>
         ${rows.length ? `<div class="ar"><div class="way"><h3>${w.nearHead}</h3>${rows.slice(0, RIGHT).join('')}${tail('net:' + k, rows.slice(RIGHT).join(''), rows.length - RIGHT)}</div></div>` : ''}`;
     }
 
@@ -756,8 +757,8 @@ window.Around = (() => {
     return {
       near,
       // the switches, for Map and settings
-      switches: () => `${ALL.map(k => `<button class="sw mode" role="switch" data-around="${k}" aria-checked="${on.has(k)}"><span class="ar-key ${k}" aria-hidden="true"></span><span class="grow">${t().names[k]}<small>${on.has(k) && (k === 'gira' ? files.gira?.bad && !files.gira.data : heard[k] === false) ? t().none : t().what[k]}</small></span><i></i></button>${on.has(k) ? PARTS[k].map(p => `<button class="sw sub part" role="switch" data-ar-part="${k}.${p}" aria-checked="${shows(k, p) && !(p === 'idle' && !shows(k, 'docks'))}"${p === 'idle' && !shows(k, 'docks') ? ' disabled' : ''}><span class="grow">${t().parts[p]}</span><i></i></button>`).join('') : ''}`).join('')}`,
-      credits: () => { const d = file('gira').data?.date; return t().credits(d ? new Intl.DateTimeFormat(t().locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : ''); },
+      switches: () => `${ALL.map(k => `<button class="sw mode" role="switch" data-around="${k}" aria-checked="${on.has(k)}"><span class="ar-key ${k}" aria-hidden="true"></span><span class="grow">${t().names[k]}<small>${on.has(k) && (k === 'gira' ? files.gira?.bad && !files.gira.data : heard[k] === false) ? t().none : t().what[k]}</small></span><i></i></button>${on.has(k) ? PARTS[k].filter(p => p !== 'idle' || giraLive).map(p => `<button class="sw sub part" role="switch" data-ar-part="${k}.${p}" aria-checked="${shows(k, p) && !(p === 'idle' && !shows(k, 'docks'))}"${p === 'idle' && !shows(k, 'docks') ? ' disabled' : ''}><span class="grow">${t().parts[p]}</span><i></i></button>`).join('') : ''}`).join('')}`,
+      credits: () => { const d = file('gira').data?.date; return t().credits(d ? new Intl.DateTimeFormat(t().locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '', giraLive); },
       // the theme changed, or the map has just been put together
       dress() {
         if (!ready) return;

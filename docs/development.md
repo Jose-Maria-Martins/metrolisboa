@@ -23,7 +23,7 @@ At a metro station:
 
 - **Carris** publishes no live arrivals, so its rows are only ever the timetable, and say so.
 - **Carris Metropolitana** has an estimate for some buses (`/api/around/stops?at=CG`, kept 25 seconds for everyone). Those rows have the live dot, and the others say timetable.
-- **Gira** shows the nearest station and how far it is in a straight line. With Gira on, it also says how many bikes are there (below).
+- **Gira** shows the nearest station and how far it is in a straight line. Where the free bikes are known (below), it also says how many are there.
 
 Up close (zoom 15.6) the vehicles are 3D models with their number above, and tapping one opens its page: the next stops, and a button to follow it.
 
@@ -35,13 +35,15 @@ Up close (zoom 15.6) the vehicles are 3D models with their number above, and tap
 
 ### Notices
 
-Alerts has a part for each one that is on. Carris Metropolitana publishes its own (`/alerts`): `/api/around/notices` asks for them at most every 5 minutes for everyone, and gives those of the lines near the metro, for now and the next two days. Carris has them on its site only, and its terms don't allow copying them, so there is a link. Gira has none; the page lists the stations its live data says are out of service.
+Alerts has a part for each one that is on. Carris Metropolitana publishes its own (`/alerts`): `/api/around/notices` asks for them at most every 5 minutes for everyone, and gives those of the lines near the metro, for now and the next two days. Carris has them on its site only, and its terms don't allow copying them, so there is a link. Gira has none; where its live data is on, the page lists the stations out of service.
 
 ### Free bikes
 
-Gira's free bikes are not open data. `Around` reads them from the database of the Gira app (Firestore, run by VAIMOO), with the app's own key, because the owner of this site decided so. It may stop working, or EMEL may ask for it to stop: without the secret `GIRA_KEY` nobody is asked, and the page says it doesn't know.
+Everyone gets the stations of EMEL's open data, in `public/around/gira.json`: where they are, their hours and how many docks they have. Nobody is asked for more, and the page says nothing about free bikes.
 
-It asks once a minute for everyone, only while somebody has Gira on, and only for the stations: never bikes, trips or people. A visitor gets `{ now, of: 'gira', v: { station: [bikes, free docks, electric bikes or null, unix seconds, out of use, name, lon, lat, docks] } }`. Stations missing from EMEL's list show too, without opening hours.
+The free bikes are not open data. A site that sets the secret `GIRA_KEY` reads them from the database of the Gira app (Firestore, run by VAIMOO). It is off by default. It may stop working, or EMEL may ask for it to stop.
+
+With the key, `Around` asks once a minute for everyone, only while somebody has Gira on, and only for the stations: never bikes, trips or people. A visitor gets `{ now, of: 'gira', v: { station: [bikes, free docks, electric bikes or null, unix seconds, out of use, name, lon, lat, docks] } }`. Stations missing from EMEL's list show too, without opening hours.
 
 Neither Carris nor Carris Metropolitana says under which licence its data may be used, or how often it may be asked for.
 
@@ -85,7 +87,8 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live`, `/api/push` and `/api/hype`, and talks to Metro.
-- `src/hype.js` and `public/hype.js`: the logo in a corner of the map, where people say they like the project, once a day each. Only the number is stored. Tested by `test/hype.test.mjs`.
+- `src/config.js`: what a site can choose (`/api/config.js`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.
+- `src/hype.js` and `public/hype.js`: the logo in a corner of the map, where people say they like the project, once a day each. Off unless `HYPE` is on. Only the number is stored. Tested by `test/hype.test.mjs`.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
 - `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
 - `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, Gira stations and how one is at a set time, and the hours for each kind.
@@ -102,7 +105,7 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/mapstyle.js`: the colours of the map, light and dark, and the terrain map. Heights come from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, and load only when someone picks Terrain.
 - `public/scene.js`: sunset, night, snow and rain: lit windows, the sky and what falls. "By the hour" works out where the sun is over Lisbon. Tested by `test/scene.test.mjs`.
 - `public/tour.js`: Explore, the shots the map shows by itself.
-- `public/music.js`: three quiet tunes, made in the browser as they play. No recordings.
+- `public/music.js`: off unless `MUSIC` is on: three quiet tunes, made in the browser as they play. No recordings.
 - `public/feel.js`: the light buzz of a tap on phones and the small movements of the icons.
 - `public/spans.js`: Ponte 25 de Abril and Ponte Vasco da Gama in 3D. `WAYS` has the line of each road, where the towers stand and how high the road is. The map's own road and towers are taken away there (`clear`), and buses are lifted to the road (`lift`). Tested by `test/spans.test.mjs`.
 - `public/bridges.js`: the viaducts where two lines cross, so trains never run through each other. `OVER` says which line is on top. Tested by `test/bridges.test.mjs`.
@@ -126,9 +129,18 @@ With live trains, using your own [Metro API](https://api.metrolisboa.pt/store/) 
 
 ## Deploy
 
-Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`. A third one is optional: `CALENDAS_API_KEY`, a free key from https://calendas.pt, tells the site about public holidays, which run on the weekend timetable. So is `GIRA_KEY`, for the free bikes (see above).
+Every push to `main` deploys to Cloudflare. The Worker needs two secrets, set with `npx wrangler secret put <name>` and never committed: `METRO_CONSUMER_KEY` and `METRO_CONSUMER_SECRET`. A third one is optional: `CALENDAS_API_KEY`, a free key from https://calendas.pt, tells the site about public holidays, which run on the weekend timetable. So is `GIRA_KEY` (below).
 
-To run it on your own server, with Docker or Coolify, see [docker.md](docker.md).
+### What a site can choose
+
+Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/config.js` (`src/config.js`) before it starts; browsers keep that for 5 minutes. Without them it is as below.
+
+| Variable | Without it | What it does |
+| :-- | :-- | :-- |
+| `SITE_NAME` | `Metropolitano` | The name on the page and in the tab. Link previews, the installed app and search engines read theirs from `index.html`, `manifest.webmanifest` and `llms.txt`, which don’t change. |
+| `HYPE` | off | `true` shows the logo where people say they like the project, and turns `/api/hype` on. |
+| `MUSIC` | off | `true` adds the music to the settings, the corner of the map and Explore. |
+| `GIRA_KEY` | open data | A secret, see [free bikes](#free-bikes). |
 
 ## Refresh the timetable
 
