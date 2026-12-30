@@ -13,7 +13,7 @@ permissions:
 concurrency:
   group: timetables-${{ github.ref }}
 
-# only main publishes, and only in the original repository or where TIMETABLES is set: the condition is in "publish" and in "issue"
+# only the default branch publishes, and only in the original repository or where TIMETABLES is set: the condition is in "publish" and in "issue"
 jobs:
   around:
     name: Carris, Carris Metropolitana and Gira
@@ -65,7 +65,7 @@ jobs:
     name: Publish
     needs: [around, metro]
     if: >-
-      !cancelled() && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      !cancelled() && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
       && (needs.around.result == 'success' || (needs.metro.result == 'success' && needs.metro.outputs.changed == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -117,7 +117,7 @@ jobs:
   issue:
     name: Ask for a hand
     needs: metro
-    if: needs.metro.outputs.problem == 'true' && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: needs.metro.outputs.problem == 'true' && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

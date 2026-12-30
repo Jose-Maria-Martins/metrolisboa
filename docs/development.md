@@ -77,11 +77,11 @@ Publishing means one of two things, chosen with the repository variable `TIMETAB
 | `TIMETABLES` | What happens |
 | --- | --- |
 | not set, or `pr` | It opens a pull request from the branch `timetables/update`, or brings the open one up to date. Nothing goes live until someone merges it, which has to be before the timetable of Carris ends. |
-| `push` | It commits to `main` by itself, which puts them live. |
+| `push` | It commits to the default branch by itself, which puts them live. |
 
 To open pull requests it needs "Allow GitHub Actions to create and approve pull requests", in Settings, Actions, General.
 
-It only publishes from `main`, in the original repository or in a fork that sets the variable. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
+It only publishes from the default branch, in the original repository or in a fork that sets the variable. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
 
 ## Files
 
