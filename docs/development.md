@@ -64,9 +64,11 @@ It downloads about 200 MB, takes under a minute and writes `public/around/` and 
 
 ## Notifications
 
+Off until `NOTIFICATIONS` is on: without it `/api/push` isn't there, nobody is asked for anything and the page shows nothing about them. The ones about Gira also need `GIRA_KEY`, because the open list of stations has no bikes to tell of.
+
 `public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants, and in which hours. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
 
-On Cloudflare's free plan one run can make 50 requests to other sites, so many people at once need the paid plan.
+Nothing is sent straight away. Messages go on a list in storage (`out:`), in groups of 40, in the same write that marks them as told, so stopping in between loses nothing. `flush()` sends at most 40 in one run, because on Cloudflare's free plan a run can ask other sites 50 times and Metro needs some of those, and the next run comes a second later: about 2400 people a minute. A group leaves the list only after it was sent. What failed (no answer, 429 or 5xx) is tried again after 5 s, 15 s, 45 s, 2 min and 7 min, for as long as the message is still worth it: 15 minutes for a reminder, half an hour for a line. If the server stops half way through a group, those 40 may get it twice, and the second takes the place of the first because both have the same `tag`.
 
 ## Files
 
@@ -128,6 +130,7 @@ Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/conf
 | `SITE_NAME` | `Metropolitano` | The name on the page and in the tab. Link previews, the installed app and search engines read theirs from `index.html`, `manifest.webmanifest` and `llms.txt`, which don’t change. |
 | `HYPE` | off | `true` shows the logo where people say they like the project, and turns `/api/hype` on. |
 | `MUSIC` | off | `true` adds the music to the settings, the corner of the map and Explore. |
+| `NOTIFICATIONS` | off | `true` adds notifications and favourite trips, see above. |
 | `GIRA_KEY` | open data | A secret, see [free bikes](#free-bikes). |
 
 ## Refresh the timetable

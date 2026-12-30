@@ -29,7 +29,7 @@
 - **Ride along.** Tap a train, a bus or a tram and the camera follows it.
 - **Check a station.** See the next trains in each direction, and the buses and bikes nearby.
 - **Know when something is wrong.** Problems reported by Metro show up next to the line.
-- **Get notified.** About your lines, your usual trips, your buses or your Gira station.
+- **Get notified.** About your lines, your usual trips, your buses or your Gira station, on sites that turn it on.
 - **Make it yours.** Light or dark, night, snow or rain, and only the transport you use.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="public/news/ui-en-dark.webp"><img src="public/news/ui-en-light.webp" width="720" alt="Two screens of the app: the start page with all the transport, and a Gira station with 6 bikes and 3 free docks"></picture></p>

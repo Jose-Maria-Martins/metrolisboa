@@ -5,7 +5,7 @@ window.Install = (() => {
   const mine = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
   const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let offer = null, done = false, os = mine, open = mine === 'ios', changed = () => {}; // iPhones have no button to offer, and need this for notifications
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; changed(); });
+  addEventListener('beforeinstallprompt', e => { if (!window.CONFIG?.push) return; e.preventDefault(); offer = e; changed(); });
   addEventListener('appinstalled', () => { offer = null; done = true; changed(); });
   const svg = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ADD = svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.5 12h7"/>'), GO = svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m9 12.5 2.2 2.200L15.5 10"/>');

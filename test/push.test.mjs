@@ -80,7 +80,7 @@ test('from signing up to the message, with nobody on the page', async () => {
     return Response.json({ resposta: String(url).includes('estadoLinha') ? says : [] });
   };
   try {
-    const s = storage(), live = new Live({ storage: s, waitUntil() {}, getWebSockets: () => [] }, { METRO_CONSUMER_KEY: 'k', METRO_CONSUMER_SECRET: 's' });
+    const s = storage(), live = new Live({ storage: s, waitUntil() {}, getWebSockets: () => [] }, { NOTIFICATIONS: 'true', METRO_CONSUMER_KEY: 'k', METRO_CONSUMER_SECRET: 's' });
     live.push.waits = [];
     await live.alarm();
     assert.equal(asked, 0); // nobody waits for anything: Metro is left alone
@@ -91,12 +91,12 @@ test('from signing up to the message, with nobody on the page', async () => {
     assert.notEqual(await s.getAlarm(), null);
     assert.equal(await live.subscribe({ sub: sub(1), lang: 'pt', lines: ['B', 'C'], trips: [] }, 'https://mapa.example'), 200);
     assert.equal(sent.length, 1); // a change is not a new start
-    await live.push.tellLines(OK); await live.push.tellLines({ ...OK, B: BAD });
+    await live.push.tellLines(OK); await live.push.tellLines({ ...OK, B: BAD }); await live.push.flush();
     assert.equal(sent.length, 2);
-    await new Push(s).tellLines({ ...OK, B: BAD }); // after a restart it knows what it already told
+    const again = new Push(s); await again.tellLines({ ...OK, B: BAD }); await again.flush(); // after a restart it knows what it already told
     assert.equal(sent.length, 2);
     answer = 410; // turned off in the browser
-    await live.push.tellLines({ ...OK, B: 'Circulação interrompida' });
+    await live.push.tellLines({ ...OK, B: 'Circulação interrompida' }); await live.push.flush();
     assert.equal(await live.push.any(), false);
     assert.equal(await live.subscribe({ sub: sub(2), lines: ['B'], trips: [] }, 'https://mapa.example'), 502);
     assert.equal(await live.push.any(), false);
@@ -108,7 +108,7 @@ test('a trip is reminded once a day, also after a restart', async () => {
   try {
     const s = storage(), ms = Date.parse('2026-12-28T08:30Z'), p = new Push(s);
     await p.save({ sub: sub(), lines: [], trips: [trip] }, 'https://mapa.example');
-    await p.tellTrips(await p.due(ms), {}, ms);
+    await p.tellTrips(await p.due(ms), {}, ms); await p.flush(ms);
     assert.equal(n, 2);
     assert.equal((await new Push(s).due(ms + 60000)).length, 0);
     await p.save({ sub: sub(), lines: ['A'], trips: [trip] }, 'https://mapa.example');
@@ -186,7 +186,7 @@ test('Gira is only read for notifications in the hours of who follows a station,
   globalThis.fetch = async (url, o) => { sent.push(o); return new Response(null, { status: 201 }); }; Date.now = () => T;
   try {
     const s = storage(), near = { docks: async () => { read++; return { 407: station(bikes, 5) }; }, notices: async () => { noticed++; return []; }, stops: async () => null }, tasks = [];
-    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { AROUND: { idFromName: x => x, get: () => near } }); // as Cloudflare does: nothing in memory between alarms
+    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { NOTIFICATIONS: 'true', AROUND: { idFromName: x => x, get: () => near } }); // as Cloudflare does: nothing in memory between alarms
     const go = async minutes => { for (let i = 0; i < minutes; i++) { T += 60000; await fresh().alarm(); await Promise.all(tasks.splice(0)); } };
     await fresh().subscribe({ sub: sub(), lines: ['A'], trips: [] }, 'https://mapa.example'); await go(6);
     assert.deepEqual([read, noticed], [0, 0]);
@@ -230,7 +230,7 @@ async function crowd(run) {
   const real = globalThis.fetch, now = Date.now; let T = 0, sent = 0;
   globalThis.fetch = async () => { sent++; return new Response(null, { status: 201 }); }; Date.now = () => T;
   const s = storage(), push = () => new Push(s); // a new one each time: nothing may depend on memory
-  try { await run({ at: t => { T = Date.parse(t); }, push, join: (n, o) => push().save({ sub: sub(n), ...o }, 'https://mapa.example'), got: async f => { const had = sent; await f(push()); return sent - had; } }); } finally { globalThis.fetch = real; Date.now = now; }
+  try { await run({ at: t => { T = Date.parse(t); }, push, join: (n, o) => push().save({ sub: sub(n), ...o }, 'https://mapa.example'), got: async f => { const had = sent, p = push(); await f(p); await p.flush(); return sent - had; } }); } finally { globalThis.fetch = real; Date.now = now; }
 }
 test('a station is only told of in the hours chosen, and what is already wrong when they begin is told once', () => crowd(async ({ at, join, got }) => {
   const empty = { 407: station(0, 9) }, tell = d => p => p.tellDocks(d);
@@ -265,7 +265,7 @@ test('a set time reads Gira once, also with nobody following, and asks again whe
   globalThis.fetch = async () => { sent++; return new Response(null, { status: 201 }); }; Date.now = () => T;
   try {
     const s = storage(), near = { docks: async () => { read++; return up ? { 407: station(6, 3) } : null; } }, tasks = [];
-    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { AROUND: { idFromName: x => x, get: () => near } });
+    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { NOTIFICATIONS: 'true', AROUND: { idFromName: x => x, get: () => near } });
     const go = async minutes => { for (let i = 0; i < minutes; i++) { T += 60000; await fresh().alarm(); await Promise.all(tasks.splice(0)); } };
     await fresh().subscribe({ sub: sub(), checks: [{ station: '407', days: '12', at: 510, name: 'Saldanha' }] }, 'https://mapa.example');
     await go(9); assert.deepEqual([read, sent], [0, 1]);
@@ -273,3 +273,59 @@ test('a set time reads Gira once, also with nobody following, and asks again whe
     T = Date.parse('2026-12-29T08:29Z'); up = false; await go(10); assert.deepEqual([read, sent], [3, 3]); // the second time it says there is no data
   } finally { globalThis.fetch = real; Date.now = now; }
 });
+
+// ---------- the queue ----------
+const ORIGIN = 'https://mapa.example', TROUBLE = { ...OK, A: BAD };
+// n people on the blue line, and a clock and a push service of our own. answer(address): the status, or an error to throw
+async function post(n, run) {
+  const real = globalThis.fetch, now = Date.now, log = console.error, got = []; let T = Date.parse('2026-12-28T12:00Z'), answer = () => 201;
+  globalThis.fetch = async (url, o) => { const id = String(url).split('/').at(-1), a = answer(id); if (a instanceof Error) throw a; if (a === 201) got.push([id, +o.headers.TTL]); return new Response(null, { status: a }); };
+  Date.now = () => T; console.error = () => {};
+  const s = storage(), first = new Push(s);
+  try {
+    for (let i = 0; i < n; i++) await first.save({ sub: sub(i), lines: ['A'] }, ORIGIN);
+    await first.tellLines(OK); got.length = 0;
+    await run({ s, got, first, says: f => { answer = f; }, wait: ms => { T += ms; }, left: () => [...s.m.keys()].filter(k => k.startsWith('out:')).length });
+  } finally { globalThis.fetch = real; Date.now = now; console.error = log; }
+}
+test('many people are told in several runs, 40 messages at most in each, and everyone once', () => post(90, async ({ s, got, wait, left }) => {
+  const live = () => new Live({ storage: s, waitUntil() {}, getWebSockets: () => [] }, { NOTIFICATIONS: 'true' });
+  await new Push(s).tellLines(TROUBLE); assert.equal(left(), 3);
+  const runs = [];
+  for (let i = 0; i < 4; i++) { const had = got.length; await live().alarm(); runs.push(got.length - had); if (i < 2) assert.equal(await s.getAlarm(), Date.now() + 1000); wait(1000); } // nothing in memory in between
+  assert.deepEqual(runs, [40, 40, 10, 0]);
+  assert.equal(new Set(got.map(g => g[0])).size, 90); assert.equal(left(), 0);
+  assert.ok(await s.getAlarm() > Date.now() + 30000); // back to once a minute
+}));
+test('a message is only gone from the list once it was sent, also when it stops in between', () => post(2, async ({ s, got }) => {
+  await new Push(s).tellLines(TROUBLE); // and here the server stops
+  assert.equal(got.length, 0);
+  await new Push(s).flush(); assert.deepEqual(got.map(g => g[0]).sort(), ['0', '1']);
+  await new Push(s).flush(); assert.equal(got.length, 2);
+}));
+test('only what failed is tried again, later each time, for as long as it is worth it', () => post(3, async ({ s, got, says, wait, left }) => {
+  const start = Date.now(), p = new Push(s); let tries = 0;
+  says(id => id === '1' ? (tries++, new Error('no network')) : 201);
+  await p.tellLines(TROUBLE); await p.flush();
+  assert.equal(got.length, 2); assert.equal(await p.next(), start + 5000);
+  await p.flush(); assert.equal(tries, 1); // not yet
+  wait(5000); says(id => id === '1' ? (tries++, 503) : 201); await p.flush();
+  assert.equal(await p.next(), start + 20000);
+  wait(15000); says(() => 201); await new Push(s).flush(); // also after a restart
+  assert.deepEqual([got.length, got.at(-1), left()], [3, ['1', 1780], 0]);
+  says(() => 500); // a service that never comes back
+  const q = new Push(s); await q.tellLines({ ...OK, A: 'Circulação interrompida' });
+  for (let i = 0; i < 9; i++) { await q.flush(); wait(Math.max(0, (await q.next() ?? 0) - Date.now())); }
+  assert.deepEqual([await q.next(), left()], [null, 0]);
+}));
+test('a refusal is not tried again, and who left gets nothing', () => post(3, async ({ s, got, says, left }) => {
+  const p = new Push(s); says(id => id === '0' ? 403 : id === '1' ? 410 : 201);
+  await p.tellLines(TROUBLE); await p.flush();
+  assert.deepEqual([got.length, left(), (await p.load()).size], [1, 0, 2]);
+  await p.tellLines({ ...OK, A: 'Circulação interrompida' }); await p.remove(sub(2).endpoint); got.length = 0; says(() => 201); await p.flush();
+  assert.deepEqual(got.map(g => g[0]), ['0']);
+}));
+test('with notifications off nobody is told, and Metro is left alone', () => post(1, async ({ s, got }) => {
+  await new Push(s).tellLines(TROUBLE); await new Live({ storage: s, waitUntil() {}, getWebSockets: () => [] }, {}).alarm();
+  assert.deepEqual([got.length, await s.getAlarm()], [0, null]);
+}));

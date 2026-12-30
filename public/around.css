@@ -112,7 +112,8 @@
 .tabs .seg button+button{flex-grow:3}
 .tabs .seg::before{left:calc(3px + var(--i)*(var(--u)*2 + 2px));width:calc(var(--u)*(2 + var(--i)));transform:none;transition:left .3s var(--ease),width .3s var(--ease)}
 .tabs.even .seg button{flex:1 1 0}
-.tabs.even .seg::before{left:calc(3px + var(--i)*((100% - 10px)/3 + 2px));width:calc((100% - 10px)/3)}
+.tabs.even .seg{--u:calc((100% - 4px - var(--n)*2px)/var(--n))}
+.tabs.even .seg::before{left:calc(3px + var(--i)*(var(--u) + 2px));width:var(--u)}
 .ar .way>.go:first-child{border-top:0}
 
 /* ---------- at home, and the page of each ---------- */

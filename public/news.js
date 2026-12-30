@@ -24,7 +24,7 @@ window.News = (() => {
   const seen = () => { try { return localStorage.getItem('news'); } catch { return V; } }; // without storage it would open every time
   const mark = () => { try { localStorage.setItem('news', V); } catch {} };
 
-  function create({ t, lang, esc, calm, dark, icons, act }) {
+  function create({ t, lang, esc, calm, dark, icons, act, has }) {
     let box = null;
     const date = () => new Date(DAY).toLocaleDateString(lang() === 'pt' ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     const art = () => `<svg class="nw-v" viewBox="0 0 600 220" preserveAspectRatio="xMinYMid slice" role="img" aria-label="${esc(t().version)}">${[VEE, TWO].map((g, i) => g.map(([c, d], j) => `<path class="${c}" pathLength="1" style="--w:${i * 350 + j * 70}ms" d="${d}"/>`).join('')).join('')}${calm() ? '' : RUNS.map(([d, s, end, wait]) => {
@@ -80,7 +80,7 @@ window.News = (() => {
       mark();
       const w = t(); box = document.createElement('dialog'); box.className = 'nw'; box.setAttribute('aria-labelledby', 'nw-h');
       box.innerHTML = `<div class="nw-in" tabindex="-1"><header>${art()}<button class="nw-x" data-shut aria-label="${esc(w.close)}">${icons.x}</button></header><div class="nw-top"><h2 id="nw-h">${w.title}</h2><time datetime="${DAY}">${esc(w.version)} · ${date()}</time><p>${w.lead}</p>${thanks()}</div>
-        <div class="nw-way"><div class="nw-rail"><i class="nw-train"></i></div>${PARTS.map(part).join('')}</div>${everyone()}</div>
+        <div class="nw-way"><div class="nw-rail"><i class="nw-train"></i></div>${PARTS.map((p, i) => has(p[0]) ? part(p, i) : '').join('')}</div>${everyone()}</div>
         <footer><button class="btn main" data-shut>${w.done}</button></footer>`;
       box.addEventListener('click', e => {
         const go = e.target.closest('[data-try]')?.dataset.try;

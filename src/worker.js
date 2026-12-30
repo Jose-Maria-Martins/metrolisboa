@@ -18,7 +18,7 @@ export class Live extends DurableObject {
   trains = null; at = 0; tried = 0;
   lines = null; linesTried = 0; closed = false;
   token = null; tokenEnd = 0;
-  busy = null;
+  busy = null; round = 0;
   had = '';
   push = new Push(this.ctx.storage); told = null;
   asking = null;
@@ -54,13 +54,20 @@ export class Live extends DurableObject {
   // someone is here: don't wait for the slow round
   async soon() {
     const next = await this.ctx.storage.getAlarm(), at = Date.now() + EVERY + 500;
+    if (this.round > at) this.round = at;
     if (next === null || next > at) await this.ctx.storage.setAlarm(at);
   }
 
   // runs every ~10 s while anyone is connected, and once a minute while someone waits for notifications
   async alarm() {
-    const watched = this.ctx.getWebSockets().length, waited = await this.push.any();
+    const round = this.round, watched = this.ctx.getWebSockets().length, waited = config(this.env).push && await this.push.any();
+    this.round = 0;
     if (!watched && !waited) return;
+    if (round > Date.now() + 500) { // only for messages that were left: the round itself comes later
+      await this.ctx.storage.setAlarm(round);
+      if (waited) { await this.push.flush(); await this.hurry(); }
+      return;
+    }
     await this.ctx.storage.setAlarm(Date.now() + (watched ? EVERY : STATUS_EVERY) + 500);
     if (watched) {
       await this.refresh();
@@ -69,13 +76,22 @@ export class Live extends DurableObject {
     if (waited) await this.notify();
   }
 
+  // Messages are still waiting: come back for them before the next round, in a run of its own, which may ask other sites 50 times again
+  async hurry() {
+    const at = await this.push.next(), next = await this.ctx.storage.getAlarm();
+    if (at === null || next !== null && next <= Math.max(at, Date.now() + 1000)) return;
+    this.round ||= next ?? 0;
+    await this.ctx.storage.setAlarm(Math.max(at, Date.now() + 1000));
+  }
+
   async notify() {
     const keys = this.env.METRO_CONSUMER_KEY?.trim() && this.env.METRO_CONSUMER_SECRET?.trim(), { min } = lisbon(Date.now());
     if (keys && (min < 90 || min >= 360) && await this.push.wantsLines()) await this.status(); // the metro runs from 6:30 to 1:00
     const all = await this.push.due(), due = all.filter(d => d[2].to), rides = all.filter(d => d[2].line), checks = all.filter(d => d[2].station);
-    this.ctx.waitUntil(this.nearby(rides, checks).catch(e => console.error('nearby failed:', e.message))); // on its own: the metro doesn't wait for it
+    this.ctx.waitUntil(this.nearby(rides, checks).then(() => this.hurry()).catch(e => console.error('nearby failed:', e.message))); // on its own: the metro doesn't wait for it
     if (due.length) await this.push.tellTrips(due, keys ? await this.get().catch(() => null) ?? {} : {});
     if (this.lines && this.lines !== this.told) await this.push.tellLines(this.told = this.lines);
+    await this.push.flush(); await this.hurry();
   }
 
   // What notifications need of Carris Metropolitana and Gira, asked of the other Durable Object (around.js) and only when someone wants it.
@@ -207,7 +223,7 @@ let memo = null, memoAt = 0; // spares the Durable Object when many people share
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
-    if (pathname === '/api/push') return push(req, live(), origin);
+    if (pathname === '/api/push' && config(env).push) return push(req, live(), origin);
     // what this site has on, for the page. A script and not data, so the page has it before it starts
     if (pathname === '/api/config.js') return new Response(script(env), { headers: { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (pathname === '/api/hype' && config(env).hype) return hype(req, live(), origin);

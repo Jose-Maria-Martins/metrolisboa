@@ -10,6 +10,8 @@ const PICKS = 20, TELL = ['nobikes', 'bikes', 'nodocks', 'docks', 'idle']; // bu
 const WAYS = ['metro', 'buses', 'gira']; // each with its own hours
 const FLOOD = 3; // notices of the buses in one go: more than these come as one message
 const LATE = 5; // minutes: a reminder that could not go out in time still does, up to here
+const RUN = 40; // messages in one go: Cloudflare's free plan lets one run ask other sites 50 times, and Metro and its login need some of those
+const WAITS = [5, 15, 45, 135, 405].map(s => s * 1000); // before each new try of a message that failed
 const STALE = 15 * 60000; // what we last knew of the lines is too old to say one is back to normal
 // only the push services of the browsers, so nobody can point us at another address
 const SERVICES = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|jmt17\.google\.com|updates\.push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*notify\.windows\.com)\//;
@@ -240,7 +242,7 @@ const trails = p => [...p.trips, ...(p.rides ?? []), ...(p.checks ?? [])], follo
 const nothing = p => !p.lines.length && !trails(p).length && !p.buses && !follows(p).length;
 
 export class Push {
-  people = null; keys = null; was = null; wasAt = 0;
+  people = null; waiting = null; keys = null; was = null; wasAt = 0;
   waits = [1000, 2000, 4000]; // before trying a new address again, in ms
   constructor(storage) { this.storage = storage; }
 
@@ -255,11 +257,11 @@ export class Push {
   async wantsLines(ms = Date.now()) { return [...(await this.load()).values()].some(p => p.lines.length && awake(p, 'metro', ms)); }
   async wantsBuses(ms = Date.now()) { return [...(await this.load()).values()].some(p => p.buses && awake(p, 'buses', ms)); }
   async stations(ms = Date.now()) { return [...new Set([...(await this.load()).values()].filter(p => awake(p, 'gira', ms)).flatMap(follows))]; } // of Gira, the ones somebody follows at this hour
-  // Somebody's hours have just begun: once for each time they do. It is written down first, so a crash can't repeat it
-  async begins(id, p, way, ms) {
+  // Somebody's hours have just begun: once for each time they do. writes: what to keep, see keep()
+  begins(writes, id, p, way, ms) {
     const day = p.hours?.[way] && openDay(p.hours[way], ms);
     if (!day || p.begun?.[way] === day) return false;
-    p.begun = { ...p.begun, [way]: day }; await this.storage.put(id, p);
+    p.begun = { ...p.begun, [way]: day }; writes.set(id, p);
     return true;
   }
 
@@ -303,7 +305,7 @@ export class Push {
   async remove(endpoint) { await this.load(); await this.drop(await this.id(String(endpoint))); }
   async drop(id) { if (this.people.delete(id)) await this.storage.delete(id); }
 
-  // true when it went, false when it failed, null when the address no longer exists
+  // true when it went, false when it may work later, null when the address no longer exists, undefined when it never will
   async send(p, message, ttl) {
     try {
       const r = await fetch(p.endpoint, {
@@ -312,81 +314,108 @@ export class Push {
       });
       if (r.status === 404 || r.status === 410) { await this.drop(await this.id(p.endpoint)); return null; } // notifications were turned off there
       if (!r.ok) console.error(`push ${new URL(p.endpoint).host}: ${r.status}`);
-      return r.ok;
+      return r.ok || (r.status === 429 || r.status >= 500 ? false : undefined);
     } catch (e) { console.error('push failed:', e.message); return false; }
   }
-  async sendAll(list) { // [[person, message, ttl], ...], a few at a time
-    for (let i = 0; i < list.length; i += 40) await Promise.all(list.slice(i, i + 40).map(x => this.send(...x)));
+
+  // ---------- what is waiting to be sent ----------
+  // Messages are written down in groups of RUN, in the same write that says they were told: a crash loses neither. Each group goes away only
+  // after it was sent, so a crash in the middle may repeat it, and the `tag` then puts the second message over the first.
+  async queue() { if (this.waiting) return this.waiting; const all = await this.storage.list({ prefix: 'out:' }); return this.waiting ??= new Map(all); }
+  // writes: what else to keep, by key. list: [[id of the person, message, seconds it is worth sending for], ...]
+  async keep(writes, list, ms) {
+    const queue = await this.queue();
+    for (let i = 0; i < list.length; i += RUN) {
+      const id = `out:${ms}-${crypto.randomUUID()}`, group = { list: list.slice(i, i + RUN).map(([to, message, s]) => ({ to, message, until: ms + s * 1000 })), tries: 0, after: ms };
+      queue.set(id, group); writes.set(id, group);
+    }
+    await Promise.all([...writes].map(([k, v]) => this.storage.put(k, v))); // with no wait in between, Cloudflare keeps all of them or none
   }
+  // sends what is waiting, RUN at most. What failed is tried again a little later, while it is still worth it
+  flush(ms = Date.now()) { return this.flushing ??= this.empty(ms).finally(() => { this.flushing = null; }); }
+  async empty(ms) {
+    const people = await this.load(), queue = await this.queue();
+    let room = RUN;
+    for (const [id, group] of [...queue]) {
+      if (group.after > ms) continue;
+      const list = group.list.filter(x => x.until > ms && people.has(x.to));
+      if (list.length > room) break;
+      room -= list.length;
+      const went = await Promise.all(list.map(x => this.send(people.get(x.to), x.message, Math.ceil((x.until - ms) / 1000))));
+      const after = ms + (WAITS[group.tries] ?? Infinity), failed = list.filter((x, i) => went[i] === false), left = failed.filter(x => x.until > after);
+      if (left.length < failed.length) console.error(`push: gave up on ${failed.length - left.length}`);
+      if (left.length) { const next = { list: left, tries: group.tries + 1, after }; queue.set(id, next); await this.storage.put(id, next); }
+      else { queue.delete(id); await this.storage.delete(id); }
+    }
+  }
+  // when there is something to send again, or null
+  async next() { const all = [...(await this.queue()).values()]; return all.length ? Math.min(...all.map(g => g.after)) : null; }
 
   // new answer about the lines
   async tellLines(lines, ms = Date.now()) {
-    const people = await this.load();
+    const people = await this.load(), writes = new Map(), out = [];
     const was = this.was && ms - this.wasAt > STALE ? Object.fromEntries(LINES.map(l => [l, { kind: '' }])) : this.was;
     const [news, next] = changes(was, lines), moved = JSON.stringify(next) !== JSON.stringify(this.was);
     const wrote = this.wroteAt ?? 0;
     this.was = next; this.wasAt = ms;
-    if (moved || ms - wrote > STALE / 3) { this.wroteAt = ms; await this.storage.put('lines', { was: next, at: ms }); }
-    const out = [];
+    if (moved || ms - wrote > STALE / 3) { this.wroteAt = ms; writes.set('lines', { was: next, at: ms }); }
     for (const [id, p] of people) {
       if (!p.lines.length || !awake(p, 'metro', ms)) continue;
       const own = p.good === false ? news.filter(n => n.kind) : [...news];
       // trains that stopped or run late before these hours began. Other notices can last for weeks
-      if (await this.begins(id, p, 'metro', ms)) for (const l of LINES) if (['halted', 'delays'].includes(next[l].kind) && !next[l].calm && !news.some(n => n.line === l)) own.push({ line: l, kind: next[l].kind, text: lines[l] });
-      out.push(...lineMessages(own, p.lines, p.lang).map(m => [p, m, 1800]));
+      if (this.begins(writes, id, p, 'metro', ms)) for (const l of LINES) if (['halted', 'delays'].includes(next[l].kind) && !next[l].calm && !news.some(n => n.line === l)) own.push({ line: l, kind: next[l].kind, text: lines[l] });
+      out.push(...lineMessages(own, p.lines, p.lang).map(m => [id, m, 1800]));
     }
-    await this.sendAll(out);
+    await this.keep(writes, out, ms);
   }
 
   // new answers about the stations and the notices. What was known is kept, so that a restart repeats nothing; when it is too old, this is a first look
-  async compare(key, stale, ms, look) {
+  async compare(writes, key, stale, ms, look) {
     const kept = await this.storage.get(key), [news, next] = look(kept && ms - kept.at < stale ? kept.was : null);
-    if (!kept || ms - kept.at > STALE / 3 || JSON.stringify(next) !== JSON.stringify(kept.was)) await this.storage.put(key, { was: next, at: ms });
+    if (!kept || ms - kept.at > STALE / 3 || JSON.stringify(next) !== JSON.stringify(kept.was)) writes.set(key, { was: next, at: ms });
     return news;
   }
   async tellDocks(docks, ms = Date.now()) {
-    const people = await this.load(), ids = await this.stations(ms);
-    const news = await this.compare('gira', STALE, ms, was => dockChanges(was, docks, ids));
+    const people = await this.load(), ids = await this.stations(ms), writes = new Map();
+    const news = await this.compare(writes, 'gira', STALE, ms, was => dockChanges(was, docks, ids));
     const out = [];
     for (const [id, p] of people) {
       if (!follows(p).length || !awake(p, 'gira', ms)) continue;
-      const late = await this.begins(id, p, 'gira', ms) ? dockTroubles(docks, follows(p)).filter(x => !news.some(n => n.id === x.id && n.what === x.what)) : [];
-      out.push(...dockMessages([...news, ...late], p.gira, p.lang).map(m => [p, m, 900]));
+      const late = this.begins(writes, id, p, 'gira', ms) ? dockTroubles(docks, follows(p)).filter(x => !news.some(n => n.id === x.id && n.what === x.what)) : [];
+      out.push(...dockMessages([...news, ...late], p.gira, p.lang).map(m => [id, m, 900]));
     }
-    await this.sendAll(out);
+    await this.keep(writes, out, ms);
   }
   async tellNotices(list, ms = Date.now()) {
-    const people = await this.load(), news = await this.compare('notices', 8 * 86400000, ms, was => noticeNews(was, list));
+    const people = await this.load(), writes = new Map(), news = await this.compare(writes, 'notices', 8 * 86400000, ms, was => noticeNews(was, list));
     const out = [];
     for (const [id, p] of people) {
       if (!p.buses) continue;
       const had = p.held ?? [], on = awake(p, 'buses', ms);
-      if (on && (news.length || had.length)) out.push(...noticeMessages(list.filter(n => news.includes(n) || had.includes(key(n))), p.buses.lines, p.lang).map(m => [p, m, 14400]));
+      if (on && (news.length || had.length)) out.push(...noticeMessages(list.filter(n => news.includes(n) || had.includes(key(n))), p.buses.lines, p.lang).map(m => [id, m, 14400]));
       const held = on ? [] : [...had, ...news.map(key)].slice(-50); // outside their hours: kept for when they begin
-      if (held.length !== had.length) { p.held = held; await this.storage.put(id, p); }
+      if (held.length !== had.length) { p.held = held; writes.set(id, p); }
     }
-    await this.sendAll(out);
+    await this.keep(writes, out, ms);
   }
 
   // trips and buses to remind of now; each once a day
   async due(ms = Date.now()) {
     return [...await this.load()].flatMap(([id, p]) => trails(p).map(t => [id, p, t, dueDay(t, ms)]).filter(([, , t, day]) => day && t.last !== day));
   }
-  async told(due) { for (const [id, p, t, day] of due) { t.last = day; await this.storage.put(id, p); } } // first, so a crash can't repeat them
+  told(due) { const writes = new Map(); for (const [id, p, t, day] of due) { t.last = day; writes.set(id, p); } return writes; } // in memory at once, so the next round can't tell them too
   // ask(station): the next buses there
   async tellRides(due, ask, ms = Date.now()) {
-    await this.told(due);
+    const writes = this.told(due);
     const stops = Object.fromEntries(await Promise.all([...new Set(due.map(([, , t]) => t.from))].map(async id => [id, await ask(id).catch(() => null)])));
-    await this.sendAll(due.map(([, p, t]) => [p, rideMessage(t, ms, stops[t.from], p.lang), 900]));
+    await this.keep(writes, due.map(([id, p, t]) => [id, rideMessage(t, ms, stops[t.from], p.lang), 900]), ms);
   }
   // docks: null when Gira didn't answer: then we ask again, and only say so when it is getting late
   async tellChecks(due, docks, ms = Date.now()) {
     if (!docks) due = due.filter(([, , t]) => (lisbon(ms).min - t.at + 1440) % 1440 >= LATE - 3);
-    await this.told(due);
-    await this.sendAll(due.map(([, p, t]) => [p, checkMessage(t, docks, p.lang), 900]));
+    await this.keep(this.told(due), due.map(([id, p, t]) => [id, checkMessage(t, docks, p.lang), 900]), ms);
   }
   async tellTrips(due, data, ms = Date.now()) {
-    await this.told(due);
-    await this.sendAll(due.map(([, p, t]) => [p, tripMessage(t, ms, data, p.lang), 900]));
+    await this.keep(this.told(due), due.map(([id, p, t]) => [id, tripMessage(t, ms, data, p.lang), 900]), ms);
   }
 }
