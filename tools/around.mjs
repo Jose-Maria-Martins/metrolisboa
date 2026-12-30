@@ -43,7 +43,7 @@ export function cells(line) {
   return out;
 }
 // each row of a table in a zip, with only the columns asked for
-export async function rows(zip, name, cols, row) {
+async function rows(zip, name, cols, row) {
   const e = entries(zip)[name];
   if (!e) throw new Error(`no ${name} in ${zip}`);
   let at = null;
