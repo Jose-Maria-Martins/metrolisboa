@@ -733,8 +733,8 @@ map.on('move', () => { clearTimeout(sharp); sharp = setTimeout(() => { sharpen()
 document.fonts?.ready.then(() => { for (const id in markers) markers[id].w = 0; }); // measured in the fallback font
 // how much the map says at each zoom: every name up close, then interchanges only, then no other dots, and at last
 // only the trains, as lights. What goes fades on the way, so nothing drops out at once
-const MID = 13.4, FAR = 12.3, LIGHTS = 10.9, NAMES = 11.1;
-const FADES = { '--syms': [12.9, 12.901], '--names': [NAMES, 11.4], '--mark': [12.4, 13.2], '--pin': [11.6, 13.4], '--light': [12.5, 10.7] };
+const MID = 13.4, FAR = 12.3, LIGHTS = 10.9, NAMES = 11.1, HERE = 12.2; // HERE: from here in, the dot of where you are shows in full
+const FADES = { '--syms': [12.9, 12.901], '--names': [NAMES, 11.4], '--mark': [12.4, 13.2], '--pin': [11.6, 13.4], '--light': [12.5, 10.7], '--me': [11, HERE] };
 const zoomCls = () => {
   const z = map.getZoom();
   mapEl.classList.toggle('mid', z < MID); mapEl.classList.toggle('far', z < FAR); mapEl.classList.toggle('lights', z < LIGHTS);
@@ -2104,7 +2104,7 @@ function goHere({ at, acc }) {
   if (S.follow) { S.follow = false; render(); }
   if (narrow() && sheet.visible > innerHeight * 0.6) sheet.to('peek');
   const pad = pad4(), free = Math.min(innerWidth - pad.left - pad.right, innerHeight - pad.top - pad.bottom) * 0.42;
-  approach({ lon: at[0], lat: at[1] }, Math.min(18, Math.log2(free * MPP / Math.max(acc, 1))));
+  approach({ lon: at[0], lat: at[1] }, Math.max(HERE, Math.min(18, Math.log2(free * MPP / Math.max(acc, 1))))); // never so far that the dot fades
 }
 nearBtn.addEventListener('click', () => {
   toast.hidden = true;
