@@ -90,3 +90,7 @@ This is a personal project, not affiliated with Metropolitano de Lisboa, Carris,
   <a href="https://github.com/Jose-Maria-Martins"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/person-1-dark.svg"><img src="docs/readme/person-1-light.svg" width="49%" alt="1. José Maria Martins"></picture></a>
   <a href="https://github.com/Rodaviva29"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/person-2-dark.svg"><img src="docs/readme/person-2-light.svg" width="49%" alt="2. João Chung"></picture></a>
 </p>
+
+## Star History
+
+<p align="center"><a href="https://www.star-history.com/#Jose-Maria-Martins/metrolisboa&amp;Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Jose-Maria-Martins/metrolisboa&amp;type=Date&amp;theme=dark"><img src="https://api.star-history.com/svg?repos=Jose-Maria-Martins/metrolisboa&amp;type=Date" width="720" alt="Stars over time"></picture></a></p>
