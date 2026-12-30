@@ -14,7 +14,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const dayName = at => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-const log = execFileSync('git', ['log', '--no-merges', '--date=short', '--format=%ad%x09%an'], { encoding: 'utf8' }).trim().split('\n').map(l => l.split('\t'));
+const log = execFileSync('git', ['log', '--no-merges', '--date=short', '--format=%ad%x09%an'], { encoding: 'utf8' }).trim().split('\n').map(l => l.split('\t')).filter(([, name]) => !name.endsWith('[bot]')); // the weekly timetables aren't anybody's work
 const perDay = {}, perPerson = {};
 for (const [date, name] of log) { perDay[date] = (perDay[date] || 0) + 1; const who = LOGINS[name] || name; perPerson[who] = (perPerson[who] || 0) + 1; }
 const dates = Object.keys(perDay).sort(), end = Date.parse(dates.at(-1)), age = (end - Date.parse(dates[0])) / DAY + 1, shown = Math.min(MOST, Math.max(FEWEST, age));
