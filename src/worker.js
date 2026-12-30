@@ -149,7 +149,7 @@ export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url), live = () => env.LIVE.get(env.LIVE.idFromName('lisbon'), { locationHint: 'weur' });
     // what this site has on, for the page. A script and not data, so the page has it before it starts
-    if (pathname === '/api/config.js') return new Response(script(env), { headers: { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (pathname === '/api/config') return new Response(script(env), { headers: { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8' } });
     if (pathname === '/api/hype' && config(env).hype) return hype(req, live(), origin);
     if (pathname.startsWith('/api/around')) return around(req, env, HEADERS);
     if (pathname === '/api/holidays') {
