@@ -47,3 +47,7 @@ Saw a train in the wrong place? [Open an issue](https://github.com/Jose-Maria-Ma
 Arrival times and timetable: [Metropolitano de Lisboa](https://www.metrolisboa.pt) (live data under CC BY 4.0). Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 
 This is a personal project, not affiliated with Metropolitano de Lisboa.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE). You can use, change and share this code. If you share a changed version, or run one as a site for others, you have to offer them its source under the same license. The data, the map and the names above keep their own terms.
