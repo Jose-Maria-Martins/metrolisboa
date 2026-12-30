@@ -67,6 +67,7 @@ It downloads about 200 MB, takes under a minute and writes `public/around/` and 
 - `src/around.js`: Carris and Carris Metropolitana for everyone (`/api/around`), and `src/transit.js`: reads what they answer. Tested by `test/around.test.mjs` and `test/transit.test.mjs`.
 - `src/stops.js` and `public/around/`: stops, lines and timetables, made by `tools/around.mjs`.
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
+- `public/find.js`: the search of routes, stops and Gira stations. The metro's own is `viewSearch()` in `public/app.js`. Tested by `test/find.test.mjs`.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live` and `/api/hype`, and talks to Metro.
 - `src/config.js`: what a site can choose (`/api/config`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.
