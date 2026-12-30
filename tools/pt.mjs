@@ -3,9 +3,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TITLE = 'Metro de Lisboa em direto, num mapa 3D · Transportes';
-const SHARE = 'Vê o metro de Lisboa a andar, em direto';
-const TEXT = 'Todos os comboios num mapa 3D, em direto, com as próximas chegadas e os avisos da tua linha. Toca num e segue viagem com ele.';
+const TITLE = 'Transportes · Lisboa em direto, num mapa 3D';
+const SHARE = 'Vê Lisboa a andar, em direto';
+const TEXT = 'Metro, autocarros, elétricos e bicicletas de Lisboa num mapa 3D, em direto, com as próximas chegadas e os avisos. Toca num e segue viagem com ele.';
 const SWAPS = [
   [/<html lang="en">/, '<html lang="pt-PT">'],
   [/<title>.*?<\/title>/, `<title>${TITLE}</title>`],
@@ -17,7 +17,7 @@ const SWAPS = [
   [/(<meta property="og:description" content=").*?"/, `$1${TEXT}"`],
   [/(<meta property="og:url" content=".*?)"/, '$1pt"'],
   [/(<meta property="og:image" content=".*?)share\.jpg"/, '$1share-pt.jpg"'],
-  [/(<meta property="og:image:alt" content=").*?"/, '$1O mapa de Lisboa à noite com um comboio amarelo do metro em 3D, e um telemóvel com as próximas paragens"'],
+  [/(<meta property="og:image:alt" content=").*?"/, '$1Lisboa junto ao rio num mapa 3D, com um comboio do metro, elétricos, autocarros e estações Gira"'],
   [/("description":").*?"/, `$1${TEXT}"`],
   [/(<p id="intro">).*?</, `$1${TEXT}<`],
   [/<a id="other".*?<\/a>/, '<a id="other" href="/" hreflang="en" lang="en">English</a>']

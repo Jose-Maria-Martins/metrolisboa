@@ -11,8 +11,8 @@ const METRO_LOGO = '<svg class="metro" viewBox="0 0 1280 1595" aria-hidden="true
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: 'Lisbon metro live, every train in 3D · Transportes',
-    map: '3D map of the Lisbon metro', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
+    code: 'en', dec: '.', title: 'Transportes · Lisbon live, on a 3D map',
+    map: '3D map of Lisbon’s public transport', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station or line', search: 'Search stations and lines', closeSearch: 'Close search',
     north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station',
     near: 'Near me', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
     noStatusText: 'Metro isn’t telling us about its lines right now. This doesn’t mean everything is running normally.', alertsFrom: 'From Metropolitano de Lisboa', showMap: 'Show on the map',
@@ -20,7 +20,7 @@ const TXT = {
     causes: { signal: 'signal fault', train: 'train fault', power: 'power failure', outside: 'cause outside Metro', passenger: 'incident with a passenger', station: 'fault at a station' },
     dateLocale: 'en-GB',
     to: h => `to ${h}`, next: 'Next', nextIs: s => `Next: ${s}`, directions: 'Directions', share: 'Share', shareRide: (l, h, at) => `Hey! Follow my journey live! I’m on the ${l} line train to ${h}${at}.`, shareTrain: (l, h, at) => `Follow this train live: ${l} line to ${h}${at}.`, shareAt: (a, b) => b ? `, between ${a} and ${b}` : `, at ${a}`, copied: 'Link copied', walk: m => `${m} min walk`, today: 'First and last today', nextTt: 'Next, by the timetable', moreStops: (n, h) => `${plural(n, 'more stop', 'more stops')} to ${h}`, fewerStops: 'Fewer stops', openRide: 'Show this train',
-    settings: 'Map and settings', tabs: ['Map', 'Transport'], metroWhat: 'Trains, stations and lines', pickWays: 'Choose what to see', theme: 'Appearance', themes: ['Automatic', 'Light', 'Dark'], mapType: 'Map type', mapTypes: ['Standard', 'Terrain'], sceneHead: 'Scene', scenes: { plain: 'Plain', auto: 'By the hour', dusk: 'Sunset', night: 'Night', snow: 'Snow', rain: 'Rain' }, explore: 'Explore', exploreSub: 'Let the map show you around', musicHead: 'Music', tunes: { off: 'None', calm: 'Calm', guitar: 'Guitar', jolly: 'Jolly' }, tuneSub: { calm: 'Soft organ and keys', guitar: 'Slow, the Lisbon way', jolly: 'Bells and guitar' }, playing: s => `Music: ${s}`, soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exit: 'Exit', running: n => n === 1 ? '1 train running now' : `${n} trains running now`, city: 'Lisbon', onMap: 'On the map', showAll: 'Show all', shows: { trains: 'Trains', stations: 'Stations', names: 'Station names', tracks: 'Metro lines', colours: 'Metro line colors', build: '3D buildings' }, buzz: 'Vibrate on tap', language: 'Language',
+    settings: 'Map and settings', tabs: ['Map', 'Transport'], metroWhat: 'Trains, stations and lines', pickWays: 'Choose what to see', theme: 'Appearance', themes: ['Automatic', 'Light', 'Dark'], mapType: 'Map type', mapTypes: ['Standard', 'Terrain'], sceneHead: 'Scene', scenes: { plain: 'Plain', auto: 'By the hour', dusk: 'Sunset', night: 'Night', snow: 'Snow', rain: 'Rain' }, explore: 'Explore', exploreSub: 'Let the map show you around', musicHead: 'Music', tunes: { off: 'None', calm: 'Calm', guitar: 'Guitar', jolly: 'Jolly' }, tuneSub: { calm: 'Soft organ and keys', guitar: 'Slow, the Lisbon way', jolly: 'Bells and guitar' }, playing: s => `Music: ${s}`, soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exit: 'Exit', running: n => n === 1 ? '1 train running now' : `${n} trains running now`, city: 'Lisbon', onMap: 'On the map', showAll: 'Show all', shows: { trains: 'Trains', stations: 'Stations', names: 'Station names', tracks: 'Metro lines', colours: 'Metro line colors', build: '3D buildings', areas: 'Neighborhood names', streets: 'Street names' }, buzz: 'Vibrate on tap', language: 'Language',
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
@@ -33,13 +33,16 @@ const TXT = {
     noGeo: 'Location isn’t available in this browser.', geoFail: 'Location sharing is off.', geoMiss: 'Couldn’t find your location just now.', retry: 'Try again', searchStations: 'Search stations', close: 'Close', arrivesIn: t => t === 'now' ? 'arriving' : t.includes(':') ? `arrives at ${t}` : `arrives in ${t}`, showTimes: 'Show the time of arrival', showLeft: 'Show the minutes left',
     counts: { trains: ['train', 'trains'], buses: ['bus', 'buses'], bikes: ['bike', 'bikes'], docks: ['station', 'stations'] },
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
-    pushHead: 'Notifications', pushSub: 'The metro, the buses, Gira, and reminders for your trips', pushOn: 'Get notifications', pushLines: 'When something is wrong on', pushBuses: 'Buses', pushBus: 'Carris Metropolitana notices', pushBusSub: 'Detours, delays and stops that move', allBuses: 'All the lines near the metro', addLine: 'Choose lines', dropLine: l => `Line ${l}: stop telling me`, pushCarris: 'Carris only publishes its notices on its own site, so we can’t tell you about those.', pushGira: 'Gira stations', pushDock: { idle: ['Out of service', 'And when they are back'], bikes: ['Bikes available', 'When there are some again, or none left'], docks: ['Docks available', 'When there are free ones again, or none left'] }, dockNote: 'Choose the stations to watch, here or with the bell on the station itself.', dockHours: 'From 7:00 to 23:00, a few minutes after it happens.', addDock: 'Add a station', dropDock: n => `Stop watching ${n}`, bell: 'Notify me about this station', busLine: 'Line', addRide: 'Add a bus', pushLine: l => `Notify me about the ${l} line`,
+    pushHead: 'Notifications', pushSub: 'The metro, the buses, Gira, and reminders for your trips', pushOn: 'Get notifications', pushLines: 'When something is wrong on', pushBuses: 'Buses', pushBus: 'Carris Metropolitana notices', pushBusSub: 'Detours, delays and stops that move', allBuses: 'All the lines near the metro', addLine: 'Choose lines', dropLine: l => `Line ${l}: stop telling me`, pushCarris: 'Carris only publishes its notices on its own site, so we can’t tell you about those.', pushTabs: ['Metro', 'Buses', 'Gira'], pushGood: ['Back to normal', 'When the problem is over'], hours: 'Only at certain times', anyTime: 'Now at any time of day', hoursFrom: 'From', hoursTo: 'To', pushGira: 'Tell me when', pushDock: { nobikes: 'There are no bikes left', bikes: 'There are bikes again', nodocks: 'There are no free docks left', docks: 'There are free docks again', idle: 'It goes out of service, or is back' }, dockHead: 'Stations to watch', dockNote: 'Choose the stations here or with the bell on the station itself.', dockHours: 'We tell you a few minutes after it happens.', checks: 'At a set time', checksNote: 'At the time you choose: whether the station is in service, how many bikes it has and how many docks are free.', addCheck: 'Add a time', rack: 'Station', at: 'Time', ridesHead: 'Bus reminders', ridesNote: 'Get the next buses of a line at a metro station, at the time you choose.', removeOne: 'Remove', addDock: 'Add a station', dropDock: n => `Stop watching ${n}`, bell: 'Notify me about this station', busLine: 'Line', addRide: 'Add a bus', pushLine: l => `Notify me about the ${l} line`,
     pushNote: { busy: 'Turning on…', denied: 'Notifications are blocked. Allow them for this site in your browser or phone settings.', failed: 'Couldn’t turn them on just now. Try again in a moment.', unsaved: 'Couldn’t save that on the server. It will try again next time you open the page.', none: 'This browser can’t show notifications.' },
-    install: 'On iPhone, notifications only work from the home screen:', installSteps: ['Tap Share in Safari', 'Choose “Add to Home Screen”', 'Open it from there and come back here'],
-    trips: 'Favourite trips', tripsNote: 'Get the next trains or buses, and any problem on the way, at the time you choose.', addTrip: 'Add a trip', tripFromHere: 'Remind me of a trip from here', from: 'From', dest: 'To', when: 'Leaving at', days: 'Days', tell: 'Tell me', aheads: ['On time', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} before`,
+    get: { title: 'Install the app', why: 'It gets its own icon and opens full screen.', need: 'On iPhone and iPad, notifications only work once it is installed.', now: 'Install', how: 'How to install', hide: 'Hide the steps', done: 'App installed', doneSub: 'Open it from its new icon.', os: ['iPhone', 'Android', 'Computer'], steps: {
+      ios: ['In Safari, tap Share. If you don’t see it, it is under the three dots.', 'Choose “Add to Home Screen”.', 'Tap “Add”, open the app from its new icon and turn notifications on there.'],
+      android: ['In Chrome, open the menu with the three dots.', 'Tap “Add to Home screen” or “Install app”.', 'Confirm with “Install” and open the app from its new icon.'],
+      pc: ['In Chrome or Edge, click the install icon at the end of the address bar.', 'Confirm with “Install”.', 'In Safari on a Mac: File menu, “Add to Dock”.'] } },
+    trips: 'Favourite trips', tripsNote: 'Get the next trains, and any problem on the way, at the time you choose.', addTrip: 'Add a trip', tripFromHere: 'Remind me of a trip from here', from: 'From', dest: 'To', when: 'Leaving at', days: 'Days', tell: 'Tell me', aheads: ['On time', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} before`,
     dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], everyDay: 'Every day', allDays: 'Every day', times: 'Pick a time', weekdays: 'Weekdays', weekend: 'Weekends', saveTrip: 'Save', removeTrip: 'Remove trip', cancel: 'Cancel',
     around: {
-      dec: '.', locale: 'en-GB', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'notice', 'notices'), noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: n => `${n} running in the city now`, bikesFree: n => `${n} bikes free in the city now`, what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', gira: 'Shared bikes and cycle lanes' }, none: 'No data right now',
+      dec: '.', locale: 'en-GB', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticeWord: n => n === 1 ? 'notice' : 'notices', noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', noticesHead: 'Notices', onSite: 'on its own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: { carris: () => 'running now', cm: () => 'running now', gira: n => n === 1 ? 'bike free' : 'bikes free' }, idleWord: n => n === 1 ? 'station out of service' : 'stations out of service', what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', gira: 'Shared bikes and cycle lanes' }, none: 'No data right now',
       kinds: { bus: 'Bus', tram: 'Tram', lift: 'Funicular or lift' }, seen: s => `Seen here ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'} ago`, giraNo: n => `Gira station ${n}`, open: (a, b) => `${a} to ${b}`, bikes: n => plural(n, 'bike', 'bikes'),
       near: 'Buses nearby', nearGira: 'Nearest Gira station', live: 'Live', timetable: 'timetable', more: n => `${n} more`, fewer: 'Fewer', wait: 'Looking for buses…', noBuses: 'No buses in the next hour and a half.', noneOf: n => `No data from ${n} right now.`, over: 'Our copy of Carris’s timetable has run out.',
       parts: { bus: 'Buses', tram: 'Trams and funiculars', numbers: 'Line numbers', stops: 'Stops', docks: 'Stations', idle: 'Stations out of service', lanes: 'Cycle lanes', quiet: 'Streets shared with cars' },
@@ -49,17 +52,34 @@ const TXT = {
       reported: s => `Live · reported ${s < 60 ? 'just now' : Math.round(s / 60) + ' min ago'}`, bikeWord: n => n === 1 ? 'bike' : 'bikes', dockWord: n => n === 1 ? 'free dock' : 'free docks', split: (e, c) => `${e} electric, ${c} classic`, electric: 'Electric', classic: 'Classic', bikesKey: 'Bikes', freeKey: 'Free', idleKey: n => `${n} not in use`,
       credits: d => `Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana), live positions and timetables. Gira stations: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, shortened, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Free bikes and docks: the Gira service itself, about once a minute; it isn’t open data. Cycle lanes in the city, and how many docks each station has: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
     },
-    about: 'About', tag: 'The Lisbon metro, live.', lead: 'Every train, where it is right now. Tap one and ride along.',
+    news: {
+      title: 'What’s new', version: 'Version 2', row: 'What’s new', close: 'Close', done: 'Go to the map',
+      lead: 'Version 2 brings a new interface and adds buses, trams and bikes to the metro map. All the changes are listed below.',
+      thanks: 'Special thanks', role: 'Contributor to this version', site: 'Personal site',
+      all: ['Thank you to the community', 'A special thank you to everyone for the feedback and for the warm welcome given to this project.'],
+      says: [['Gira 407: bikes available', '3 bikes and 11 free docks.'], ['Bus 1706 · Colégio Militar/Luz', 'To Casal Mira: 4 min, 19 min, 34 min.']],
+      parts: [
+        ['New interface', 'The interface has been redesigned and is clearer and smoother.', 'On phones, the panel follows the finger and the whole experience has been improved. The cards for stations, lines and trains have been rebuilt, dark mode is available throughout the app, and changes between pages, scenes and themes are smoother. Search and keyboard shortcuts have been added, and the home screen shows how many trains, buses, bikes and stations there are at the moment.', ''],
+        ['Buses and trams', 'Carris and Carris Metropolitana vehicles appear on the map, live and in 3D.', 'Any of them can be followed, with its line and next stops. Each metro station lists the buses that stop nearby, and detours and changed stops on Carris Metropolitana are shown.', 'Follow a bus'],
+        ['Gira', 'Up close, stations are drawn in 3D, with their docks and bikes.', 'The number of free bikes and docks is shown live, and the city’s cycle lanes are on the map. Stations out of service are marked and can be hidden.', 'See a station'],
+        ['Metro', 'The train being followed has its own card, with its next stops.', 'The symbols of the lines have been added, on top of the trains as well. Trains run on the left, as they do in reality, and where two lines cross one of them goes over a viaduct. Service alerts are at the top of the home screen, and arrivals can be shown as minutes left or as the time of day. Sharing a train includes its line, destination and position. At night, the app states that the metro is closed. The timetable is valid until 31 July 2027 and takes public holidays into account.', 'Follow a train'],
+        ['Map and scenes', 'The map includes terrain, 3D buildings and a sky, with sunset, night, snow and rain scenes.', 'The scene can also follow the time of day. Explore mode tours the city automatically, with background music if desired. In the settings it is possible to choose what appears on the map, including the names of neighborhoods and streets.', 'Explore the city'],
+        ['Notifications', 'Alerts can be received about problems on the chosen metro lines.', 'Notifications are also available for favorite trips, with the next trains at the time of departure, and for the next Carris Metropolitana buses, at a set time. They also cover the service notices of Carris Metropolitana and Gira stations: when one runs out of bikes or free docks, has some again or goes out of service, or how it is at a set time. The hours and days for each kind can be chosen.', 'Choose notifications'],
+        ['On the phone', 'Taps give a light vibration and icons are animated.', 'Search opens with every line and station listed, and the map’s buttons are gathered in a single column. When the app is installed on an iPhone, the map extends to the top of the screen. Two quick taps no longer zoom the page.', ''],
+        ['Other improvements', 'The app has a new name: Transportes.', 'While a train is followed, names and dots remain still and the cursor no longer blinks. The trail behind trains no longer has gaps on curves, and the text no longer moves when the scrollbar appears. The picture shown when the link is shared has been updated, and the app can be installed on a private server, with Docker.', '']
+      ]
+    },
+    about: 'About', tag: 'Lisbon’s transport, live.', lead: 'Metro, buses, trams and bikes, where they are right now. Tap one and ride along.',
     howHead: 'How it works', howText: 'Metro publishes when the next trains reach each platform, and the map works out where each one is. Between stations that’s an estimate. Without live data, it follows the timetable.',
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
     privacyHead: 'Privacy', privacyText: 'Your location never leaves your device. No cookies, no accounts. If you turn notifications on, our server keeps the lines and trips you chose and your browser’s address for them, until you turn them off. Cloudflare counts visits.',
     dataHead: 'Data', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Heights: ${dem}. Not affiliated with Metropolitano de Lisboa.`,
-    people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code',
+    people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code', licence: 'License',
     keysHead: 'Shortcuts', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move (or the arrows)', 'Turn', 'Faster', 'Zoom', 'Shortcuts'], or: 'or'
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: 'Metro de Lisboa em direto, num mapa 3D · Transportes',
-    map: 'Mapa 3D do metro de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
+    code: 'pt-PT', dec: ',', title: 'Transportes · Lisboa em direto, num mapa 3D',
+    map: 'Mapa 3D dos transportes de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação ou linha', search: 'Procurar estações e linhas', closeSearch: 'Fechar a pesquisa',
     north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa e créditos', nearest: 'Estação mais próxima',
     near: 'Perto de mim', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
     noStatusText: 'Neste momento, o Metro não nos dá o estado das linhas. Isto não quer dizer que esteja tudo normal.', alertsFrom: 'Do Metropolitano de Lisboa', showMap: 'Ver no mapa',
@@ -67,7 +87,7 @@ const TXT = {
     causes: { signal: 'avaria na sinalização', train: 'avaria de comboio', power: 'falha de energia', outside: 'causa alheia ao Metro', passenger: 'incidente com passageiro', station: 'anomalia numa estação' },
     dateLocale: 'pt-PT',
     to: h => `para ${h}`, next: 'Próxima', nextIs: s => `A seguir: ${s}`, directions: 'Direções', share: 'Partilhar', shareRide: (l, h, at) => `Olá! Segue a minha viagem em direto! Vou no comboio da linha ${l} para ${h}${at}.`, shareTrain: (l, h, at) => `Segue este comboio em direto: linha ${l} para ${h}${at}.`, shareAt: (a, b) => b ? `, entre ${a} e ${b}` : `, na estação ${a}`, copied: 'Ligação copiada', walk: m => `${m} min a pé`, today: 'Primeiro e último de hoje', nextTt: 'Próximo, pelo horário', moreStops: (n, h) => `mais ${plural(n, 'estação', 'estações')} até ${h}`, fewerStops: 'Menos estações', openRide: 'Mostrar este comboio',
-    settings: 'Mapa e definições', tabs: ['Mapa', 'Meios de transporte'], metroWhat: 'Comboios, estações e linhas', pickWays: 'Escolher o que ver', theme: 'Aspeto', themes: ['Automático', 'Claro', 'Escuro'], mapType: 'Tipo de mapa', mapTypes: ['Padrão', 'Relevo'], sceneHead: 'Ambiente', scenes: { plain: 'Simples', auto: 'Pela hora', dusk: 'Pôr do sol', night: 'Noite', snow: 'Neve', rain: 'Chuva' }, explore: 'Explorar', exploreSub: 'Deixa o mapa mostrar-te a cidade', musicHead: 'Música', tunes: { off: 'Sem som', calm: 'Calma', guitar: 'Guitarra', jolly: 'Alegre' }, tuneSub: { calm: 'Órgão suave e teclas', guitar: 'Lenta, à moda de Lisboa', jolly: 'Sinos e guitarra' }, playing: s => `Música: ${s}`, soundOn: 'Ligar o som', soundOff: 'Desligar o som', full: 'Ecrã inteiro', exit: 'Sair', running: n => n === 1 ? '1 comboio a circular' : `${n} comboios a circular`, city: 'Lisboa', onMap: 'No mapa', showAll: 'Mostrar tudo', shows: { trains: 'Comboios', stations: 'Estações', names: 'Nomes das estações', tracks: 'Linhas do metro', colours: 'Cores das linhas', build: 'Edifícios em 3D' }, buzz: 'Vibrar ao tocar', language: 'Idioma',
+    settings: 'Mapa e definições', tabs: ['Mapa', 'Meios de transporte'], metroWhat: 'Comboios, estações e linhas', pickWays: 'Escolher o que ver', theme: 'Aspeto', themes: ['Automático', 'Claro', 'Escuro'], mapType: 'Tipo de mapa', mapTypes: ['Padrão', 'Relevo'], sceneHead: 'Ambiente', scenes: { plain: 'Simples', auto: 'Pela hora', dusk: 'Pôr do sol', night: 'Noite', snow: 'Neve', rain: 'Chuva' }, explore: 'Explorar', exploreSub: 'Deixa o mapa mostrar-te a cidade', musicHead: 'Música', tunes: { off: 'Sem som', calm: 'Calma', guitar: 'Guitarra', jolly: 'Alegre' }, tuneSub: { calm: 'Órgão suave e teclas', guitar: 'Lenta, à moda de Lisboa', jolly: 'Sinos e guitarra' }, playing: s => `Música: ${s}`, soundOn: 'Ligar o som', soundOff: 'Desligar o som', full: 'Ecrã inteiro', exit: 'Sair', running: n => n === 1 ? '1 comboio a circular' : `${n} comboios a circular`, city: 'Lisboa', onMap: 'No mapa', showAll: 'Mostrar tudo', shows: { trains: 'Comboios', stations: 'Estações', names: 'Nomes das estações', tracks: 'Linhas do metro', colours: 'Cores das linhas', build: 'Edifícios em 3D', areas: 'Nomes das zonas', streets: 'Nomes das ruas' }, buzz: 'Vibrar ao tocar', language: 'Idioma',
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
@@ -78,15 +98,18 @@ const TXT = {
     stop: 'Parar', follow: 'Seguir', stopFollow: 'Parar de seguir', wholeLine: 'Ver linha', nextStops: 'Próximas estações',
     footLive: 'Tempos do Metro. Entre estações, a posição é estimada.', footTt: 'Segundo o horário. As posições entre estações são estimadas.', stations: 'Estações',
     noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A partilha de localização está desligada.', geoMiss: 'Não encontrámos a tua localização.', retry: 'Tentar de novo', searchStations: 'Procurar estação', close: 'Fechar', arrivesIn: t => t === 'agora' ? 'a chegar' : t.includes(':') ? `chega às ${t}` : `chega em ${t}`, showTimes: 'Ver a hora de chegada', showLeft: 'Ver quantos minutos faltam',
-    counts: { trains: ['comboio', 'comboios'], buses: ['autocarro', 'autocarros'], bikes: ['bicicleta', 'bicicletas'], docks: ['estação', 'estações'] },
+    counts: { trains: ['metro', 'metros'], buses: ['autocarro', 'autocarros'], bikes: ['bicicleta', 'bicicletas'], docks: ['estação', 'estações'] },
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
-    pushHead: 'Notificações', pushSub: 'Metro, autocarros, Gira e lembretes dos teus trajetos', pushOn: 'Receber notificações', pushLines: 'Quando houver problemas na linha', pushBuses: 'Autocarros', pushBus: 'Avisos da Carris Metropolitana', pushBusSub: 'Desvios, atrasos e paragens que mudam', allBuses: 'Todas as linhas perto do metro', addLine: 'Escolher linhas', dropLine: l => `Linha ${l}: deixar de avisar`, pushCarris: 'A Carris só publica os avisos no site dela, por isso desses não te podemos avisar.', pushGira: 'Estações Gira', pushDock: { idle: ['Fora de serviço', 'E quando voltam ao serviço'], bikes: ['Bicicletas disponíveis', 'Quando volta a haver, ou acabam'], docks: ['Docas disponíveis', 'Quando volta a haver livres, ou acabam'] }, dockNote: 'Escolhe as estações a vigiar, aqui ou no sino da própria estação.', dockHours: 'Das 7:00 às 23:00, poucos minutos depois de acontecer.', addDock: 'Adicionar estação', dropDock: n => `Deixar de vigiar ${n}`, bell: 'Avisar-me desta estação', busLine: 'Linha', addRide: 'Adicionar autocarro', pushLine: l => `Avisar-me da linha ${l}`,
+    pushHead: 'Notificações', pushSub: 'Metro, autocarros, Gira e lembretes dos teus trajetos', pushOn: 'Receber notificações', pushLines: 'Quando houver problemas na linha', pushBuses: 'Autocarros', pushBus: 'Avisos da Carris Metropolitana', pushBusSub: 'Desvios, atrasos e paragens que mudam', allBuses: 'Todas as linhas perto do metro', addLine: 'Escolher linhas', dropLine: l => `Linha ${l}: deixar de avisar`, pushCarris: 'A Carris só publica os avisos no site dela, por isso desses não te podemos avisar.', pushTabs: ['Metro', 'Autocarros', 'Gira'], pushGood: ['De volta ao normal', 'Quando o problema acabar'], hours: 'Só a certas horas', anyTime: 'Agora é a qualquer hora', hoursFrom: 'Das', hoursTo: 'Às', pushGira: 'Avisar-me quando', pushDock: { nobikes: 'Não houver bicicletas', bikes: 'Voltar a haver bicicletas', nodocks: 'Não houver docas livres', docks: 'Voltar a haver docas livres', idle: 'Ficar fora de serviço, ou voltar' }, dockHead: 'Estações a vigiar', dockNote: 'Escolhe as estações aqui ou no sino da própria estação.', dockHours: 'O aviso chega poucos minutos depois de acontecer.', checks: 'A uma hora certa', checksNote: 'À hora que escolheres: se a estação está em serviço, quantas bicicletas tem e quantas docas estão livres.', addCheck: 'Adicionar hora', rack: 'Estação', at: 'Hora', ridesHead: 'Lembretes de autocarros', ridesNote: 'À hora que escolheres, dizemos-te os próximos autocarros de uma linha numa estação de metro.', removeOne: 'Remover', addDock: 'Adicionar estação', dropDock: n => `Deixar de vigiar ${n}`, bell: 'Avisar-me desta estação', busLine: 'Linha', addRide: 'Adicionar autocarro', pushLine: l => `Avisar-me da linha ${l}`,
     pushNote: { busy: 'A ligar…', denied: 'As notificações estão bloqueadas. Dá autorização a este site nas definições do navegador ou do telemóvel.', failed: 'Não foi possível ligá-las agora. Tenta daqui a pouco.', unsaved: 'Não foi possível guardar no servidor. Voltamos a tentar quando abrires a página.', none: 'Este navegador não mostra notificações.' },
-    install: 'No iPhone, as notificações só funcionam a partir do ecrã principal:', installSteps: ['Toca em Partilhar no Safari', 'Escolhe “Adicionar ao ecrã principal”', 'Abre por aí e volta a este ecrã'],
-    trips: 'Trajetos favoritos', tripsNote: 'À hora que escolheres, dizemos-te os próximos comboios ou autocarros e se há problemas no caminho.', addTrip: 'Adicionar trajeto', tripFromHere: 'Lembrar-me de um trajeto a partir daqui', from: 'De', dest: 'Para', when: 'Hora de partida', days: 'Dias', tell: 'Avisar', aheads: ['À hora', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} antes`,
+    get: { title: 'Instalar a app', why: 'Fica com ícone próprio e abre em ecrã inteiro.', need: 'No iPhone e no iPad, as notificações só funcionam com a app instalada.', now: 'Instalar', how: 'Como instalar', hide: 'Esconder os passos', done: 'App instalada', doneSub: 'Abre-a pelo ícone novo.', os: ['iPhone', 'Android', 'Computador'], steps: {
+      ios: ['No Safari, toca em Partilhar. Se não o vires, está nos três pontos.', 'Escolhe «Adicionar ao ecrã principal».', 'Toca em «Adicionar», abre a app pelo ícone novo e liga lá as notificações.'],
+      android: ['No Chrome, abre o menu dos três pontos.', 'Toca em «Adicionar ao ecrã principal» ou «Instalar app».', 'Confirma em «Instalar» e abre a app pelo ícone novo.'],
+      pc: ['No Chrome ou no Edge, clica no ícone de instalar, no fim da barra do endereço.', 'Confirma em «Instalar».', 'No Safari do Mac: menu Ficheiro, «Adicionar à Dock».'] } },
+    trips: 'Trajetos favoritos', tripsNote: 'À hora que escolheres, dizemos-te os próximos comboios e se há problemas no caminho.', addTrip: 'Adicionar trajeto', tripFromHere: 'Lembrar-me de um trajeto a partir daqui', from: 'De', dest: 'Para', when: 'Hora de partida', days: 'Dias', tell: 'Avisar', aheads: ['À hora', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} antes`,
     dayNames: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], everyDay: 'Todos os dias', allDays: 'Todos', times: 'Escolher a hora', weekdays: 'Dias úteis', weekend: 'Fim de semana', saveTrip: 'Guardar', removeTrip: 'Remover trajeto', cancel: 'Cancelar',
     around: {
-      dec: ',', locale: 'pt-PT', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticesN: n => plural(n, 'aviso', 'avisos'), noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: n => `${n} a circular na cidade`, bikesFree: n => `${n} bicicletas livres na cidade`, what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', gira: 'Bicicletas e ciclovias' }, none: 'Sem dados neste momento',
+      dec: ',', locale: 'pt-PT', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticeWord: n => n === 1 ? 'aviso' : 'avisos', noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', noticesHead: 'Avisos', onSite: 'no site oficial', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: { carris: () => 'a circular', cm: () => 'a circular', gira: n => n === 1 ? 'bicicleta livre' : 'bicicletas livres' }, idleWord: n => n === 1 ? 'estação fora de serviço' : 'estações fora de serviço', what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', gira: 'Bicicletas e ciclovias' }, none: 'Sem dados neste momento',
       kinds: { bus: 'Autocarro', tram: 'Elétrico', lift: 'Ascensor' }, seen: s => `Posição de há ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'}`, giraNo: n => `Estação Gira ${n}`, open: (a, b) => `das ${a} às ${b}`, bikes: n => plural(n, 'bicicleta', 'bicicletas'),
       near: 'Autocarros aqui perto', nearGira: 'Gira mais próxima', live: 'Em direto', timetable: 'horário', more: n => `Mais ${n}`, fewer: 'Menos', wait: 'À procura de autocarros…', noBuses: 'Sem autocarros na próxima hora e meia.', noneOf: n => `Sem dados da ${n} neste momento.`, over: 'O horário da Carris que temos já acabou.',
       parts: { bus: 'Autocarros', tram: 'Elétricos e ascensores', numbers: 'Números das linhas', stops: 'Paragens', docks: 'Estações', idle: 'Estações fora de serviço', lanes: 'Ciclovias', quiet: 'Ruas partilhadas com carros' },
@@ -96,12 +119,29 @@ const TXT = {
       reported: s => `Em direto · ${s < 60 ? 'agora mesmo' : 'há ' + Math.round(s / 60) + ' min'}`, bikeWord: n => n === 1 ? 'bicicleta' : 'bicicletas', dockWord: n => n === 1 ? 'doca livre' : 'docas livres', split: (e, c) => `${plural(e, 'elétrica', 'elétricas')}, ${plural(c, 'clássica', 'clássicas')}`, electric: 'Elétricas', classic: 'Clássicas', bikesKey: 'Bicicletas', freeKey: 'Livres', idleKey: n => `${n} ${n === 1 ? 'indisponível' : 'indisponíveis'}`,
       credits: d => `Autocarros e elétricos: Carris e Transportes Metropolitanos de Lisboa (Carris Metropolitana), posições em direto e horários. Estações Gira: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, resumidas, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Bicicletas e docas livres: o próprio serviço da Gira, cerca de uma vez por minuto; não são dados abertos. Ciclovias na cidade e número de docas de cada estação: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
     },
-    about: 'Sobre', tag: 'O metro de Lisboa, em direto.', lead: 'Cada comboio, no sítio onde está agora. Toca num e segue viagem com ele.',
+    news: {
+      title: 'Novidades', version: 'Versão 2', row: 'Novidades', close: 'Fechar', done: 'Ir para o mapa',
+      lead: 'A versão 2 traz uma nova interface e acrescenta autocarros, elétricos e bicicletas ao mapa do metro. Seguem-se todas as alterações.',
+      thanks: 'Agradecimento especial', role: 'Contribuidor desta versão', site: 'Site pessoal',
+      all: ['Obrigado à comunidade', 'Um agradecimento especial a todos pelo feedback e pelo acolhimento dado a este projeto.'],
+      says: [['Gira 407: já há bicicletas', '3 bicicletas e 11 docas livres.'], ['Autocarro 1706 · Colégio Militar/Luz', 'Para Casal Mira: 4 min, 19 min, 34 min.']],
+      parts: [
+        ['Nova interface', 'A interface foi redesenhada e está mais clara e fluida.', 'No telemóvel, o painel acompanha o dedo e toda a experiência foi melhorada. Os cartões das estações, das linhas e dos comboios foram refeitos, o modo escuro está disponível em toda a aplicação e as transições entre páginas, ambientes e temas são mais suaves. Foram acrescentados a pesquisa e os atalhos de teclado, e a página inicial indica quantos comboios, autocarros, bicicletas e estações existem no momento.', ''],
+        ['Autocarros e elétricos', 'Os veículos da Carris e da Carris Metropolitana aparecem no mapa, em direto e em 3D.', 'É possível seguir qualquer um deles, com a linha e as próximas paragens. Cada estação de metro apresenta os autocarros que param nas proximidades, e são indicados os desvios e as paragens alteradas da Carris Metropolitana.', 'Seguir um autocarro'],
+        ['Gira', 'De perto, as estações são apresentadas em 3D, com as docas e as bicicletas.', 'O número de bicicletas e de docas livres é apresentado em direto, e as ciclovias da cidade estão no mapa. As estações fora de serviço estão assinaladas e podem ser ocultadas.', 'Ver uma estação'],
+        ['Metro', 'O comboio que está a ser seguido tem um cartão próprio, com as próximas paragens.', 'Foram acrescentados os símbolos das linhas, também em cima dos comboios. Os comboios circulam pela esquerda, como na realidade, e onde duas linhas se cruzam uma delas passa em viaduto. Os avisos de serviço estão no topo da página inicial, e as chegadas podem ser apresentadas em minutos ou em horas. A partilha de um comboio inclui a linha, o destino e a posição. À noite, a aplicação indica que o metro está encerrado. O horário é válido até 31 de julho de 2027 e tem em conta os feriados.', 'Seguir um comboio'],
+        ['Mapa e ambientes', 'O mapa inclui relevo, edifícios em 3D e céu, com ambientes de pôr do sol, noite, neve e chuva.', 'O ambiente pode também acompanhar a hora do dia. O modo Explorar percorre a cidade automaticamente, com música de fundo, se desejado. Nas definições é possível escolher o que aparece no mapa, incluindo os nomes das zonas e das ruas.', 'Explorar a cidade'],
+        ['Notificações', 'É possível receber alertas sobre problemas nas linhas de metro escolhidas.', 'Há também notificações para os trajetos favoritos, com os próximos comboios à hora de partida, e para os próximos autocarros da Carris Metropolitana, a uma hora definida. Abrangem ainda os avisos de serviço da Carris Metropolitana e as estações Gira: quando uma fica sem bicicletas ou sem docas livres, volta a ter ou fica fora de serviço, ou o seu estado a uma hora definida. É possível escolher as horas e os dias de cada tipo.', 'Escolher notificações'],
+        ['No telemóvel', 'Os toques produzem uma vibração leve e os ícones são animados.', 'A pesquisa abre com todas as linhas e estações listadas, e os botões do mapa estão reunidos numa única coluna. Quando a aplicação é instalada no iPhone, o mapa estende-se até ao topo do ecrã. Dois toques seguidos já não ampliam a página.', ''],
+        ['Outras melhorias', 'A aplicação tem um novo nome: Transportes.', 'Enquanto se segue um comboio, os nomes e os pontos mantêm-se estáveis e o cursor já não pisca. O rasto dos comboios já não apresenta falhas nas curvas, e o texto já não se desloca quando aparece a barra de deslocamento. A imagem apresentada na partilha do link foi atualizada, e a aplicação pode ser instalada num servidor próprio, com Docker.', '']
+      ]
+    },
+    about: 'Sobre', tag: 'Os transportes de Lisboa, em direto.', lead: 'Metro, autocarros, elétricos e bicicletas, no sítio onde estão agora. Toca num e segue viagem com ele.',
     howHead: 'Como funciona', howText: 'O Metro publica quando os próximos comboios chegam a cada cais, e o mapa calcula onde vai cada um. Entre estações é uma estimativa. Sem dados em direto, segue o horário.',
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
     privacyHead: 'Privacidade', privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. Se ligares as notificações, o nosso servidor guarda as linhas e os trajetos que escolheste e o endereço do teu navegador para as receber, até as desligares. A Cloudflare conta as visitas.',
     dataHead: 'Dados', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Altitudes: ${dem}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte',
+    people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte', licence: 'Licença',
     keysHead: 'Atalhos', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover (ou as setas)', 'Rodar', 'Mais depressa', 'Zoom', 'Atalhos'], or: 'ou'
   }
 };
@@ -451,20 +491,31 @@ let scenePick = kept('scene', Scene.ALL), scene = Scene.now(scenePick);
 const theme = () => Scene.dark(scene) ? 'dark' : themePick !== 'auto' ? themePick : SYS.matches ? 'dark' : 'light';
 const lit = () => scene !== 'plain' && theme() === 'dark'; // windows and trains lit
 // what the visitor took off the map: kinds of things and lines. What they open shows all the same
-const SHOWS = ['trains', 'stations', 'names', 'tracks', 'colours']; // of the metro; colours belongs to tracks. 'metro' is all of it, and 'build' the 3D buildings
+const SHOWS = ['trains', 'stations', 'names', 'tracks', 'colours']; // of the metro; colours belongs to tracks. 'metro' is all of it
+const CITY = ['build', 'areas', 'streets']; // of the city under it: the 3D buildings and the names
+const WORDS = { areas: /^(label_|airport$|water)/, streets: /^highway-name/ }; // the layers with those names
 const off = new Set();
-try { for (const k of JSON.parse(localStorage.getItem('off')) || []) if (SHOWS.includes(k) || LINE_IDS.includes(k) || k === 'metro' || k === 'build') off.add(k); } catch {}
+try { for (const k of JSON.parse(localStorage.getItem('off')) || []) if (SHOWS.includes(k) || LINE_IDS.includes(k) || k === 'metro' || CITY.includes(k)) off.add(k); } catch {}
 const lineOn = l => (!off.has(l) && !off.has('metro')) || S.line === l;
 const trainOn = t => t.key === S.train || (!off.has('trains') && lineOn(t.p.line));
 const stationOn = s => s.id === S.station || (!off.has('stations') && s.lines.some(lineOn));
 function setOff(k) {
-  if (!k) { for (const x of off) if (x !== 'build' && x !== 'metro') off.delete(x); around.whole(); } else if (!off.delete(k)) off.add(k);
+  if (!k) { for (const x of off) if (!CITY.includes(x) && x !== 'metro') off.delete(x); around.whole(); } else if (!off.delete(k)) off.add(k);
   keep('off', JSON.stringify([...off]));
   document.getElementById('setBtn').classList.toggle('cut', off.size > 0);
   // each thing fades by itself, so the page stays still
   applyLine(); lastLab = 0; render();
+  if (WORDS[k]) return words(k, true);
   if (k !== 'build') return;
   if (off.has('build')) { solid(); setTimeout(() => { if (off.has('build')) dress(); }, 400); } else dress();
+}
+// the names of the city, one kind at a time: they fade, and only then does the map stop laying them out
+function words(k, soft) {
+  const none = off.has(k), layers = map.getStyle().layers.filter(l => l.type === 'symbol' && WORDS[k].test(l.id)).map(l => l.id);
+  const show = v => { for (const id of layers) map.setLayoutProperty(id, 'visibility', v); };
+  if (!none) show('visible');
+  for (const id of layers) map.setPaintProperty(id, 'text-opacity', none ? 0 : MapStyle.paintOf(id, theme(), mapType, scene)?.['text-opacity'] ?? 1);
+  if (none && soft) setTimeout(() => { if (off.has(k)) show('none'); }, 400); else if (none) show('none');
 }
 // buildings step back while you ride along; with lit windows they stay whole, or you'd see one house through the next
 const solid = () => {
@@ -481,6 +532,7 @@ function dress() {
   MapStyle.apply(map, theme(), mapType, scene);
   trainGL.night(lit() ? 1 : 0); solid();
   if (off.has('build')) for (const l of ['b3d', 'roofs']) map.setLayoutProperty(l, 'visibility', 'none');
+  for (const k in WORDS) if (off.has(k)) words(k);
   map.setLayerZoomRange('building', 13, off.has('build') ? 24 : 15); // without the 3D ones their outlines stay on the ground
   around.dress();
 }
@@ -526,7 +578,11 @@ const map = new maplibregl.Map({
   maxBounds: [[-10, 38.2], [-8.3, 39.3]], minZoom: 9, keyboard: false,
   hash: 'c', attributionControl: false // the credits are in About, behind our own link
 });
-map.setStyle('style.json', { transformStyle: (_, next) => MapStyle.themed(next, theme(), mapType, M.stations.flatMap(s => s.name.split(' / ')), scene) });
+map.setStyle('style.json', { transformStyle: (_, next) => {
+  const style = MapStyle.themed(next, theme(), mapType, M.stations.flatMap(s => s.name.split(' / ')), scene);
+  for (const l of style.layers) if (l.type === 'symbol' && Object.keys(WORDS).some(k => off.has(k) && WORDS[k].test(l.id))) l.layout.visibility = 'none';
+  return style;
+} });
 dress();
 boot('map');
 // phones drop the graphics of a page left in the background, and the tracks and trains don't come back by themselves
@@ -564,6 +620,12 @@ if (!hasCam) {
 
 const S = { view: 'home', under: 'home', station: null, train: null, follow: false, settle: 0, tz: null, tp: null, line: null, prev: null, pl: false, ret: null, list: 0, all: false, open: null, q: '', userPos: null };
 
+// the two bridges over the river (spans.js)
+const spans = Spans.create({
+  ground: p => ground(p), lit: () => lit(), off: () => off.has('build'),
+  colours: () => { const p = id => MapStyle.paintOf(id, theme(), mapType, scene); return { building: p('b3d')['fill-extrusion-color'], road: p('highway_major_inner')['line-color'], roadEdge: p('highway_major_casing')['line-color'] }; }
+});
+
 // not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
 map.once('style.load', () => { try { start(); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
 map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
@@ -580,6 +642,8 @@ function start() {
     }
   }, firstSym);
   Scene.add(map, bsrc, firstSym);
+  map.addLayer(spans.layer, 'forget');
+  if (spans.works) spans.clear(map, ['highway_motorway_bridge_casing', 'highway_motorway_bridge_inner', 'railway', 'railway_dashline'], ['b3d', 'roofs', 'building']);
 
   map.addSource('tracks', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: LINE_IDS.flatMap(trackParts) } });
   const wz = (...s) => ['interpolate', ['exponential', 2], ['zoom'], ...s];
@@ -728,23 +792,28 @@ const hold = ms => { if (S.follow && S.train) { held = true; holdUntil = perform
 const release = () => { if (press && fly) fly.t0 += performance.now() - press; press = 0; };
 function rideCam(t, dt) {
   if (press) return;
-  const { center, bearing } = trainPose(t), T = performance.now();
-  if (look.key !== t.key) { look = { tb: 148, head: null, key: t.key }; fly = null; }
+  let { center, bearing, high = 0 } = trainPose(t); const T = performance.now();
+  if (look.key !== t.key) { look = { tb: 148, head: null, key: t.key, dz: look.dz || 0 }; fly = null; }
   look.head = look.head === null || RM.matches ? bearing : look.head + wrap(bearing - look.head) * (1 - Math.exp(-dt / 600));
   if (held) {
     if (T < holdUntil) return;
-    held = false; look.tb = wrap(map.getBearing() - look.head); S.settle = 500; S.tz = map.getZoom(); S.tp = map.getPitch(); fly = null;
+    held = false; look.tb = wrap(map.getBearing() - look.head); S.settle = 500; S.tz = map.getZoom() + look.dz; S.tp = map.getPitch(); fly = null;
   }
-  const b = look.head + look.tb;
+  const b = look.head + look.tb, base = S.tz ?? map.getZoom() + look.dz, had = look.dz;
+  // on a bridge over the river: the map is looked at farther ahead and from farther away, so that the bus up there is where it would be on the ground
+  if (high > .5) {
+    const p = (S.tp ?? map.getPitch()) * Math.PI / 180, far = high * Math.tan(p), [x, y] = toXY(center), a = b * Math.PI / 180, d = map.transform.cameraToCenterDistance * MPP / 2 ** base;
+    center = toLL([x + Math.sin(a) * far, y + Math.cos(a) * far]); look.dz = Math.log2(1 + high / Math.cos(p) / d);
+  } else look.dz = 0;
   if (S.settle > 0 && !fly) {
     const c = map.getCenter(), d = distM([c.lng, c.lat], center) / (MPP / 2 ** map.getZoom()) / Math.max(innerWidth, innerHeight);
     fly = { c: [c.lng, c.lat], z: map.getZoom(), p: map.getPitch(), b: map.getBearing(), dip: Math.min(3, Math.log2(1 + d)), pd: map.getPadding(), to: pad4(), t0: T, T: RM.matches ? 0 : S.settle + Math.min(1400, d * 300) };
     S.settle = 0;
   }
-  if (!fly) return map.jumpTo({ center, bearing: b });
+  if (!fly) return map.jumpTo({ center, bearing: b, ...(look.dz || had ? { zoom: map.getZoom() + had - look.dz } : {}) });
   const f = fly.T ? Math.min(1, (T - fly.t0) / fly.T) : 1, e = f < 0.5 ? 4 * f ** 3 : 1 - (2 - 2 * f) ** 3 / 2, mix = (x, y) => x + (y - x) * e;
   const padding = Object.fromEntries(['top', 'bottom', 'left', 'right'].map(k => [k, mix(fly.pd[k] || 0, fly.to[k])]));
-  map.jumpTo({ padding, center: [mix(fly.c[0], center[0]), mix(fly.c[1], center[1])], zoom: mix(fly.z, S.tz ?? fly.z) - fly.dip * Math.sin(Math.PI * e), pitch: mix(fly.p, S.tp ?? fly.p), bearing: fly.b + wrap(b - fly.b) * e });
+  map.jumpTo({ padding, center: [mix(fly.c[0], center[0]), mix(fly.c[1], center[1])], zoom: mix(fly.z, (S.tz ?? fly.z) - look.dz) - fly.dip * Math.sin(Math.PI * e), pitch: mix(fly.p, S.tp ?? fly.p), bearing: fly.b + wrap(b - fly.b) * e });
   if (f === 1) fly = null;
 }
 {
@@ -920,6 +989,8 @@ const ICON = {
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   way: svg('<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5 19 9l-4.5 4.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  globe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17c-5-5-5-12 0-17"/>'),
+  github: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>',
   share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11.5H5v9h14v-9h-1"/>'),
   map: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
   note: svg('<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
@@ -939,6 +1010,7 @@ const ICON = {
   star: svg('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>'),
   ring: svg('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  news: svg('<path d="M10.5 5c.8 4 2.5 5.7 6.5 6.5-4 .8-5.7 2.5-6.5 6.5-.8-4-2.5-5.7-6.5-6.5 4-.8 5.7-2.5 6.5-6.500zM18.5 3v4M16.5 5h4M18.5 17v3M17 18.500h3"/>'),
   // a tick for lines that run as they should
   ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
 };
@@ -954,7 +1026,7 @@ const sheet = Sheet.create({ panel, body, handle, enabled: narrow, onStop: refra
 // the part of the map the sheet or the panel leaves free
 const pad4 = () => narrow() ? { top: bar.offsetTop + 50, bottom: Math.min(sheet.visible || innerHeight * 0.35, innerHeight * 0.6), left: 0, right: 0 } : { top: 0, bottom: 0, left: 304, right: 0 };
 // on a ride the train stays in the middle of what the sheet leaves free
-function reframe() { if (S.follow && S.train) { S.settle = 500; S.tz = map.getZoom(); S.tp = map.getPitch(); fly = null; } }
+function reframe() { if (S.follow && S.train) { S.settle = 500; S.tz = map.getZoom() + (look.dz || 0); S.tp = map.getPitch(); fly = null; } }
 const over = v => v === 'about' || v === 'settings' || v === 'alerts' || v === 'keys' || v === 'push'; // they open on top of a view and close back to it
 // the search box is open. render() turns this into the class `sopen`, once the old view has been put aside
 let seek = false;
@@ -1102,7 +1174,7 @@ function viewHome() {
     ${off.has('metro') && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
     ${saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
     ${Notify.trips.length ? `<h3>${ICON.way}${tr.trips}</h3>${Notify.trips.map(t => { const n = nextOn(t); return `<button class="row" data-station="${esc(t.from)}"><span class="grow">${esc(tripName(t))}</span>${n ? `<span class="muted">${minsTxt(n.wait)}</span>` : ''}${chev}</button>`; }).join('')}` : ''}
-    <div class="more"><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
+    <div class="more"><button data-news>${tr.news.row}</button><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
 }
 function viewLines() {
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));
@@ -1318,11 +1390,12 @@ function renderLine(fresh) {
 
 const KEYS = ['N', 'F', '/', 'Esc', 'W A S D', 'Q E', 'Shift', '+ −', `? | ${/Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'} K`]; // labels in TXT, same order; | stands for "or"
 const FORK = 'https://github.com/Rodaviva29/metrolisboa';
-const PEOPLE = [['José Maria Martins', 'Jose-Maria-Martins'], ['Rodaviva29', 'Rodaviva29']]; // name and GitHub user; the picture is people/<user>.jpg
+const PEOPLE = [['José Maria Martins', 'Jose-Maria-Martins'], ['João Chung', 'Rodaviva29']]; // name and GitHub user; the picture is people/<user>.jpg
+const newsBtn = () => `<button class="ibtn" data-news aria-label="${tr.news.row}" title="${tr.news.row}">${ICON.news}</button>`;
 function viewAbout() {
   const day = now().day, expired = ymd(day) > M.feed.end;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  return `<div class="about"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.about}</h2></div>
+  return `<div class="about"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.about}</h2>${newsBtn()}</div>
     <p class="tag">${tr.tag}</p><p class="lead">${tr.lead}</p>
     ${expired ? `<p class="tell">${tr.expired}</p>` : ''}
     <h3>${tr.howHead}</h3><p>${tr.howText}</p>
@@ -1330,38 +1403,27 @@ function viewAbout() {
     <h3>${tr.dataHead}</h3><p class="fine">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'), link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Terrain Tiles'))}</p><p class="fine">${around.credits()}</p>
     <div class="links">
       <div class="row"><span class="grow">${tr.people}</span><span class="stack">${PEOPLE.map(([n, u]) => `<a href="https://github.com/${u}" target="_blank" rel="noopener" title="${esc(n)}" aria-label="${esc(tr.profile(n))}"><img src="/people/${u.toLowerCase()}.jpg" width="28" height="28" alt=""></a>`).join('')}</span></div>
-      <div class="row"><span class="grow">${tr.source}</span>${[['https://github.com/Jose-Maria-Martins/metrolisboa', 'GitHub'], [FORK, 'Fork']].map(([u, t]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ICON.out}</a>`).join('')}</div></div></div>`;
+      <div class="row"><span class="grow">${tr.source}</span>${[['https://github.com/Jose-Maria-Martins/metrolisboa', 'GitHub'], [FORK, 'Fork']].map(([u, t]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ICON.out}</a>`).join('')}</div>
+      <div class="row"><span class="grow">${tr.licence}</span><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener license">AGPL-3.0${ICON.out}</a></div></div></div>`;
 }
 const viewKeys = () => `<div class="keys"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.keysHead}</h2></div>${KEYS.map((k, i) => `<div><span class="grow">${tr.keys[i]}</span>${k.split(' ').map(x => x === '|' ? `<small>${tr.or}</small>` : `<kbd>${esc(x)}</kbd>`).join('')}</div>`).join('')}</div>`;
 
-// little pictures of the two map types, in the colours of the current theme
-const ROADS = '<path d="M-4 52 52 30l34 14 60-30M52 30 40-4M86 44l10 34" fill="none" stroke="var(--t-road)" stroke-width="5"/>';
-const METRO = '<path d="M14 80 62 40l74 6" fill="none" stroke="var(--A)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="40" r="4.5" fill="var(--surface)" stroke="var(--A)" stroke-width="2.5"/>';
-// a skyline under the sky of each scene
-const SKY = (sky, over, far, near, on) => `<path d="M0 0h100v60H0z" fill="${sky}"/>${over}<path d="M0 60V42h12v-7h13v9h12V30h11v12h14v-8h12v10h13v-6h13v22z" fill="${far}"/><path d="M0 60v-9h18v-6h16v8h15v-7h17v6h16v-8h18v16z" fill="${near}"/>${on ? '<path d="M41 34h2m3 3h2m-31 2h2m49 0h2M22 49h2m4 0h2m24 1h2m31-2h2m4 0h2" stroke="#ffd79a" stroke-width="2"/>' : ''}`;
-const THUMB = {
-  standard: `<path d="M96-4h50v26z" fill="var(--t-park)"/><path d="M-4 60q50 10 76 24H-4z" fill="var(--t-water)"/>${ROADS}${METRO}`,
-  plain: SKY('#e6eaee', '', '#c3c9d1', '#aeb6c0'),
-  auto: SKY('#2b3350', '<path d="M0 0h80L60 60H0z" fill="#f3c08a"/><circle cx="26" cy="22" r="7" fill="#fff3da"/><path d="M75 14a7 7 0 1 0 5 9 6 6 0 0 1-5-9z" fill="#e8ecf6"/>', '#4a5170', '#343a55'),
-  dusk: SKY('#514d80', '<path d="M0 26h100v34H0z" fill="#d98a6a"/><circle cx="66" cy="36" r="8" fill="#ffd9a3"/>', '#5b4654', '#463745', 1),
-  night: SKY('#131724', '<path d="M72 9a7 7 0 1 0 6 10 6 6 0 0 1-6-10z" fill="#e8ecf6"/>', '#2a303d', '#1d222d', 1),
-  snow: SKY('#8fa2ba', '<g fill="#fff"><circle cx="14" cy="12" r="1.6"/><circle cx="34" cy="22" r="1.3"/><circle cx="52" cy="9" r="1.8"/><circle cx="72" cy="19" r="1.4"/><circle cx="88" cy="8" r="1.6"/><circle cx="24" cy="31" r="1.2"/><circle cx="62" cy="28" r="1.3"/></g>', '#e9eef5', '#d3dce8'),
-  rain: SKY('#56626f', '<path d="m16 6-3 9m20-4-3 9m21-15-3 9m22-3-3 9m21-14-3 9M24 24l-3 9m42-7-3 9" stroke="#c4d3e2" stroke-width="1.2" stroke-linecap="round"/>', '#3b444f', '#2d353f', 1),
-  terrain: `<path d="M-4 34Q20 4 48 22t46-8 52 6v60H-4z" fill="var(--t-park)"/><g fill="none" stroke="var(--t-shade)" stroke-width="1.5"><path d="M-4 44Q22 14 48 32t46-8 52 6M-4 54Q24 26 48 42t46-8 52 6M-4 64Q26 40 48 52t46-8 52 6"/></g><path d="M-4 66q50 8 76 18H-4z" fill="var(--t-water)"/>${METRO}`
-};
+// Photos of the map itself for the map types and the scenes, in public/thumbs/. LIKE: the ones that change with the theme
+const LIKE = ['standard', 'terrain', 'plain'];
+const thumb = (k, dark) => `<img src="/thumbs/${k}${LIKE.includes(k) ? dark ? '-dark' : '-light' : ''}.webp" width="360" height="216" alt="" decoding="async">`;
 const BARS = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>'; // dancing, while music plays
 let setTab = 'map'; // which half of Map and settings shows: 'map' or 'ways'
 function viewSettings() {
   const seg = (name, keys, labels, cur, attr = () => '') => `<div class="seg" role="group" aria-label="${name}" style="--n:${keys.length};--i:${keys.indexOf(cur)}">${keys.map((k, i) => `<button data-${attr.key}="${k}"${attr(k)} aria-pressed="${k === cur}">${labels[i]}</button>`).join('')}</div>`;
   const plain = key => Object.assign(() => '', { key }), langAttr = Object.assign(k => ` lang="${TXT[k].code}"`, { key: 'lang' });
-  return `<div class="set"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.settings}</h2></div>
+  return `<div class="set"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.settings}</h2>${newsBtn()}</div>
     <div class="tabs">${seg(tr.settings, ['map', 'ways'], tr.tabs, setTab, plain('tab'))}</div>
     <div class="tab">${setTab === 'ways' ? viewWays() : `
-    <h3>${tr.mapType}</h3><div class="cards" role="group" aria-label="${tr.mapType}">${MAPS.map((k, i) => `<button data-map="${k}" aria-pressed="${k === mapType}"><svg viewBox="0 0 140 80" aria-hidden="true">${THUMB[k]}</svg>${tr.mapTypes[i]}</button>`).join('')}</div>
-    <h3>${tr.sceneHead}</h3><div class="cards small" role="group" aria-label="${tr.sceneHead}">${Scene.ALL.map(k => `<button data-scene="${k}" aria-pressed="${k === scenePick}"><svg viewBox="0 0 100 60" aria-hidden="true">${THUMB[k]}</svg>${tr.scenes[k]}</button>`).join('')}</div>
+    <h3>${tr.mapType}</h3><div class="cards" role="group" aria-label="${tr.mapType}">${MAPS.map((k, i) => `<button data-map="${k}" aria-pressed="${k === mapType}">${thumb(k, theme() === 'dark')}${tr.mapTypes[i]}</button>`).join('')}</div>
+    <h3>${tr.sceneHead}</h3><div class="cards small" role="group" aria-label="${tr.sceneHead}">${Scene.ALL.map(k => `<button data-scene="${k}" aria-pressed="${k === scenePick}">${thumb(k, theme() === 'dark')}${tr.scenes[k]}</button>`).join('')}</div>
     <button class="lead-in" data-tour>${ICON.tour}<span class="grow"><b>${tr.explore}</b><small>${tr.exploreSub}</small></span></button>
     <h3>${tr.musicHead}${Music.on ? BARS : ''}</h3>${seg(tr.musicHead, ['off', ...Music.ALL], ['off', ...Music.ALL].map(k => tr.tunes[k]), Music.on || 'off', plain('tune'))}
-    <h3>${tr.onMap}</h3><button class="sw" role="switch" data-show="build" aria-checked="${!off.has('build')}"><span class="grow">${tr.shows.build}</span><i></i></button>
+    <h3>${tr.onMap}</h3>${CITY.map(k => `<button class="sw" role="switch" data-show="${k}" aria-checked="${!off.has(k)}"><span class="grow">${tr.shows[k]}</span><i></i></button>`).join('')}
     <h3>${tr.theme}</h3>${seg(tr.theme, THEMES, tr.themes, themePick, plain('theme'))}
     <h3>${tr.language}</h3>${seg(tr.language, ['pt', 'en'], ['Português', 'English'], lang, langAttr)}
     ${Feel.can ? `<button class="sw buzz" role="switch" data-buzz aria-checked="${Feel.on}"><span class="grow">${tr.buzz}</span><i></i></button>` : ''}
@@ -1371,7 +1433,7 @@ function viewSettings() {
 // the metro and what else runs in the city: each can be turned on, and what it shows chosen
 function viewWays() {
   const all = !off.has('metro'), sw = (k, cls, label, dis = '') => `<button class="sw ${cls}" role="switch" data-show="${k}" aria-checked="${!off.has(k) && !dis}"${dis}>${label}<i></i></button>`;
-  const some = [...off].some(k => k !== 'build' && k !== 'metro') || around.partial();
+  const some = [...off].some(k => !CITY.includes(k) && k !== 'metro') || around.partial();
   return `<div class="shows"><h3>${tr.onMap}</h3><button class="all" data-show=""${some ? '' : ' disabled'}>${tr.showAll}</button></div>
     ${sw('metro', 'mode', `<span class="ar-key metro" aria-hidden="true"></span><span class="grow">Metro<small>${tr.metroWhat}</small></span>`)}
     ${all ? `${SHOWS.map(k => sw(k, 'sub part', `<span class="grow">${tr.shows[k]}</span>`, (k === 'colours' && off.has('tracks')) || (k === 'names' && off.has('stations')) ? ' disabled' : '')).join('')}
@@ -1387,33 +1449,67 @@ const nextOn = t => { const [leg] = wayOf(t); return leg && departures(t.from).f
 const daysTxt = d => d === '0123456' ? tr.everyDay : d === '12345' ? tr.weekdays : d === '06' ? tr.weekend : [...d].sort((a, b) => (a || 7) - (b || 7)).map(x => tr.dayNames[x].slice(0, 3)).join(', ');
 const leadPush = () => `<button class="lead-in" data-go="push">${ICON.ring}<span class="grow"><b>${tr.pushHead}</b><small>${tr.pushSub}</small></span>${chev}</button>`;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-let draft = null; // the trip being written: { i: its place in the list or -1, from, to, days, at: '08:30', before }
-function viewPush() {
-  const st = Notify.state;
-  const lines = around.linesNear(), G = Notify.gira, B = Notify.buses, slot = (k, x) => `<div class="slot" data-k="${k}">${x}</div>`;
-  const pick = k => k === 'line' ? `<button data-drop="line" aria-haspopup="listbox" aria-expanded="${menu?.of === 'line'}"><small>${tr.busLine}</small><span class="grow">${esc(around.busName(draft.line).replace(/^\d+ · /, ''))}</span>${around.sign(draft.line)}${ICON.drop}</button>` : `<button data-drop="${k}" aria-haspopup="listbox" aria-expanded="${menu?.of === k}"><small>${tr[k === 'to' ? 'dest' : k]}</small><span class="grow">${esc(ST[draft[k]].name)}</span>${ST[draft[k]].lines.map(badge).join('')}${ICON.drop}</button>`;
-  const form = () => `<div class="draft"><div class="od">${pick('from')}${pick(draft.bus ? 'line' : 'to')}</div>
-      <div class="field"><span>${tr.when}</span><div class="time"><input type="time" data-d="at" value="${draft.at}" aria-label="${tr.when}" required><button data-drop="at" aria-haspopup="listbox" aria-expanded="${menu?.of === 'at'}" aria-label="${tr.times}">${ICON.clock}</button></div></div>
-      <div class="field"><div class="hd"><span>${tr.days}</span>${[['12345', tr.weekdays], ['06', tr.weekend], ['0123456', tr.allDays]].map(([d, t]) => `<button data-days="${d}" aria-pressed="${draft.days === d}">${t}</button>`).join('')}</div>
-        <div class="week" role="group" aria-label="${tr.days}">${WEEK.map((d, i) => { const has = x => x !== undefined && draft.days.includes(x); return `<button data-day="${d}" class="${has(d) && has(WEEK[i - 1]) ? 'l' : ''}${has(d) && has(WEEK[i + 1]) ? 'r' : ''}" aria-pressed="${has(d)}" aria-label="${tr.dayNames[d]}">${tr.dayNames[d].slice(0, 3)}</button>`; }).join('')}</div></div>
-      ${draft.bus ? '' : `<div class="field"><span>${tr.tell}</span><div class="seg" role="group" aria-label="${tr.tell}" style="--n:5;--i:${Notify.BEFORE.indexOf(draft.before)}">${Notify.BEFORE.map((b, i) => `<button data-before="${b}" aria-pressed="${b === draft.before}"${i ? ` aria-label="${tr.ahead(tr.aheads[i].replace(/m$/, 'min'))}"` : ''}>${tr.aheads[i]}</button>`).join('')}</div></div>`}
-      <div class="acts"><button class="btn main" data-trip="save"${draftOk() ? '' : ' disabled'}>${tr.saveTrip}</button><button class="btn" data-trip="cancel">${tr.cancel}</button>${draft.i >= 0 ? `<button class="btn sq bin" data-trip="remove" aria-label="${tr.removeTrip}" title="${tr.removeTrip}">${ICON.bin}</button>` : ''}</div></div>`;
-  return `<div class="set push"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.pushHead}</h2></div>
-    ${st === 'install' ? `<div class="how"><p>${tr.install}</p><ol>${tr.installSteps.map(s => `<li>${s}</li>`).join('')}</ol></div>`
-      : `<button class="sw" role="switch" data-push aria-checked="${Notify.on}"${st === 'none' || st === 'busy' ? ' disabled' : ''}><span class="grow">${tr.pushOn}</span><i></i></button><div role="status">${tr.pushNote[st] ? `<p class="note">${tr.pushNote[st]}</p>` : ''}</div>
-    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushLines}</h3><div class="picks" role="group" aria-label="${tr.pushLines}">${LINE_IDS.map(l => `<button data-tell="${l}" aria-pressed="${Notify.lines.includes(l)}" aria-label="${esc(tr.pushLine(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div></div>
-    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushBuses}</h3><button class="sw mode" role="switch" data-tell-bus aria-checked="${!!B}"><span class="grow">${tr.pushBus}<small>${tr.pushBusSub}</small></span><i></i></button>
-      <div class="ar-rest${B ? ' on' : ''}"><div><div class="tags">${(B?.lines || []).map(l => `<button data-bus-line="${l}" aria-label="${tr.dropLine(l)}">${around.sign(l)}${ICON.x}</button>`).join('') || `<span>${tr.allBuses}</span>`}${(B?.lines.length || 0) < Notify.FULL ? `<button data-drop="busline" aria-haspopup="listbox" aria-expanded="${menu?.of === 'busline'}">${ICON.plus}${tr.addLine}</button>` : ''}</div></div></div>
-      <p class="note">${tr.pushCarris}</p></div>
-    <div class="wants"${Notify.on ? '' : ' inert'}><h3>${tr.pushGira}</h3>${Notify.DOCK.map(k => `<button class="sw mode" role="switch" data-tell-dock="${k}" aria-checked="${G.tell.includes(k)}"><span class="grow">${tr.pushDock[k][0]}<small>${tr.pushDock[k][1]}</small></span><i></i></button>`).join('')}
-      ${slot('note:dock', `<p class="note">${G.stations.length ? tr.dockHours : tr.dockNote}</p>`)}${G.stations.map((id, i) => slot('dock:' + i, `<div class="row watch"><button class="grow" data-open-dock="${id}">${around.dockName(id)}</button><button class="ibtn" data-unwatch="${id}" aria-label="${esc(tr.dropDock(around.dockName(id)))}">${ICON.x}</button></div>`)).join('')}
-      ${slot('dock:-1', G.stations.length < Notify.FULL ? `<button class="row add" data-drop="rack" aria-haspopup="listbox" aria-expanded="${menu?.of === 'rack'}">${ICON.plus}<span class="grow">${tr.addDock}</span></button>` : '')}</div>`}
-    <h3>${tr.trips}</h3>${[['note:trip', Notify.trips.length || Notify.rides.length || draft ? '' : `<p class="note">${tr.tripsNote}</p>`],
-      ...Notify.trips.map((t, i) => ['trip:' + i, draft && !draft.bus && draft.i === i ? form() : `<button class="row trip" data-trip="${i}"><span class="grow">${esc(tripName(t))}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}${t.before ? ' · ' + tr.ahead(tr.aheads[Notify.BEFORE.indexOf(t.before)]) : ''}</small></span><span class="chip">${[...new Set(wayOf(t).map(l => l.line))].map(badge).join('')}</span>${chev}</button>`]),
-      ...Notify.rides.map((t, i) => ['ride:' + i, draft?.bus && draft.i === i ? form() : `<button class="row trip" data-trip="ride:${i}"><span class="grow">${esc(ST[t.from]?.name)}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}</small></span><span class="chip">${around.sign(t.line)}</span>${chev}</button>`]),
-      ['trip:-1', draft && !draft.bus && draft.i === -1 ? form() : Notify.trips.length < 10 ? `<button class="row add" data-trip="-1">${ICON.plus}<span class="grow">${tr.addTrip}</span></button>` : ''],
-      ['ride:-1', draft?.bus && draft.i === -1 ? form() : Notify.rides.length < 10 && lines ? `<button class="row add" data-trip="ride:-1">${ICON.plus}<span class="grow">${tr.addRide}</span></button>` : '']].map(x => slot(...x)).join('')}</div>`;
+let draft = null; // the reminder being written: { i: its place in its list or -1, days, at: '08:30', before } and from and to for a trip, bus, from and line for a bus, or dock for a Gira station
+let pushTab = 'metro'; // which part of Notifications shows: 'metro', 'buses' or 'gira'
+const kindOf = d => 'dock' in d ? 'check' : d.bus ? 'ride' : 'trip', TAB_OF = { trip: 'metro', ride: 'buses', check: 'gira' };
+// days of the week. way: whose hours they are, or none for the reminder being written
+function dayPick(days, way = '') {
+  const w = way && ` data-way="${way}"`;
+  return `<div class="field"><div class="hd"><span>${tr.days}</span>${[['12345', tr.weekdays], ['06', tr.weekend], ['0123456', tr.allDays]].map(([d, t]) => `<button data-days="${d}"${w} aria-pressed="${days === d}">${t}</button>`).join('')}</div>
+        <div class="week" role="group" aria-label="${tr.days}">${WEEK.map((d, i) => { const has = x => x !== undefined && days.includes(x); return `<button data-day="${d}"${w} class="${has(d) && has(WEEK[i - 1]) ? 'l' : ''}${has(d) && has(WEEK[i + 1]) ? 'r' : ''}" aria-pressed="${has(d)}" aria-label="${tr.dayNames[d]}">${tr.dayNames[d].slice(0, 3)}</button>`; }).join('')}</div></div>`;
 }
+function pickDays(way, f) { const days = f(way ? Notify.hours[way].days : draft.days); if (!way) draft.days = days; else if (days) return Notify.hour(way, { days }); render(); }
+const timePick = (of, at, label, attr) => `<div class="field"><span>${label}</span><div class="time"><input type="time" ${attr} value="${at}" aria-label="${label}" required><button data-drop="${of}" aria-haspopup="listbox" aria-expanded="${menu?.of === of}" aria-label="${tr.times}">${ICON.clock}</button></div></div>`;
+// the hours to be told in, for one kind
+function viewHours(way) {
+  const h = Notify.hours[way], { from, to, days } = h || Notify.DAYTIME, at = m => hhmm(m * 60);
+  return `<button class="sw mode" role="switch" data-hours="${way}" aria-checked="${!!h}"><span class="grow">${tr.hours}<small>${h ? `${at(from)} – ${at(to)} · ${daysTxt(days)}` : tr.anyTime}</small></span><i></i></button>
+      <div class="ar-rest${h ? ' on' : ''}"><div><div class="draft hours"><div class="span">${timePick(way + ':from', at(from), tr.hoursFrom, `data-hour="${way}:from"`)}${timePick(way + ':to', at(to), tr.hoursTo, `data-hour="${way}:to"`)}</div>${dayPick(days, way)}</div></div></div>`;
+}
+function viewPush() {
+  const st = Notify.state, ok = st !== 'install', slot = (k, x) => `<div class="slot" data-k="${k}">${x}</div>`, wants = x => ok ? `<div class="wants"${Notify.on ? '' : ' inert'}>${x}</div>` : '';
+  const pick = k => k === 'line' ? `<button data-drop="line" aria-haspopup="listbox" aria-expanded="${menu?.of === 'line'}"><small>${tr.busLine}</small><span class="grow">${esc(around.busName(draft.line).replace(/^\d+ · /, ''))}</span>${around.sign(draft.line)}${ICON.drop}</button>`
+    : k === 'dock' ? `<button data-drop="dock" aria-haspopup="listbox" aria-expanded="${menu?.of === 'dock'}"><small>${tr.rack}</small><span class="grow">${around.dockName(draft.dock)}</span>${ICON.drop}</button>`
+    : `<button data-drop="${k}" aria-haspopup="listbox" aria-expanded="${menu?.of === k}"><small>${tr[k === 'to' ? 'dest' : k]}</small><span class="grow">${esc(ST[draft[k]].name)}</span>${ST[draft[k]].lines.map(badge).join('')}${ICON.drop}</button>`;
+  const form = kind => `<div class="draft"><div class="od ${kind}">${{ trip: ['from', 'to'], ride: ['from', 'line'], check: ['dock'] }[kind].map(pick).join('')}</div>
+      ${timePick('at', draft.at, kind === 'trip' ? tr.when : tr.at, 'data-d="at"')}
+      ${dayPick(draft.days)}
+      ${kind !== 'trip' ? '' : `<div class="field"><span>${tr.tell}</span><div class="seg" role="group" aria-label="${tr.tell}" style="--n:5;--i:${Notify.BEFORE.indexOf(draft.before)}">${Notify.BEFORE.map((b, i) => `<button data-before="${b}" aria-pressed="${b === draft.before}"${i ? ` aria-label="${tr.ahead(tr.aheads[i].replace(/m$/, 'min'))}"` : ''}>${tr.aheads[i]}</button>`).join('')}</div></div>`}
+      <div class="acts"><button class="btn main" data-trip="save"${draftOk() ? '' : ' disabled'}>${tr.saveTrip}</button><button class="btn" data-trip="cancel">${tr.cancel}</button>${draft.i >= 0 ? `<button class="btn sq bin" data-trip="remove" aria-label="${kind === 'trip' ? tr.removeTrip : tr.removeOne}" title="${kind === 'trip' ? tr.removeTrip : tr.removeOne}">${ICON.bin}</button>` : ''}</div></div>`;
+  // the reminders of one kind, each opening into its form, and the button that adds one
+  const list = (kind, all, name, after, note, add, more = '') => {
+    const open = i => draft && kindOf(draft) === kind && draft.i === i;
+    return [['note:' + kind, all.length || open(-1) ? '' : `<p class="note">${note}</p>`],
+      ...all.map((t, i) => [`${kind}:${i}`, open(i) ? form(kind) : `<button class="row trip" data-trip="${kind}:${i}"><span class="grow">${name(t)}<small>${daysTxt(t.days)} · ${hhmm(t.at * 60)}${t.before ? ' · ' + tr.ahead(tr.aheads[Notify.BEFORE.indexOf(t.before)]) : ''}</small></span>${after(t)}${chev}</button>`]),
+      [kind + ':-1', open(-1) ? form(kind) : all.length < 10 && add ? `<button class="row add" data-trip="${kind}:-1">${ICON.plus}<span class="grow">${add}</span></button>` : '']].map(x => slot(...x)).join('');
+  };
+  const chip = x => `<span class="chip">${x}</span>`;
+  const part = {
+    metro: () => wants(`<h3>${tr.pushLines}</h3><div class="picks" role="group" aria-label="${tr.pushLines}">${LINE_IDS.map(l => `<button data-tell="${l}" aria-pressed="${Notify.lines.includes(l)}" aria-label="${esc(tr.pushLine(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div>
+      <button class="sw mode" role="switch" data-tell-good aria-checked="${Notify.good}"><span class="grow">${tr.pushGood[0]}<small>${tr.pushGood[1]}</small></span><i></i></button>${viewHours('metro')}`)
+      + `<h3>${tr.trips}</h3>${list('trip', Notify.trips, t => esc(tripName(t)), t => chip([...new Set(wayOf(t).map(l => l.line))].map(badge).join('')), tr.tripsNote, tr.addTrip)}`,
+    buses: () => {
+      const B = Notify.buses;
+      return wants(`<h3>${tr.around.noticesHead}</h3><button class="sw mode" role="switch" data-tell-bus aria-checked="${!!B}"><span class="grow">${tr.pushBus}<small>${tr.pushBusSub}</small></span><i></i></button>
+      <div class="ar-rest${B ? ' on' : ''}"><div><div class="tags">${(B?.lines || []).map(l => `<button data-bus-line="${l}" aria-label="${tr.dropLine(l)}">${around.sign(l)}${ICON.x}</button>`).join('') || `<span>${tr.allBuses}</span>`}${(B?.lines.length || 0) < Notify.FULL ? `<button data-drop="busline" aria-haspopup="listbox" aria-expanded="${menu?.of === 'busline'}">${ICON.plus}${tr.addLine}</button>` : ''}</div>${viewHours('buses')}</div></div>
+      <p class="note">${tr.pushCarris}</p>`) + `<h3>${tr.ridesHead}</h3>${list('ride', Notify.rides, t => esc(ST[t.from]?.name), t => chip(around.sign(t.line)), tr.ridesNote, around.linesNear() && tr.addRide)}`;
+    },
+    gira: () => {
+      const G = Notify.gira;
+      return wants(`<h3>${tr.dockHead}</h3>${slot('note:dock', `<p class="note">${G.stations.length ? tr.dockHours : tr.dockNote}</p>`)}${G.stations.map((id, i) => slot('dock:' + i, `<div class="row watch"><button class="grow" data-open-dock="${id}">${around.dockName(id)}</button><button class="ibtn" data-unwatch="${id}" aria-label="${esc(tr.dropDock(around.dockName(id)))}">${ICON.x}</button></div>`)).join('')}
+      ${slot('dock:-1', G.stations.length < Notify.FULL ? `<button class="row add" data-drop="rack" aria-haspopup="listbox" aria-expanded="${menu?.of === 'rack'}">${ICON.plus}<span class="grow">${tr.addDock}</span></button>` : '')}
+      <h3>${tr.pushGira}</h3>${Notify.DOCK.map(k => `<button class="sw" role="switch" data-tell-dock="${k}" aria-checked="${G.tell.includes(k)}"><span class="grow">${tr.pushDock[k]}</span><i></i></button>`).join('')}${viewHours('gira')}`)
+      + `<h3>${tr.checks}</h3>${list('check', Notify.checks, t => around.dockName(t.station), () => '', tr.checksNote, around.dockList().length && tr.addCheck)}`;
+    }
+  };
+  return `<div class="set push"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.pushHead}</h2></div>
+    ${ok ? `<button class="sw" role="switch" data-push aria-checked="${Notify.on}"${st === 'none' || st === 'busy' ? ' disabled' : ''}><span class="grow">${tr.pushOn}</span><i></i></button><div role="status">${tr.pushNote[st] ? `<p class="note">${tr.pushNote[st]}</p>` : ''}</div>`
+      : ''}
+    <div>${Install.view(tr.get)}</div>
+    <div class="tabs even"><div class="seg" role="group" aria-label="${tr.pushHead}" style="--n:3;--i:${PUSH_TABS.indexOf(pushTab)}">${PUSH_TABS.map((k, i) => `<button data-push-tab="${k}" aria-pressed="${k === pushTab}">${tr.pushTabs[i]}</button>`).join('')}</div></div>
+    <div class="tab">${part[pushTab]()}</div></div>`;
+}
+const PUSH_TABS = ['metro', 'buses', 'gira'];
 // a list to pick from, next to the button that opens it. It lives outside the panel, which would cut it. of: what it is for
 let menu = null;
 function closeMenu(back) {
@@ -1458,6 +1554,8 @@ function drop(btn) {
   const of = btn.dataset.drop;
   if (menu?.of === of) return closeMenu(true);
   if (of === 'at') return openMenu(btn, of, Array.from({ length: 77 }, (_, i) => [hhmm(21600 + i * 900)]).map(([t]) => [t, t]), draft.at, t => { draft.at = body.querySelector('[data-d=at]').value = t; render(); }); // 06:00 to 01:00
+  if (of.includes(':')) { const [way, end] = of.split(':'); return openMenu(btn, of, Array.from({ length: 48 }, (_, i) => hhmm(i * 1800)).map(t => [t, t]), hhmm(Notify.hours[way][end] * 60), t => { body.querySelector(`[data-hour="${of}"]`).value = t; Notify.hour(way, { [end]: minOf(t) }); }); }
+  if (of === 'dock') return openMenu(btn, of, around.dockList().map(([id, name]) => [id, name, `<small>${id}</small>`]), draft.dock, id => { draft.dock = id; render(); });
   const lines = around.linesNear() || {}, busItem = l => [l, around.busName(l), ''];
   if (of === 'busline') return openMenu(btn, of, [...new Set(Object.values(lines).flat())].sort().filter(l => !Notify.buses.lines.includes(l)).map(busItem), '', l => Notify.busLine(l));
   if (of === 'rack') return openMenu(btn, of, around.dockList().filter(s => !Notify.gira.stations.includes(s[0])).map(([id, name]) => [id, name, `<small>${id}</small>`]), '', id => reslot(() => Notify.dock(id)));
@@ -1472,7 +1570,8 @@ function drop(btn) {
 document.addEventListener('pointerdown', e => { if (menu && !menu.el.contains(e.target) && !menu.btn.contains(e.target)) closeMenu(); }, true);
 addEventListener('resize', () => closeMenu());
 body.addEventListener('scroll', () => closeMenu(), { passive: true });
-const draftOk = () => (draft.bus ? draft.line : draft.from !== draft.to) && draft.days && /^\d\d:\d\d$/.test(draft.at);
+const minOf = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const draftOk = () => ('dock' in draft ? draft.dock : draft.bus ? draft.line : draft.from !== draft.to) && draft.days && /^\d\d:\d\d$/.test(draft.at);
 function newDraft(i, from = savedIds[0] || S.near || 'RA') {
   const t = Notify.trips[i];
   return t ? { ...t, i, at: hhmm(t.at * 60) } : { i: -1, from, to: from === 'BC' ? 'SA' : 'BC', days: '12345', at: '08:30', before: 15 };
@@ -1481,6 +1580,10 @@ function newDraft(i, from = savedIds[0] || S.near || 'RA') {
 function newRide(i) {
   const t = Notify.rides[i], lines = around.linesNear() || {}, from = [S.station, savedIds[0], S.near, 'CM'].find(id => lines[id]);
   return t ? { ...t, bus: true, i, at: hhmm(t.at * 60) } : { bus: true, i: -1, from, line: lines[from][0], days: '12345', at: '08:30', before: 0 };
+}
+function newCheck(i) {
+  const t = Notify.checks[i];
+  return t ? { dock: t.station, days: t.days, i, at: hhmm(t.at * 60), before: 0 } : { dock: Notify.gira.stations[0] || around.dockList()[0]?.[0], i: -1, days: '12345', at: '08:30', before: 0 };
 }
 // a trip opens into its form and shuts again: each place in the list (.slot) grows or shrinks to what it holds now,
 // while the old content fades into the new. gone: the one that is taken away, as in its data-k: the ones after it move up
@@ -1516,23 +1619,27 @@ function reslot(change, gone = '') {
   if (lost) { const el = document.createElement('div'); el.className = 'slot'; now.find(x => x.dataset.k === gone || x.dataset.k === kind + ':-1').before(el); slide(el, lost[0], 0, lost[2], () => el.remove()); }
 }
 function tripDo(what) {
-  if (what === 'save') {
-    if (!draftOk()) return;
-    if (draft.bus) { const { i, from, line, days, at } = draft, [h, m] = at.split(':').map(Number); reslot(() => { draft = null; Notify.ride(i, { from, line, days, at: h * 60 + m }); }); return needPush(); }
-    const { i, from, to, days, before, at } = draft, [h, m] = at.split(':').map(Number);
-    reslot(() => { draft = null; Notify.trip(i, { from, to, days, before, at: h * 60 + m }); });
-    needPush();
-  } else if (what === 'remove') { const { i, bus } = draft; reslot(() => { draft = null; if (bus) Notify.ride(i); else Notify.trip(i); }, (bus ? 'ride:' : 'trip:') + i); }
-  else reslot(() => { draft = what === 'cancel' ? null : what.startsWith('ride:') ? newRide(+what.slice(5)) : newDraft(+what); });
+  if (what === 'cancel') return reslot(() => { draft = null; });
+  if (what !== 'save' && what !== 'remove') { const [kind, i] = what.split(':'); return reslot(() => { draft = { trip: newDraft, ride: newRide, check: newCheck }[kind](+i); }); }
+  const kind = kindOf(draft), { i, from, to, line, dock, days, before } = draft;
+  if (what === 'remove') return reslot(() => { draft = null; Notify[kind](i); }, `${kind}:${i}`);
+  if (!draftOk()) return;
+  const at = minOf(draft.at), t = { trip: { from, to, days, before, at }, ride: { from, line, days, at }, check: { station: dock, days, at } }[kind];
+  reslot(() => { draft = null; Notify[kind](i, t); });
+  needPush();
 }
+const fadeTab = () => { if (!RM.matches) body.querySelector('.tab').animate({ opacity: [0, 1] }, { duration: 220, easing: 'ease-out' }); };
 function needPush() { if (Notify.can && !Notify.on && Notify.state !== 'denied') Notify.toggle(); } // a reminder needs them
 // the bell of a Gira station. Where notifications can't work, their page says why
 function bell(id) {
   Notify.dock(id); render();
   if (!Notify.gira.stations.includes(id)) return;
-  if (!Notify.can || Notify.state === 'denied') openOver('push'); else needPush();
+  if (!Notify.can || Notify.state === 'denied') { pushTab = 'gira'; openOver('push'); } else needPush();
 }
-for (const e of ['input', 'change']) body.addEventListener(e, ({ target }) => { if (draft && target.dataset?.d) { draft[target.dataset.d] = target.value; render(); } });
+for (const e of ['input', 'change']) body.addEventListener(e, ({ target }) => {
+  if (draft && target.dataset?.d) { draft[target.dataset.d] = target.value; render(); }
+  else if (target.dataset?.hour && e === 'change' && /^\d\d:\d\d$/.test(target.value)) { const [way, end] = target.dataset.hour.split(':'); Notify.hour(way, { [end]: minOf(target.value) }); }
+});
 
 // how much taller the notices end up once they have finished opening and closing
 const unfolding = () => [...body.querySelectorAll('.notice')].reduce((sum, n) => {
@@ -1622,11 +1729,28 @@ function restore() {
 // ---------- actions ----------
 // the camera to a station. flyTo takes as long as the way is far, which from close by is a jump, so there it glides instead
 function approach(s) {
-  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(z, s.zoom || 15.8);
+  const z = map.getZoom(), pad = pad4(), p = map.project([s.lon, s.lat]), zoom = Math.max(Math.min(z, 18), 15.8);
   const far = Math.hypot(p.x - (innerWidth + pad.left - pad.right) / 2, p.y - (innerHeight + pad.top - pad.bottom) / 2) / Math.max(innerWidth, innerHeight);
   const to = { center: [s.lon, s.lat], zoom, padding: pad, essential: true };
   if (far > 1.2 || zoom - z > 2) map.flyTo(mo({ ...to, speed: 1.4 }));
   else map.easeTo(mo({ ...to, duration: 900 + 500 * Math.min(1, far + (zoom - z) / 2), easing: x => x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2 }));
+}
+// the camera to a Gira station: so close that its `wide` metres fill what the panel leaves free, and tilted, as on a ride
+function approachDock(id, { lon, lat, wide, spot }) {
+  const pad = pad4(), across = Math.min((innerWidth - pad.left - pad.right) * (narrow() ? 0.94 : 0.62), (innerHeight - pad.top - pad.bottom) * 1.4);
+  const zoom = Math.min(21.4, Math.log2(40075016.686 * Math.cos(lat * Math.PI / 180) / 512 * across / wide)), to = { zoom, pitch: 60, padding: pad, essential: true }, known = spot(), center = known?.at || [lon, lat];
+  // seen from an end the first bike hides the others, so the map turns, no more than it has to
+  const turned = row => { const b = map.getBearing(), d = wrap((b - row) * 2) / 2; return Math.abs(d) < 50 ? b + (d < 0 ? -1 : 1) * (62 - Math.abs(d)) : b; };
+  map.flyTo(mo({ ...to, center, bearing: known ? turned(known.row) : map.getBearing(), speed: 1.6 }));
+  if (known) return;
+  // it stands a few metres from its point, beside the street or the tracks, which is known once they are on the map
+  const settle = tries => {
+    if (S.view !== 'dock' || S.dock !== id || !tries) return;
+    if (map.isMoving()) return setTimeout(settle, 100, tries - 1);
+    if (Math.abs(map.getZoom() - zoom) > 0.01 || distM(map.getCenter().toArray(), center) > 0.5) return; // somebody moved the map
+    const at = spot(); if (at) map.easeTo(mo({ ...to, center: at.at, bearing: turned(at.row), duration: 900 })); else setTimeout(settle, 100, tries - 1);
+  };
+  settle(100);
 }
 function openStation(id, fly) {
   S.ret = S.view === 'line' ? S.line : S.view === 'train' ? S.ret : null;
@@ -1645,12 +1769,12 @@ function openTrain(key, follow) {
 }
 // the page of Carris, Carris Metropolitana or Gira, with what is near
 function openNet(k) { goHome(true); S.view = 'net'; S.net = k; render(); }
-// a Gira station (around.js); `at`: where the camera goes, when it wasn't tapped on the map
+// a Gira station (around.js); `at`: where it is and how wide
 function openDock(id, at) {
   if (S.view !== 'dock') { S.prev = S.view === 'station' ? S.station : null; S.inNet = S.view === 'net'; }
   clearQ(); S.view = 'dock'; S.dock = id; S.follow = false; S.train = null; S.pl = false;
   render();
-  if (at) approach(at);
+  if (at) approachDock(id, at);
 }
 // leaving a ride: the camera backs away from the train and looks straight down, with north up
 function overview(key) {
@@ -1664,7 +1788,7 @@ function toggleFollow() {
   else { S.follow = true; S.settle = 1000; }
   render();
 }
-function openOver(v, trip = null, open = null) { if (v === 'alerts') { S.open = open; around.unfold(open); } draft = trip; if (!over(S.view)) S.under = S.view; clearQ(); S.view = v; render(); }
+function openOver(v, trip = null, open = null) { if (v === 'alerts') { S.open = open; around.unfold(open); } draft = trip; if (trip) pushTab = TAB_OF[kindOf(trip)]; if (!over(S.view)) S.under = S.view; clearQ(); S.view = v; render(); }
 function closeOver() { S.view = S.under; render(); }
 const toggleOver = v => S.view === v ? closeOver() : openOver(v);
 function goLines() { goHome(true); S.view = 'lines'; render(); }
@@ -1682,13 +1806,14 @@ function keepRiding(back) {
   S.train = key; S.follow = true; render();
 }
 function leaveTrain(riding = false) {
-  const rode = S.follow && !riding && S.train;
+  const rode = S.follow && !riding && S.train, close = S.view === 'dock' && map.getZoom() > 18;
   if ((S.view === 'train' || S.view === 'dock') && S.prev) openStation(S.prev, false);
   else if ((S.view === 'train' || S.view === 'dock') && S.inNet) openNet(S.net);
   else if ((S.view === 'train' && S.pl) || (S.view === 'station' && S.ret)) pickLine(S.view === 'train' ? S.line : S.ret, riding, S.list);
   else if (S.view === 'line' && S.list) goLines();
   else goHome();
   if (rode && S.view !== 'line') overview(rode); // a line is shown whole instead
+  if (close) map.easeTo(mo({ zoom: 17, padding: pad4(), duration: 1200, essential: true })); // the street again, not an empty pavement
 }
 // how much of each line's track is seen, and of its colour: kept per line on the map, so they can fade
 const SEEN = ['number', ['feature-state', 'seen'], 1], INKED = ['number', ['feature-state', 'inked'], 1];
@@ -1784,6 +1909,7 @@ body.addEventListener('click', e => {
   if (b.dataset.line) { pickLine(b.dataset.line, false, S.view === 'lines' ? 1 : 0); if (b.dataset.from) fitLine(b.dataset.line, b.dataset.from, b.dataset.to); }
   else if (b.dataset.go === 'lines') goLines();
   else if (b.dataset.net) openNet(b.dataset.net);
+  else if ('news' in b.dataset) news.open();
   else if ('ways' in b.dataset) { setTab = 'ways'; openOver('settings'); }
   else if (b.dataset.go) {
     openOver(b.dataset.go, null, b.dataset.open);
@@ -1801,23 +1927,27 @@ body.addEventListener('click', e => {
   else if ('save' in b.dataset) toggleSaved(S.station);
   else if ('back' in b.dataset) goBack();
   else if ('push' in b.dataset) Notify.toggle();
+  else if (b.dataset.install) Install.act(b.dataset.install);
   else if (b.dataset.tell) Notify.line(b.dataset.tell);
   else if ('tellBus' in b.dataset) { Notify.tellBuses(); render(); }
   else if (b.dataset.busLine) Notify.busLine(b.dataset.busLine);
   else if (b.dataset.tellDock) Notify.tellDock(b.dataset.tellDock);
+  else if ('tellGood' in b.dataset) Notify.tellGood();
+  else if (b.dataset.hours) { closeMenu(); Notify.hour(b.dataset.hours); }
+  else if (b.dataset.pushTab) { if (pushTab !== b.dataset.pushTab) { stopSlides(); closeMenu(); draft = null; pushTab = b.dataset.pushTab; render(); body.scrollTop = 0; layout(); fadeTab(); } }
   else if (b.dataset.unwatch) { const id = b.dataset.unwatch; reslot(() => Notify.dock(id), 'dock:' + Notify.gira.stations.indexOf(id)); }
   else if (b.dataset.openDock) around.goDock(b.dataset.openDock);
   else if (b.dataset.bell) bell(b.dataset.bell);
   else if (b.dataset.trip) tripDo(b.dataset.trip);
   else if ('fromHere' in b.dataset) openOver('push', newDraft(-1, S.station));
   else if (b.dataset.drop) drop(b);
-  else if (b.dataset.days) { draft.days = b.dataset.days; render(); }
-  else if (b.dataset.day) { draft.days = [...'0123456'].filter(d => draft.days.includes(d) !== (d === b.dataset.day)).join(''); render(); }
+  else if (b.dataset.days) pickDays(b.dataset.way, () => b.dataset.days);
+  else if (b.dataset.day) pickDays(b.dataset.way, days => [...'0123456'].filter(d => days.includes(d) !== (d === b.dataset.day)).join(''));
   else if (b.dataset.before) { draft.before = +b.dataset.before; render(); }
   else if ('show' in b.dataset) setOff(b.dataset.show);
   else if (b.dataset.lang) setLang(b.dataset.lang);
   else if (b.dataset.scene) setScene(b.dataset.scene);
-  else if (b.dataset.tab) { if (setTab !== b.dataset.tab) { setTab = b.dataset.tab; render(); body.scrollTop = 0; if (!RM.matches) body.querySelector('.tab').animate({ opacity: [0, 1] }, { duration: 220, easing: 'ease-out' }); } }
+  else if (b.dataset.tab) { if (setTab !== b.dataset.tab) { setTab = b.dataset.tab; render(); body.scrollTop = 0; fadeTab(); } }
   else if ('tour' in b.dataset) tour.start();
   else if ('buzz' in b.dataset) { Feel.on = !Feel.on; render(); }
   else if (b.dataset.tune) pickTune(b.dataset.tune);
@@ -2008,7 +2138,7 @@ const tour = Tour.create({
     document.body.classList.add('touring'); solid(); around.hush(true);
     for (const e of [panel, document.getElementById('bar'), tuneEl, mapEl]) e.inert = true;
     // the city without its names, as from a window
-    names = map.getStyle().layers.filter(l => l.type === 'symbol').map(l => l.id);
+    names = map.getStyle().layers.filter(l => l.type === 'symbol' && l.layout?.visibility !== 'none').map(l => l.id);
     for (const id of names) map.setLayoutProperty(id, 'visibility', 'none');
     wasPlaying = !!Music.on;
     if (!wasPlaying && kept('sound', ['on', 'off']) === 'on') toggleMusic();
@@ -2031,17 +2161,38 @@ tourEl.addEventListener('click', e => {
 // Carris, Carris Metropolitana and Gira (around.js)
 const around = Around.create({
   map, el: mapEl, body, panel, render, esc, now, ymd, hhmm, narrow, t: () => tr.around, icons: { chev, out: ICON.out }, metres: distM,
-  mins: s => wait(minsTxt(s)), minutes: minsTxt, calm: () => RM.matches, texts: () => tr, stations: M.stations, badge, lit, ground,
-  openRide: (key, follow = false) => openTrain(key, follow), openDock,
+  mins: s => wait(minsTxt(s)), minutes: minsTxt, calm: () => RM.matches, texts: () => tr, stations: M.stations, badge, lit, ground, lift: spans.lift, rails: { lines: LINE_IDS.map(l => G[l].xs), half: bedHalf },
+  openRide: (key, follow = false) => openTrain(key, follow), openDock, openNet,
   // the layer of what is open was switched off
   drop() { if (S.follow && isBus(S.train)) overview(S.train); if (S.view === 'dock' || S.under === 'dock' || isBus(S.train)) S.prev = null; if (!isBus(S.train) && S.train) return; S.train = null; S.follow = false; if (over(S.view)) { if (S.under === 'train' || S.under === 'dock') S.under = 'home'; } else if (S.view === 'train' || S.view === 'dock') S.view = 'home'; }
 });
 paintMusic();
 connect();
-Notify.start(() => { if (S.view === 'push' || S.view === 'home' || S.view === 'dock') render(); }, ({ trips, rides }) => ({ lang, rides: rides.filter(t => ST[t.from]).map(t => ({ ...t, name: ST[t.from].name })), trips: trips.filter(t => ST[t.from] && ST[t.to]).map(t => ({ ...t, name: tripName(t) })) }), hash => { location.hash = hash; });
+Install.start(() => { if (S.view === 'push') render(); });
+Notify.start(() => { if (S.view === 'push' || S.view === 'home' || S.view === 'dock') render(); }, ({ trips, rides, checks }) => ({ lang, checks: checks.map(t => ({ ...t, name: around.dockList().find(s => s[0] === t.station)?.[1] })), rides: rides.filter(t => ST[t.from]).map(t => ({ ...t, name: ST[t.from].name })), trips: trips.filter(t => ST[t.from] && ST[t.to]).map(t => ({ ...t, name: tripName(t) })) }), hash => { location.hash = hash; });
 if (!history.state) history.replaceState({ d: 0 }, '');
 restore();
 boot('first view');
+// ---------- what's new (news.js) ----------
+// its buttons show the thing itself: what is nearest to the middle of the map, or the switches when it is off
+const ways = () => { setTab = 'ways'; openOver('settings'); };
+const news = News.create({
+  t: () => tr.news, lang: () => lang, esc, icons: ICON, calm: () => RM.matches, dark: () => theme() === 'dark',
+  act: {
+    bus: () => around.show('bus') || ways(), gira: () => around.show('gira') || ways(), map: () => tour.start(), push: () => openOver('push'),
+    metro() {
+      if (off.has('metro')) return ways();
+      const c = map.getCenter(), d = t => distM([c.lng, c.lat], trainPose(t).center), t = live.filter(t => !t.gone && lineOn(t.p.line)).reduce((a, b) => a && d(a) <= d(b) ? a : b, null);
+      if (t) openTrain(t.key, true); else goLines();
+    }
+  }
+});
+// it opens by itself once for each version, and only for who has been here before: to anyone else all of it is new.
+// Not over a link to something, nor once they have started to do something
+if (News.seen() !== News.V) {
+  if (!last) News.mark();
+  else if (!/[#&]s=/.test(location.hash)) Promise.race([new Promise(r => map.once('load', r)), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { if (!moved && S.view === 'home' && !searching() && !tour.on && !document.hidden) news.open(); }, 700));
+}
 // public holidays run on the weekend timetable: the ones in data.js, and the ones our server finds
 fetch('/api/holidays', { signal: AbortSignal.timeout?.(8000) }).then(r => r.ok ? r.json() : null).then(d => { M.holidays = [...new Set([...M.holidays, ...(d?.holidays ?? [])])]; }).catch(() => {});
 })();

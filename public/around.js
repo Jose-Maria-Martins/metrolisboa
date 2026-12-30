@@ -3,7 +3,7 @@
 // Live positions come from /api/around (src/around.js), and the rest from the files tools/around.mjs makes in around/. Up close buses.js draws the vehicles.
 window.Around = (() => {
   const ALL = ['carris', 'cm', 'gira'], BUS = ['carris', 'cm'];
-  const DOTS = 12.6, LANES = 12.6, BIKES = 13.4, NUMBERS = 14.7, STOPS = 15.4, SOLID = 15.6, RACKS = 16.3, CLOSE = 18; // the zoom each thing starts at; SOLID and RACKS: buses and Gira's stations in 3D; CLOSE: where one opened from a list is seen
+  const DOTS = 12.6, LANES = 12.6, BIKES = 13.4, NUMBERS = 14.7, STOPS = 15.4, SOLID = 15.6, BRIDGE = 13.4, RACKS = 16.3; // the zoom each thing starts at; SOLID and RACKS: buses and Gira's stations in 3D, and BRIDGE: buses on a bridge over the river
   // what can be taken off the map by itself, in Map and settings
   const PARTS = { carris: ['bus', 'tram', 'numbers', 'stops'], cm: ['bus', 'numbers', 'stops'], gira: ['docks', 'idle', 'lanes', 'quiet'] };
   const OLD = 180, REACH = 5400, FIRST = 5; // seconds a position is worth showing; seconds ahead at a station; rows before "more"
@@ -107,7 +107,7 @@ window.Around = (() => {
   // the stops still to come: [stop, seconds]. An estimate: from where it was `age` seconds ago, at the speed of the timetable
   const ahead = (r, seen, age, m) => { const from = secondsAt(r, seen); return r.stops.filter(s => s[1] > m + 4).map(s => [s, Math.max(0, s[2] - from - age)]); };
 
-  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, openRide, openDock, drop, texts }) {
+  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, rails, lift, openRide, openDock, openNet, drop, texts }) {
     const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
     const on = new Set(ALL); // all of them, until the visitor chooses
     try { const own = JSON.parse(store('around')); if (Array.isArray(own)) for (const k of ALL) if (!own.includes(k)) on.delete(k); } catch {}
@@ -269,12 +269,14 @@ window.Around = (() => {
     const much = (k, part) => !on.has(k) || hushed || (part && !shows(k, part)) ? 0 : dimmed ? 0.3 : 1;
     const points = list => ({ type: 'FeatureCollection', features: list.map(([at, properties]) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: at } })) });
 
+    // on a bridge over the river a dot would lie on the water, far below: there the bus itself is drawn from much farther away
+    const aloft = (at, dir) => map.getZoom() > BRIDGE && solid.works && lift(TL.toXY(at), dir) > 1;
     // everything the map shows of one of them, from what is known now
     function draw(k) {
       const src = map.getSource('ar-' + k); if (!src) return;
       if (k === 'gira') return standing = (file('gira'), racks()).filter(([id]) => seen(id) || id === dock), src.setData(points(standing.map(([id, , lon, lat]) => [[lon, lat], { id, kind: bikes[id]?.[4] ? 'idle' : 'gira', img: plateFor(bikes[id]?.[4] ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira'), open: id === dock, sort: 0 }])));
       const [w, so, e, n] = map.getBounds().toArray().flat(), dx = (e - w) * 0.3, dy = (n - so) * 0.3; // only what is in sight, and a little more
-      src.setData(points([...fleet[k]].flatMap(([id, b]) => { const { at } = spotOf(k, b); if (at[0] < w - dx || at[0] > e + dx || at[1] < so - dy || at[1] > n + dy) return []; const [line] = wayOf(k, b), kind = kindOf(k, line); return kindShows(k, kind) || mine?.b === b ? [[at, { id, kind, open: mine?.b === b, sort: mine?.b === b ? -1 : kind === 'tram' ? 0 : 1, ...(line ? { img: plateFor(`ar:${kind}:${line}`) } : {}) }]] : []; })));
+      src.setData(points([...fleet[k]].flatMap(([id, b]) => { const { at, dir } = spotOf(k, b); if (at[0] < w - dx || at[0] > e + dx || at[1] < so - dy || at[1] > n + dy || aloft(at, dir)) return []; const [line] = wayOf(k, b), kind = kindOf(k, line); return kindShows(k, kind) || mine?.b === b ? [[at, { id, kind, open: mine?.b === b, sort: mine?.b === b ? -1 : kind === 'tram' ? 0 : 1, ...(line ? { img: plateFor(`ar:${kind}:${line}`) } : {}) }]] : []; })));
     }
     // from afar they are dots and numbers: moved often enough for each step to be about a pixel, and less often where that is hard work,
     // one source at a time so no picture waits for both
@@ -381,10 +383,28 @@ window.Around = (() => {
       const { dir, d } = best || { dir: [0, 1], d: 99 }, back = Math.max(0, 5 - d); // off the middle of the street
       faces.set(s[0], { at: [p[0] - dir[0] * back, p[1] - dir[1] * back], dir, T: clock });
     }
+    // Where a station stands over the metro it moves to the nearest place beside the tracks, along the street if it can. Tracks and stations are drawn
+    // bigger from afar, so it is worked out for a few zooms, always the same way, and what is between them follows
+    const scaleOf = z => Math.max(1, Math.min(2.4, 46 * MPP / 2 ** z / 12)), STEPS = [16, 16.3, 16.6, 17, 17.4, 17.9];
+    function offTrack(f, count, z) {
+      if (f.count !== count) {
+        const far = STEPS.map(z => { const s = scaleOf(z); return Docks.aside(f.at, f.dir, count * Docks.PITCH * s / 2, s, rails.lines, rails.half(z) + 1.5 * MPP / 2 ** z + 0.6); });
+        const cost = [1, 1, 1.6, 1.6].map((w, i) => w * (far.at(-1)[i] + far[1][i] / 2)), way = cost.indexOf(Math.min(...cost)), [dx, dy] = f.dir;
+        f.count = count; f.to = [[dy, -dx], [-dy, dx], [dx, dy], [-dx, -dy]][way]; f.far = far.map(d => d[way]);
+      }
+      const i = Math.max(1, STEPS.findIndex(x => z < x)), k = z >= STEPS.at(-1) ? STEPS.length - 1 : i, t = Math.max(0, Math.min(1, (z - STEPS[k - 1]) / (STEPS[k] - STEPS[k - 1]))), m = f.far[k - 1] + (f.far[k] - f.far[k - 1]) * t;
+      return [f.at[0] + f.to[0] * m, f.at[1] + f.to[1] * m];
+    }
+    const docksOf = s => Math.min(60, bikes[s[0]]?.[8] || s[6] || 12);
+    // opens a station and brings the camera to it, until the ring around it fills the view. `spot` says where it is drawn and which way its row runs (degrees), which isn't known from afar
+    function comeTo(s) {
+      const count = docksOf(s), spot = () => { const f = faces.get(s[0]); return f && { at: TL.toLL(offTrack(f, count, STEPS.at(-1))), row: Math.atan2(f.dir[1], -f.dir[0]) * 180 / Math.PI }; };
+      openDock(s[0], { lon: s[2], lat: s[3], wide: count * Docks.PITCH + 4.8, spot });
+    }
     // the bikes of each: one that comes or goes fades
     const rows = new Map();
     function stallsOf(s) {
-      const b = bikes[s[0]], docks = Math.min(60, b?.[8] || s[6] || 12), key = b && !b[4] ? `${docks}/${b[0]}/${b[1]}` : `${docks}`, r = rows.get(s[0]);
+      const b = bikes[s[0]], docks = docksOf(s), key = b && !b[4] ? `${docks}/${b[0]}/${b[1]}` : `${docks}`, r = rows.get(s[0]);
       if (r?.key === key) return r;
       const now = { key, says: b && !b[4] ? Docks.stalls(s[0], docks, b[0], b[1]) : new Array(docks).fill(0), was: r ? r.says : null, T: clock };
       rows.set(s[0], now); return now;
@@ -392,7 +412,7 @@ window.Around = (() => {
     let green = null, idleGrey = null;
     function drawRacks(z, box, night) {
       const a0 = hushed || !shows('gira', 'docks') ? 0 : Math.min(1, (z - RACKS + 0.2) / 0.35), up = rise(z, RACKS); if (a0 <= 0) return;
-      const px = MPP / 2 ** z, s = Math.max(1, Math.min(2.4, 46 * px / 12)), [w, e, so, n] = box, lost = [];
+      const px = MPP / 2 ** z, s = scaleOf(z), [w, e, so, n] = box, lost = [];
       green ||= rgb(look('gira')); idleGrey ||= rgb(look('idle'));
       solid.docks(s, px / s);
       for (const st of standing) {
@@ -400,7 +420,7 @@ window.Around = (() => {
         const open = id === dock, off = !!bikes[id]?.[4], sign = off ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira', own = TL.toXY([lon, lat]), low = [...own, ground(own)], clear = dimmed && !open ? 0.35 : 1;
         const f = faces.get(id); if (!f) { lost.push(st); signAt(sign, low, low, 0, clear, open, 25); continue; } // its sign is there from the start
         const alpha = a0 * (dimmed && !open ? 0.35 : 1) * Math.min(1, (clock - f.T) / 400), row = stallsOf(st), count = row.says.length, step = Docks.PITCH * s, [dx, dy] = f.dir, rx = dy, ry = -dx, half = count * step / 2;
-        const [cx, cy] = f.at, put = i => { const u = (i + 0.5) * step - half; return [cx + rx * u, cy + ry * u]; }, ends = [ground([cx + rx * half, cy + ry * half]), ground([cx - rx * half, cy - ry * half])], colour = off ? idleGrey : green, turn = Math.min(1, (clock - row.T) / 600);
+        const [cx, cy] = offTrack(f, count, z), put = i => { const u = (i + 0.5) * step - half; return [cx + rx * u, cy + ry * u]; }, ends = [ground([cx + rx * half, cy + ry * half]), ground([cx - rx * half, cy - ry * half])], colour = off ? idleGrey : green, turn = Math.min(1, (clock - row.T) / 600);
         const mid = (ends[0] + ends[1]) / 2;
         if (open) solid.flat(3, cx, cy, dx, dy, half + 2.4 * s, half + 2.4 * s, green, 0.5 * alpha, mid);
         solid.flat(0, cx, cy, dx, dy, 1.7 * s, half + 1.1 * s, DARK, 0.4 * alpha, mid);
@@ -431,8 +451,8 @@ window.Around = (() => {
     let drawnNow = []; // what is on screen: { k, id, x, y: the middle of the body, r, box: of its number }
     const solid = window.BusLayer.create({ id: 'ar-solid', fill() {
       drawnNow = [];
-      const z = map.getZoom(), a0 = hushed ? 0 : Math.min(1, (z - SOLID + 0.2) / 0.35); if (a0 <= 0) return null;
-      const s = Math.max(1, 27 * MPP / 2 ** z / 12), bounds = map.getBounds(), w = bounds.getWest() - 0.002, e = bounds.getEast() + 0.002, so = bounds.getSouth() - 0.0015, n = bounds.getNorth() + 0.0015, night = lit() ? 1 : 0;
+      const z = map.getZoom(), a0 = Math.min(1, (z - SOLID + 0.2) / 0.35), far = a0 <= 0; if (hushed || z <= BRIDGE) return null; // far: only the ones on a bridge
+      const s = Math.max(1, (16 + 11 * Math.min(1, Math.max(0, (z - 14) / 1.4))) * MPP / 2 ** z / 12), bounds = map.getBounds(), w = bounds.getWest() - 0.002, e = bounds.getEast() + 0.002, so = bounds.getSouth() - 0.0015, n = bounds.getNorth() + 0.0015, night = lit() ? 1 : 0;
       solid.begin(s);
       for (const k of BUS) {
         if (!on.has(k)) continue;
@@ -441,9 +461,10 @@ window.Around = (() => {
           const open = mine?.b === b; if (!open && (b.to[0] < w - 0.02 || b.to[0] > e + 0.02 || b.to[1] < so - 0.016 || b.to[1] > n + 0.016)) continue;
           const { at, dir } = spotOf(k, b); if (at[0] < w || at[0] > e || at[1] < so || at[1] > n) continue;
           const [line] = wayOf(k, b), kind = kindOf(k, line); if (!open && !kindShows(k, kind)) continue;
-          const shape = kind === 'tram' || kind === 'lift' ? 'tram' : 'bus', [len, wide, tall] = solid.SIZE[shape], alpha = a0 * (dimmed && !open ? 0.35 : 1) * (b.go.born ? Math.min(1, Math.max(0, clock - b.go.born) / 500) : 1);
+          const up = aloft(at, dir), seen = up ? 1 : a0; if (far && !up) continue;
+          const shape = kind === 'tram' || kind === 'lift' ? 'tram' : 'bus', [len, wide, tall] = solid.SIZE[shape], alpha = seen * (dimmed && !open ? 0.35 : 1) * (b.go.born ? Math.min(1, Math.max(0, clock - b.go.born) / 500) : 1);
           // on the right of the street, so two that meet don't go through each other
-          const off = shape === 'tram' ? 0 : 1.6 * s, [cx, cy] = TL.toXY(at), x = cx + dir[1] * off, y = cy - dir[0] * off, h = len / 2 * s, zf = ground([x + dir[0] * h, y + dir[1] * h]), zb = ground([x - dir[0] * h, y - dir[1] * h]), zm = (zf + zb) / 2;
+          const off = shape === 'tram' ? 0 : 1.6 * s, [cx, cy] = TL.toXY(at), x = cx + dir[1] * off, y = cy - dir[0] * off, h = len / 2 * s, top = q => ground(q) + (up ? lift(q, dir) : 0), zf = top([x + dir[0] * h, y + dir[1] * h]), zb = top([x - dir[0] * h, y - dir[1] * h]), zm = (zf + zb) / 2;
           paints[kind] ||= [rgb(look(kind === 'cm' ? 'cm-body' : kind === 'bus' ? 'bus-body' : kind)), rgb(look('top')), rgb(look(kind === 'cm' ? 'cm-edge' : kind))];
           if (open) solid.flat(3, x, y, ...dir, h * 1.25, h * 1.25, paints[kind][2], 0.5 * alpha, zm);
           if (night) solid.flat(2, x, y, ...dir, h + 4 * s, 5.5 * s, BEAM, 0.3 * alpha, zm);
@@ -451,11 +472,12 @@ window.Around = (() => {
           if (z > 16.4) solid.flat(1, x + dir[0] * (h + 9 * s), y + dir[1] * (h + 9 * s), ...dir, 9 * s, 2.6 * s, BEAM, (night ? 0.7 : 0.4) * alpha, zf);
           solid.body(shape, x, y, ...dir, paints[kind][0], alpha, zf, zb, paints[kind][1]);
           const p = solid.screen(x, y, zm + tall / 2 * s), o = solid.screen(x + dir[0] * h, y + dir[1] * h, zm + tall / 2 * s);
-          const says = line && (open || shows(k, 'numbers'));
-          const box = says ? signAt(`ar:${kind}:${line}`, [cx, cy, zm], [x, y, zm + (tall + 1.3) * s], rise(z, SOLID), alpha / a0, open, 17) : null;
+          const says = line && (open || shows(k, 'numbers')) && (!far || z > NUMBERS);
+          const box = says ? signAt(`ar:${kind}:${line}`, [cx, cy, zm], [x, y, zm + (tall + 1.3) * s], up ? 1 : rise(z, SOLID), alpha / seen, open, 17) : null;
           if (p) drawnNow.push({ k, id, x: p[0], y: p[1], r: Math.max(12, o ? Math.hypot(o[0] - p[0], o[1] - p[1]) : 0), box });
         }
       }
+      if (far && !drawnNow.length) return null;
       if (on.has('gira')) drawRacks(z, [w, e, so, n], night);
       return night;
     } });
@@ -477,7 +499,7 @@ window.Around = (() => {
     function ride(key) {
       const one = [mine, past].find(x => x?.key === key); if (!one) return null; // the camera still leaves from one that has just been let go
       const { k, b } = one;
-      return { key, p: {}, bus: true, pose() { const { at, dir } = spotOf(k, b); return { center: at, bearing: Math.atan2(dir[0], dir[1]) * 180 / Math.PI }; } };
+      return { key, p: {}, bus: true, pose() { const { at, dir } = spotOf(k, b); return { center: at, bearing: Math.atan2(dir[0], dir[1]) * 180 / Math.PI, high: lift(TL.toXY(at), dir) }; } };
     }
     // its line on the street: strong ahead, and it fades away under the bus. The line itself is laid once; what moves is its gradient, on
     // every frame, because cutting the line again as the bus goes took it away in pieces
@@ -611,10 +633,12 @@ window.Around = (() => {
         return `<button class="go" data-ar-ride="${keyOf(k, id)}">${line ? sign(k, line) : ''}<span class="grow">${esc(head || w.names[k])}<small>${w.seen(Math.max(0, secs() - x.t))}</small></span>${away}</button>`;
       });
       const total = k === 'gira' ? Object.values(bikes).reduce((n, b) => n + b[0], 0) : all.size;
-      const idle = k === 'gira' && Object.values(bikes).filter(b => b[4]).length, tellAll = text => `<button class="calm" data-go="alerts"${k === 'gira' ? ' data-open="gira"' : ''}><span class="grow">${text}</span>${icons.chev}</button>`;
+      // side by side: how many are out there, and what there is to know about them
+      const big = (n, word) => `<span><b>${n}</b>${word}</span>`, idle = k === 'gira' && Object.values(bikes).filter(b => b[4]).length;
+      const tellAll = (n, word) => `<button data-go="alerts"${k === 'gira' ? ' data-open="gira"' : ''}>${big(n, word)}${icons.chev}</button>`;
+      const told = k === 'carris' ? `<a href="${CARRIS_SITE}" target="_blank" rel="noopener noreferrer"><span><b class="word">${w.noticesHead}</b>${w.onSite}</span>${icons.out}</a>` : k === 'cm' ? notes()?.length ? tellAll(notes().length, w.noticeWord(notes().length)) : '' : idle ? tellAll(idle, w.idleWord(idle)) : '';
       return `<div class="vh ar-vh" data-grip>${back}${glyph(k)}<h2 class="grow">${k === 'gira' ? w.tiles.gira : w.names[k]}</h2></div>
-        <p class="ar-seen ar-total" data-peek>${total ? (k === 'gira' ? w.bikesFree : w.running)(total) : none ? w.none : k === 'gira' ? heard.gira === false ? w.noBikes : w.counting : w.wait}</p>
-        ${k === 'carris' ? site() : k === 'cm' ? notes()?.length ? tellAll(w.noticesN(notes().length)) : '' : idle ? tellAll(w.idleDocks(idle)) : ''}
+        <div class="ar-total" data-peek><div>${total ? big(total, w.running[k](total)) : `<span>${none ? w.none : k === 'gira' ? heard.gira === false ? w.noBikes : w.counting : w.wait}</span>`}</div>${told}</div>
         ${rows.length ? `<div class="ar"><div class="way"><h3>${w.nearHead}</h3>${rows.slice(0, RIGHT).join('')}${tail('net:' + k, rows.slice(RIGHT).join(''), rows.length - RIGHT)}</div></div>` : ''}`;
     }
 
@@ -678,7 +702,7 @@ window.Around = (() => {
     }
     map.on('render', () => { if (card) follow(); });
     setInterval(tell, 1000);
-    map.on('zoomend', () => { if (map.getZoom() > STOPS) for (const k of BUS) wayFile(k); });
+    map.on('zoomend', () => { for (const k of BUS) { if (map.getZoom() > STOPS) wayFile(k); if (on.has(k)) draw(k); } });
     addEventListener('keydown', e => { if (e.key === 'Escape' && card && !hushed) { e.stopImmediatePropagation(); shut(); } }, true);
 
     // ---------- at a metro station ----------
@@ -723,7 +747,7 @@ window.Around = (() => {
       const b = e.target.closest('[data-around],[data-ar-part],[data-ar-dock],[data-ar-ride],[data-ar-more]'); if (!b) return;
       if (b.dataset.around) toggle(b.dataset.around); else if (b.dataset.arPart) togglePart(b.dataset.arPart);
       else if (b.dataset.arRide) openRide(b.dataset.arRide, true);
-      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) openDock(s[0], { lon: s[2], lat: s[3], zoom: CLOSE }); }
+      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) comeTo(s); }
       else { more = more === b.dataset.arMore ? null : b.dataset.arMore; render(); }
     });
     document.fonts?.load('600 10.5px Inter').catch(() => {}).then(() => { ready = 'fonts'; if (map.getLayer('track')) { ready = true; paint(); } });
@@ -750,7 +774,7 @@ window.Around = (() => {
       tap(p) {
         const c = at(p, matchMedia('(pointer:coarse)').matches ? 16 : 7);
         if (c?.kind === 'stop') open(c); else shut();
-        if (c?.kind === 'vehicle') openRide(keyOf(c.k, c.id), true); else if (c?.kind === 'gira') openDock(c.id);
+        if (c?.kind === 'vehicle') openRide(keyOf(c.k, c.id), true); else if (c?.kind === 'gira') this.goDock(c.id); // comes closer, as for a metro station or a bus
         return !!c;
       },
       // for notifications: the lines of Carris Metropolitana at each metro station, or null until they are here; a line with where it goes; Gira's stations
@@ -759,7 +783,15 @@ window.Around = (() => {
       sign: line => sign('cm', line),
       dockList: () => (file('gira'), racks()).map(s => [s[0], s[1]]).sort((a, b) => a[1].localeCompare(b[1], 'pt') || a[0] - b[0]),
       dockName: id => esc((file('gira'), racks()).find(s => s[0] === id)?.[1] || t().giraNo(id)),
-      goDock(id, tries = 25) { const s = (file('gira'), racks()).find(s => s[0] === id); if (s) openDock(id, { lon: s[2], lat: s[3], zoom: CLOSE }); else if (tries) setTimeout(() => this.goDock(id, tries - 1), 300); },
+      // for What's new: opens the nearest bus or Gira station. False when it is switched off
+      show(what) {
+        const c = map.getCenter(), at = [c.lng, c.lat], nets = what === 'gira' ? ['gira'] : BUS, k = nets.find(k => on.has(k)); if (!k) return false;
+        const near = what === 'gira' ? racks().filter(s => !bikes[s[0]]?.[4]).map(s => [metres(at, [s[2], s[3]]), s[0]]) : nets.filter(k => on.has(k)).flatMap(k => [...fleet[k]].map(([id, b]) => [metres(at, spotOf(k, b).at), keyOf(k, id)]));
+        const best = near.reduce((a, b) => a && a[0] <= b[0] ? a : b, null);
+        if (!best) openNet(k); else if (what === 'gira') this.goDock(best[1]); else openRide(best[1], true);
+        return true;
+      },
+      goDock(id, tries = 25) { const s = (file('gira'), racks()).find(s => s[0] === id); if (s) comeTo(s); else if (tries) setTimeout(() => this.goDock(id, tries - 1), 300); },
       shut, pick, ride, view, rideCard, viewDock, viewNet, whole, tiles, counts, notices,
       unfold(key) { if (key && notes()?.findIndex(n => noteKey(n) === key) >= NOTES) more = 'notices'; },
       has: k => on.has(k), any: () => on.size > 0,

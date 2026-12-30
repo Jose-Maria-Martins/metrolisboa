@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { encrypt, sign, b64, unb64, changes, lineMessages, dueDay, tripMessage, dockChanges, dockMessages, noticeNews, noticeMessages, rideMessage, read, Push } from '../src/push.js';
+import { encrypt, sign, b64, unb64, changes, lineMessages, dueDay, tripMessage, dockChanges, dockMessages, noticeNews, noticeMessages, rideMessage, openDay, dockTroubles, checkMessage, read, Push } from '../src/push.js';
 
 const SHIM = 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }';
 registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: SHIM, shortCircuit: true } : next(name, ctx) });
@@ -160,6 +160,9 @@ test('says what happened at a station, only to those who follow it', () => {
   assert.equal(dockMessages(news, gira, 'en')[0].url, '#s=dock:407');
   assert.equal(dockMessages(news, { ...gira, tell: ['docks'] }, 'pt').length, 0);
   assert.equal(dockMessages(news, { ...gira, stations: ['408'] }, 'pt').length, 0);
+  const none = [{ id: '407', what: 'bikes', on: 0, now: station(0, 4) }]; // none left is asked for on its own
+  assert.equal(dockMessages(none, gira, 'pt').length, 0);
+  assert.equal(dockMessages(none, { ...gira, tell: ['nobikes'] }, 'pt')[0].title, 'Gira Praça Duque de Saldanha: sem bicicletas');
 });
 test('new notices of the buses, by line, and many of them as one', () => {
   const n = (title, lines, at = 1, does = 'detour') => [title, lines, does, at, 0, 'texto'], a = n('Obras', ['1711']), b = n('Corrida', ['1002', '1711', '1712', '1713', '2801']);
@@ -178,7 +181,7 @@ test('a bus reminder says when they come, and which times are only the timetable
   assert.equal(rideMessage(ride, ms, { list: [] }).body, 'Sem autocarros na próxima hora e meia.');
   assert.equal(rideMessage(ride, ms, null, 'en').body, 'Tap to see the next buses.');
 });
-test('Gira is only read for notifications while somebody follows a station, by day, every two minutes', async () => {
+test('Gira is only read for notifications in the hours of who follows a station, every two minutes', async () => {
   const real = globalThis.fetch, now = Date.now, sent = []; let T = Date.parse('2026-12-28T12:00Z'), read = 0, bikes = 0, noticed = 0;
   globalThis.fetch = async (url, o) => { sent.push(o); return new Response(null, { status: 201 }); }; Date.now = () => T;
   try {
@@ -187,7 +190,7 @@ test('Gira is only read for notifications while somebody follows a station, by d
     const go = async minutes => { for (let i = 0; i < minutes; i++) { T += 60000; await fresh().alarm(); await Promise.all(tasks.splice(0)); } };
     await fresh().subscribe({ sub: sub(), lines: ['A'], trips: [] }, 'https://mapa.example'); await go(6);
     assert.deepEqual([read, noticed], [0, 0]);
-    await fresh().subscribe({ sub: sub(), lines: [], trips: [], gira: { stations: ['407'], tell: ['bikes'] } }, 'https://mapa.example'); await go(6);
+    await fresh().subscribe({ sub: sub(), lines: [], trips: [], gira: { stations: ['407'], tell: ['bikes'] }, hours: { gira: { from: 420, to: 1380, days: '0123456' } } }, 'https://mapa.example'); await go(6);
     assert.deepEqual([read, noticed, sent.length], [3, 0, 1]); // 1: "notifications are on"
     bikes = 4; await go(6); assert.deepEqual([read, sent.length], [6, 2]);
     T = Date.parse('2026-12-28T23:30Z'); await go(6); assert.equal(read, 6); // at night
@@ -200,4 +203,73 @@ test('people kept from before buses and Gira still get what they asked for', asy
   await s.put('push:old', p); const push = new Push(s);
   assert.equal((await push.due(Date.parse('2026-12-28T08:30Z'))).length, 1);
   assert.deepEqual([await push.stations(), await push.wantsBuses(), await push.wantsLines()], [[], false, true]);
+});
+
+test('hours to be told in: also past midnight, on the days they begin', () => {
+  const at = s => Date.parse(s), h = { from: 420, to: 600, days: '12345' }, night = { from: 1320, to: 120, days: '5' }; // 2026-12-28 is a Monday, and Lisbon is on UTC in winter
+  assert.deepEqual(['2026-12-28T06:59Z', '2026-12-28T07:00Z', '2026-12-28T09:59Z', '2026-12-28T10:00Z', '2026-12-27T08:00Z'].map(s => openDay(h, at(s))), ['', '2026-12-28', '2026-12-28', '', '']);
+  assert.deepEqual(['2027-01-01T21:59Z', '2027-01-01T22:00Z', '2027-01-02T01:59Z', '2027-01-02T02:00Z', '2027-01-02T22:00Z', '2027-01-01T01:00Z'].map(s => openDay(night, at(s))), ['', '2027-01-01', '2027-01-01', '', '', '']);
+  assert.equal(openDay({ from: 0, to: 0, days: '1' }, at('2026-12-28T23:59Z')), '2026-12-28'); // the whole day
+});
+test('hours and set times are kept only when they make sense', () => {
+  const ask = o => read({ sub: sub(), ...o }, 'https://mapa.example'), h = { from: 420, to: 600, days: '51' }, c = { station: '407', days: '12345', at: 510, name: 'Saldanha' };
+  assert.deepEqual(ask({ hours: { gira: h, x: h } }).hours, { metro: null, buses: null, gira: { from: 420, to: 600, days: '15' } });
+  for (const bad of [{ from: -1 }, { to: 1440 }, { days: '' }, { from: '7' }]) assert.equal(ask({ hours: { metro: { ...h, ...bad } } }), null, JSON.stringify(bad));
+  assert.equal(ask({ checks: [c] }).checks[0].station, '407');
+  for (const bad of [{ station: 'x' }, { station: undefined }, { at: 2000 }, { days: '8' }]) assert.equal(ask({ checks: [{ ...c, ...bad }] }), null, JSON.stringify(bad));
+});
+test('says how a station is at a set time', () => {
+  const c = { station: '407', at: 510, name: 'Saldanha' };
+  assert.deepEqual(checkMessage(c, { 407: station(6, 3) }), { title: 'Gira Praça Duque de Saldanha às 08:30', body: 'Em serviço: 6 bicicletas e 3 docas livres.', tag: 'check-407', url: '#s=dock:407' });
+  assert.equal(checkMessage(c, { 407: station(0, 0, 1) }, 'en').body, 'Out of service. You can’t take or return bikes there.');
+  assert.deepEqual([checkMessage(c, null).title, checkMessage(c, null).body], ['Gira Saldanha às 08:30', 'Sem dados da Gira neste momento.']);
+  assert.deepEqual(dockTroubles({ 1: station(0, 0, 1), 2: station(0, 5), 3: station(5, 0), 4: station(2, 2) }, ['1', '2', '3', '4', '5']).map(n => n.id + n.what + n.on), ['1idle1', '2bikes0', '3docks0']);
+});
+// people who signed up, and what reaches them
+async function crowd(run) {
+  const real = globalThis.fetch, now = Date.now; let T = 0, sent = 0;
+  globalThis.fetch = async () => { sent++; return new Response(null, { status: 201 }); }; Date.now = () => T;
+  const s = storage(), push = () => new Push(s); // a new one each time: nothing may depend on memory
+  try { await run({ at: t => { T = Date.parse(t); }, push, join: (n, o) => push().save({ sub: sub(n), ...o }, 'https://mapa.example'), got: async f => { const had = sent; await f(push()); return sent - had; } }); } finally { globalThis.fetch = real; Date.now = now; }
+}
+test('a station is only told of in the hours chosen, and what is already wrong when they begin is told once', () => crowd(async ({ at, join, got }) => {
+  const empty = { 407: station(0, 9) }, tell = d => p => p.tellDocks(d);
+  at('2026-12-28T06:00Z'); await join(1, { gira: { stations: ['407'], tell: ['nobikes'] }, hours: { gira: { from: 480, to: 540, days: '12345' } } });
+  assert.equal(await got(async p => assert.deepEqual(await p.stations(), [])), 0);
+  at('2026-12-28T08:00Z'); assert.equal(await got(tell(empty)), 1);
+  at('2026-12-28T08:02Z'); assert.equal(await got(tell(empty)), 0);
+  at('2026-12-29T08:01Z'); assert.equal(await got(tell({ 407: station(5, 4) })), 0); // the next day all is well, until it isn't
+  at('2026-12-29T08:03Z'); assert.equal(await got(tell(empty)), 0);
+  at('2026-12-29T08:05Z'); assert.equal(await got(tell(empty)), 1);
+  at('2026-12-30T08:30Z'); await join(2, { gira: { stations: ['407'], tell: ['nobikes'] }, hours: { gira: { from: 480, to: 540, days: '12345' } } });
+  assert.equal(await got(tell(empty)), 1); // only the first one: for the other they began before they were chosen
+}));
+test('lines have hours too, and good news can be left out', () => crowd(async ({ at, join, got }) => {
+  const morning = { metro: { from: 480, to: 540, days: '12345' } }, tell = lines => p => p.tellLines({ ...OK, ...lines });
+  at('2026-12-28T07:40Z'); await join(1, { lines: ['A'], hours: morning }); await join(2, { lines: ['A'], good: false });
+  assert.equal(await got(tell({})), 0);
+  at('2026-12-28T07:45Z'); assert.equal(await got(tell({ A: BAD })), 1);
+  at('2026-12-28T08:00Z'); assert.equal(await got(tell({ A: BAD })), 1);
+  at('2026-12-28T08:01Z'); assert.equal(await got(tell({ A: BAD })), 0);
+  at('2026-12-28T08:02Z'); await got(tell({})); at('2026-12-28T08:03Z'); assert.equal(await got(tell({})), 1); // back to normal, only for the first
+}));
+test('a notice of the buses that came at another hour waits for the ones chosen', () => crowd(async ({ at, join, got }) => {
+  const a = ['Obras', ['1711'], 'detour', 1, 0, ''], b = ['Corrida', ['1711'], 'detour', 2, 0, ''], c = ['Já acabou', ['1711'], 'detour', 3, 0, ''];
+  at('2026-12-28T12:00Z'); await join(1, { buses: { lines: [] }, hours: { buses: { from: 480, to: 540, days: '12345' } } }); await join(2, { buses: { lines: [] } });
+  assert.equal(await got(p => p.tellNotices([a])), 0);
+  at('2026-12-28T20:00Z'); assert.equal(await got(p => p.tellNotices([a, b])), 1); assert.equal(await got(p => p.tellNotices([a, b, c])), 1);
+  at('2026-12-29T08:10Z'); assert.equal(await got(p => p.tellNotices([a, b])), 1); assert.equal(await got(p => p.tellNotices([a, b])), 0);
+}));
+test('a set time reads Gira once, also with nobody following, and asks again when it does not answer', async () => {
+  const real = globalThis.fetch, now = Date.now; let T = Date.parse('2026-12-28T08:20Z'), read = 0, sent = 0, up = true;
+  globalThis.fetch = async () => { sent++; return new Response(null, { status: 201 }); }; Date.now = () => T;
+  try {
+    const s = storage(), near = { docks: async () => { read++; return up ? { 407: station(6, 3) } : null; } }, tasks = [];
+    const fresh = () => new Live({ storage: s, waitUntil: p => tasks.push(p), getWebSockets: () => [] }, { AROUND: { idFromName: x => x, get: () => near } });
+    const go = async minutes => { for (let i = 0; i < minutes; i++) { T += 60000; await fresh().alarm(); await Promise.all(tasks.splice(0)); } };
+    await fresh().subscribe({ sub: sub(), checks: [{ station: '407', days: '12', at: 510, name: 'Saldanha' }] }, 'https://mapa.example');
+    await go(9); assert.deepEqual([read, sent], [0, 1]);
+    await go(10); assert.deepEqual([read, sent], [1, 2]);
+    T = Date.parse('2026-12-29T08:29Z'); up = false; await go(10); assert.deepEqual([read, sent], [3, 3]); // the second time it says there is no data
+  } finally { globalThis.fetch = real; Date.now = now; }
 });

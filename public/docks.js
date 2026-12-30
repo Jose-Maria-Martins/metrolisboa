@@ -16,6 +16,24 @@ window.Docks = (() => {
     return out;
   }
 
+  // Room for a row on the map, where the metro's tracks are much wider than under the street: how far it has to go to be clear of them.
+  // at: its middle, dir: the way the bikes point, half: half its length, s: its scale, rails: lines of [x, y], room: from the middle of a track.
+  // Returns the metres for each way it can go: to the side of the column, to the other side, forwards and backwards
+  function aside(at, [dx, dy], half, s, rails, room) {
+    const box = [[-half - .3 * s, half + 1.2 * s], [-1.4 * s, 1.4 * s]], axes = [[dy, -dx], [dx, dy]]; // the column stands past one end
+    const lines = rails.map(l => l.map(p => axes.map(a => (p[0] - at[0]) * a[0] + (p[1] - at[1]) * a[1])));
+    return [0, 1].flatMap(k => {
+      const [lo, hi] = box[1 - k], shut = []; // the moves that would leave a track under it: [from, to]
+      for (const l of lines) for (let i = 1; i < l.length; i++) {
+        let a = l[i - 1], b = l[i]; const u = a[1 - k], v = b[1 - k], from = lo - room, to = hi + room;
+        if (Math.max(u, v) <= from || Math.min(u, v) >= to) continue;
+        const cut = w => a[k] + (b[k] - a[k]) * (w - u) / (v - u), ends = [u, v].map((w, j) => w < from ? cut(from) : w > to ? cut(to) : (j ? b : a)[k]);
+        shut.push([Math.min(...ends) - room - box[k][1], Math.max(...ends) + room - box[k][0]]);
+      }
+      return [1, -1].map(way => { let t = 0; for (let again = true; again;) { again = false; for (const [p, q] of shut) if (t * way > p + 1e-6 && t * way < q - 1e-6) { t = way > 0 ? q : -p; again = true; } } return t; });
+    });
+  }
+
   // [x, y, z, normal xyz, material], in triangles
   function build(draw) {
     const v = [], P = Math.PI * 2;
@@ -121,5 +139,5 @@ window.Docks = (() => {
     float d = max(dot(normalize(vN), normalize(vec3(-.45, -.35, .82))), 0.);
     vec3 l = c * (.66 + .46 * d) * (1. - night * .42);
     o = vec4(mix(l, c * 1.12, glow), 1.) * (a * vC.a); }`;
-  return { PITCH, DEEP, stalls, meshes: { dock, bike, column }, VS, FS };
+  return { PITCH, DEEP, stalls, aside, meshes: { dock, bike, column }, VS, FS };
 })();

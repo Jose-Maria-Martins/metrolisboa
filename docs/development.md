@@ -62,7 +62,7 @@ It downloads about 200 MB, takes under a minute and writes `public/around/` and 
 
 ## Notifications
 
-`public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
+`public/notify.js` asks for the permission, registers `public/sw.js` and tells `/api/push` which lines and trips the visitor wants, and in which hours. The Durable Object keeps that and a VAPID key it makes the first time it is needed, so there is nothing to set up. An alarm looks once a minute at what changed on each line and which trips are due, and `src/push.js` encrypts and sends the messages itself, with no packages. An address the browser has given up is removed. iPhones only allow this for a page added to the home screen, which needs `public/manifest.webmanifest`.
 
 On Cloudflare's free plan one run can make 50 requests to other sites, so many people at once need the paid plan.
 
@@ -75,8 +75,10 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `src/worker.js`: serves `/api/live` and `/api/push`, and talks to Metro.
 - `src/feed.js`: turns Metro's arrival boards into upcoming stops per train. Tested by `test/feed.test.mjs`.
 - `src/push.js`: notifications: what is news on a line, at a Gira station or among the notices of the buses, which trips and buses are due, and the encryption (RFC 8291 and 8292). Tested by `test/push.test.mjs`.
-- `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, and Gira stations.
+- `public/notify.js` and `public/sw.js`: notifications in the browser, and what is wanted: metro lines, favourite trips, buses, notices of the buses, Gira stations and how one is at a set time, and the hours for each kind.
+- `public/install.js`: installing the site as an app, from Notifications: the browser's own offer where there is one, and the steps for each device. Gone once it is open as an app.
 - `public/docks.js`: the 3D pieces of a Gira station, drawn by `public/buses.js`. Tested by `test/docks.test.mjs`.
+- `public/news.js`, `public/news.css` and `public/news/`: the window with what is new in this version. Tested by `test/news.test.mjs`.
 - `public/routes.js`: the way from one station to another. Used by the page and by `src/push.js`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.
@@ -88,11 +90,13 @@ On Cloudflare's free plan one run can make 50 requests to other sites, so many p
 - `public/tour.js`: Explore, the shots the map shows by itself.
 - `public/music.js`: three quiet tunes, made in the browser as they play. No recordings.
 - `public/feel.js`: the light buzz of a tap on phones and the small movements of the icons.
+- `public/spans.js`: Ponte 25 de Abril and Ponte Vasco da Gama in 3D. `WAYS` has the line of each road, where the towers stand and how high the road is. The map's own road and towers are taken away there (`clear`), and buses are lifted to the road (`lift`). Tested by `test/spans.test.mjs`.
 - `public/bridges.js`: the viaducts where two lines cross, so trains never run through each other. `OVER` says which line is on top. Tested by `test/bridges.test.mjs`.
 - `public/trains.js`: the 3D trains, drawn on the GPU as one MapLibre custom layer. It needs WebGL 2. Without it (iOS 14 and older) the map shows train pins only.
 - `public/data.js`: tracks, stations and timetable, built by `tools/build.py`.
 - `public/llms.txt`, `public/robots.txt` and `public/sitemap.xml`: what AI tools and search engines read.
 - `public/pt.html`: the Portuguese page at `/pt`, made from `index.html`. After changing `index.html`, run `node tools/pt.mjs`.
+- `docs/readme/`: the pictures of `README.md`. The charts at its end come from the history in Git: run `node tools/readme.mjs` after a round of commits.
 - `public/style.json`: a trimmed OpenFreeMap style. To rebuild it, download https://tiles.openfreemap.org/styles/positron and run `node tools/style.js positron.json public/style.json`.
 - `public/vendor/`: MapLibre and the Inter font, served from the site itself.
 

@@ -26,24 +26,18 @@
 @property --bad{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --warn{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --warn-ink{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --t-land{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --t-park{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --t-water{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --t-road{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --t-shade{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --mist{syntax:'<color>';inherits:true;initial-value:transparent}
 :root{
   --on:#fff; /* on a line's colour */
   color-scheme:light;
   --name:#16181c;--halo:rgba(255,255,255,.92);--tag:rgba(255,255,255,.97);--tag-edge:rgba(22,24,28,.16);
-  --surface:#fff;--card:#fafbfb;--glass:rgba(255,255,255,.76);--frost:blur(20px) saturate(1.5);--edge:rgba(21,24,27,.1);--raised:rgba(21,24,27,.06);--press:rgba(21,24,27,.12);--ink:#15181b;--soft:rgba(21,24,27,.78);--mute:rgba(21,24,27,.62);--faint:rgba(21,24,27,.36);--line:rgba(21,24,27,.08);--back:#e9ebec;
+  --surface:#fff;--card:#fafbfb;--glass:rgba(255,255,255,.76);--edge:rgba(21,24,27,.1);--raised:rgba(21,24,27,.06);--press:rgba(21,24,27,.12);--ink:#15181b;--soft:rgba(21,24,27,.78);--mute:rgba(21,24,27,.62);--faint:rgba(21,24,27,.36);--line:rgba(21,24,27,.08);--back:#e9ebec;
   --focus:#1a6fe0;--good:#1f9d5b;--old:#d9820a;--bad:#d3322a;--warn:rgba(240,166,58,.2);--warn-ink:#6b4700;
   --lift:0 1px 2px rgba(21,24,27,.08),0 10px 30px rgba(21,24,27,.16);
   --A:#4E84C4;--B:#F4BC18;--C:#00AAA6;--D:#DF096F;
-  --t-land:#eef0ea;--t-park:#cfe1c4;--t-water:#b5cfde;--t-road:#fff;--t-shade:#a9b8a0;
   --mist:rgba(70,76,82,.58); /* iPhones write the time in white or in black over it: both have to be readable */
   --ease:cubic-bezier(.32,.72,0,1);
-  transition:--name .7s,--halo .7s,--tag .7s,--tag-edge .7s,--surface .7s,--card .7s,--glass .7s,--edge .7s,--raised .7s,--press .7s,--ink .7s,--soft .7s,--mute .7s,--faint .7s,--line .7s,--back .7s,--focus .7s,--good .7s,--old .7s,--bad .7s,--warn .7s,--warn-ink .7s,--t-land .7s,--t-park .7s,--t-water .7s,--t-road .7s,--t-shade .7s,--mist .7s;
+  transition:--name .7s,--halo .7s,--tag .7s,--tag-edge .7s,--surface .7s,--card .7s,--glass .7s,--edge .7s,--raised .7s,--press .7s,--ink .7s,--soft .7s,--mute .7s,--faint .7s,--line .7s,--back .7s,--focus .7s,--good .7s,--old .7s,--bad .7s,--warn .7s,--warn-ink .7s,--mist .7s;
   /* sizes in the card: text, small text, a line's symbol, a row. Smaller on computers, below */
   --t:14px;--t2:13px;--sym:24px;--tap:44px;--train:40px;--in:42px;--gap:16px
 }
@@ -51,10 +45,9 @@
   color-scheme:dark;
   --name:#e9ecef;--halo:rgba(10,12,16,.8);--tag:rgba(12,14,18,.96);--tag-edge:rgba(255,255,255,.14);
   /* the map is dark, and frosted dark is just dark: the glass brightens what is behind it */
-  --surface:#15171b;--card:#24272e;--glass:rgba(18,20,25,.78);--frost:blur(20px) saturate(1.5) brightness(1.5);--edge:rgba(255,255,255,.12);--raised:rgba(255,255,255,.1);--press:rgba(255,255,255,.17);--ink:#eceef1;--soft:rgba(236,238,241,.74);--mute:rgba(236,238,241,.55);--faint:rgba(236,238,241,.32);--line:rgba(255,255,255,.07);--back:#2a2d34;
+  --surface:#15171b;--card:#24272e;--glass:rgba(18,20,25,.78);--edge:rgba(255,255,255,.12);--raised:rgba(255,255,255,.1);--press:rgba(255,255,255,.17);--ink:#eceef1;--soft:rgba(236,238,241,.74);--mute:rgba(236,238,241,.55);--faint:rgba(236,238,241,.32);--line:rgba(255,255,255,.07);--back:#2a2d34;
   --focus:#7db3ff;--good:#3ecb82;--old:#f0a63a;--bad:#ff6b5e;--warn:rgba(240,166,58,.15);--warn-ink:#ffdc94;
   --lift:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.32);
-  --t-land:#1b2020;--t-park:#1d3325;--t-water:#0f2c40;--t-road:#3a4148;--t-shade:#0b0e0f;
   --mist:rgba(13,15,19,.64)
 }
 
@@ -114,7 +107,10 @@ html:not(.ready) :is(.panel,.bar,.ride,.toast){visibility:hidden}
 .ready :is(.panel,.bar){animation:in .4s}
 @keyframes in{from{opacity:0}}
 /* dark or light glass. On ::before, so the panel's own children can still be fixed to the screen */
-:is(.panel,.bar,.ride,.toast)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid var(--edge);background:var(--glass);box-shadow:var(--lift);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+:is(.panel,.bar,.ride,.toast)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid var(--edge);background:var(--glass);box-shadow:var(--lift)}
+/* written out: Safari 18 on macOS 14 drops the blur when its value comes from a variable (WebKit bug 297620) */
+:is(.panel,.bar,.ride,.toast)::before,.tune>:is(button,.tunes){-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+:where([data-theme=dark]) :is(.panel,.bar,.ride,.toast)::before,:where([data-theme=dark]) .tune>:is(button,.tunes){-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.5);backdrop-filter:blur(20px) saturate(1.5) brightness(1.5)}
 .bar{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:42px;padding:0 6px;border-radius:14px;font-size:12.5px;white-space:nowrap}
 .bar button{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border-radius:15px;flex:none}
 .near{padding:0 12px 0 10px;background:var(--ink);color:var(--surface);font-weight:500}
@@ -136,7 +132,7 @@ svg[data-i],svg[data-i] *{transform-box:fill-box;transform-origin:center}
 svg[data-i]{overflow:visible}
 .lead-in:active{transform:scale(.985)}
 .picks button:active{transform:scale(.95)}
-.cards button:active svg{transform:scale(.965)}
+.cards button:active img{transform:scale(.965)}
 .tunes button:active{transform:scale(.98)}
 /* the knob of a switch stretches under the finger */
 .sw:active i::after{width:19px}
@@ -146,7 +142,7 @@ svg[data-i]{overflow:visible}
 /* the music button, and the tunes to pick from above it */
 .tune{position:absolute;z-index:2;right:16px;bottom:16px}
 html:not(.ready) .tune{visibility:hidden}
-.tune>button,.tunes{color:var(--ink);background:var(--glass);box-shadow:0 0 0 1px var(--edge),var(--lift);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.tune>button,.tunes{color:var(--ink);background:var(--glass);box-shadow:0 0 0 1px var(--edge),var(--lift)}
 .tune>button{display:grid;place-items:center;width:36px;height:36px;border-radius:18px;transition:transform .16s var(--ease)}
 .tune>button:active{transform:scale(.94)}
 .tune>button svg{width:18px;height:18px}
@@ -463,17 +459,17 @@ h4+.go,h3+.go{border-top:0!important}
 .set>.vh+h3{margin-top:8px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cards button{color:var(--mute)}
-.cards svg{transition:box-shadow .2s,transform .2s var(--ease);width:100%;height:auto;margin-bottom:6px;border-radius:12px;background:var(--t-land);box-shadow:0 0 0 1px var(--line)}
+.cards img{transition:box-shadow .2s,transform .2s var(--ease);display:block;width:100%;height:auto;margin-bottom:6px;border-radius:12px;background:var(--raised);box-shadow:0 0 0 1px var(--line)}
 .cards.small{grid-template-columns:repeat(3,1fr);gap:10px}
 .cards.small button{font-size:var(--t2)}
-.cards.small svg{border-radius:9px;margin-bottom:4px}
+.cards.small img{border-radius:9px;margin-bottom:4px}
 /* a soft row that starts something */
 .lead-in{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--raised);transition:background-color .16s,transform .2s var(--ease)}
 .lead-in b{display:block;font-weight:500}
 .lead-in small{display:block;font-size:var(--t2);color:var(--mute)}
 @media(hover:hover){.lead-in:hover{background:var(--press)}}
 .cards [aria-pressed=true]{color:var(--ink);font-weight:500}
-.cards [aria-pressed=true] svg{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.cards [aria-pressed=true] img{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
 .shows{display:flex;align-items:baseline;justify-content:space-between}
 .shows h3{margin-bottom:2px}
 .all{transition:opacity .2s,visibility .2s;padding:4px 0;font-size:var(--t2);color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
@@ -500,8 +496,21 @@ h4+.go,h3+.go{border-top:0!important}
 .push .note{padding:2px 0 6px}
 .wants{transition:opacity .2s}
 .wants[inert]{opacity:.45}
-.how{margin:6px 0 4px;padding:12px 14px;border-radius:12px;background:var(--raised);font-size:var(--t2);line-height:1.5;color:var(--soft)}
-.how ol{margin:6px 0 0;padding-left:18px}
+/* installing the app (install.js) */
+.get{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:0 12px;margin:6px 0 14px;padding:12px;border-radius:14px;background:var(--raised)}
+.get>img{border-radius:11px}
+.get b{display:block;font-weight:500}
+.get small{display:block;font-size:var(--t2);line-height:1.35;color:var(--mute)}
+.get>.acts,.get>.ar-rest{grid-column:1/-1}
+.get>.acts{margin-top:12px}
+.get .btn{flex:1}
+.get .btn:not(.main){background:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.get .seg{margin-top:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.get .seg::before{background:var(--press)}
+.get .seg button{min-height:36px;font-size:var(--t2)}
+.get ol{display:grid;gap:12px;margin:14px 0 2px;padding:0;list-style:none}
+.get li{display:flex;align-items:center;gap:11px;font-size:var(--t2);line-height:1.4;color:var(--soft)}
+.get li i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .push .trip small{display:block;font-size:var(--t2);color:var(--mute)}
 .push .row.trip{min-height:calc(var(--tap) + 10px);margin:0}
 .push .row.add{margin:0;justify-content:flex-start;color:var(--soft)}
@@ -522,6 +531,11 @@ h4+.go,h3+.go{border-top:0!important}
 .btn.bell{transition:background-color .2s,color .2s}
 .btn.bell[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 @media(hover:hover){.tags button:hover,.watch button:hover{color:var(--ink)}}
+.od.check small{width:auto;margin-right:4px}
+/* the hours to be told in */
+.span{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.push .ar-rest .draft.hours{margin:2px 0 12px}
+.push .tab>.wants+h3{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .draft{display:grid;gap:12px;margin:4px 0 8px;padding:12px;border-radius:12px;background:var(--raised)}
 /* from and to, one above the other */
 .od{border-radius:11px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
@@ -715,11 +729,12 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .mk::after{top:4px;height:6px}
   .mk.dn::after{bottom:4px}
   .seg button{min-height:28px}
-  .cards svg{border-radius:9px}
+  .cards img{border-radius:9px}
   .slider{display:none} /* the bar and the list say the same */
   .panel:not(.ishome)>header{padding-top:7px}
   .bar .near svg{margin-left:-2px}
   .panel{max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
+  @supports not (scrollbar-gutter:stable){.body{overflow-y:scroll}} /* Safari before 18.2: the bar's room is kept this way */
 }
 
 /* ---------- phones: the panel is a sheet (sheet.js moves it) ---------- */

@@ -6,7 +6,8 @@ import { ORDER, lisbon } from './feed.js';
 const { Notices, Routes } = globalThis;
 const LINES = Object.keys(ORDER), STATIONS = new Set(Object.values(ORDER).flat());
 const MAX = 5000, TRIPS = 10, BEFORE = [0, 15, 30, 60, 120]; // people, trips each, and minutes ahead of a trip
-const PICKS = 20, TELL = ['idle', 'bikes', 'docks']; // bus lines and Gira stations each; what can be told about a station
+const PICKS = 20, TELL = ['nobikes', 'bikes', 'nodocks', 'docks', 'idle']; // bus lines and Gira stations each; what can be told about a station
+const WAYS = ['metro', 'buses', 'gira']; // each with its own hours
 const FLOOD = 3; // notices of the buses in one go: more than these come as one message
 const LATE = 5; // minutes: a reminder that could not go out in time still does, up to here
 const STALE = 15 * 60000; // what we last knew of the lines is too old to say one is back to normal
@@ -60,7 +61,8 @@ const SAY = {
     many: n => `${n} avisos novos nos autocarros`, manyBody: ls => `Linhas ${ls}.`,
     ride: (line, name) => `Autocarro ${line} · ${name}`, to: (head, list) => `Para ${head}: ${list}.`, left: m => `${m} min`, listed: at => `${at} (horário)`, noBus: 'Sem autocarros na próxima hora e meia.', openBus: 'Toca para ver os próximos autocarros.',
     dock: { idle: ['de volta ao serviço', 'fora de serviço'], bikes: ['sem bicicletas', 'já há bicicletas'], docks: ['sem docas livres', 'já há docas livres'] },
-    has: (b, d) => `${b} ${b === 1 ? 'bicicleta' : 'bicicletas'} e ${d} ${d === 1 ? 'doca livre' : 'docas livres'}.`, idle: 'Não dá para levantar nem devolver bicicletas.'
+    has: (b, d) => `${b} ${b === 1 ? 'bicicleta' : 'bicicletas'} e ${d} ${d === 1 ? 'doca livre' : 'docas livres'}.`, idle: 'Não dá para levantar nem devolver bicicletas.',
+    check: (name, at) => `Gira ${name} às ${at}`, works: 'Em serviço', broken: 'Fora de serviço', noDock: 'Sem dados da Gira neste momento.'
   },
   en: {
     names: { A: 'Blue', B: 'Yellow', C: 'Green', D: 'Red' }, line: (n, many) => `${n} ${many ? 'lines' : 'line'}`, and: 'and',
@@ -74,7 +76,8 @@ const SAY = {
     many: n => `${n} new notices for the buses`, manyBody: ls => `Lines ${ls}.`,
     ride: (line, name) => `Bus ${line} · ${name}`, to: (head, list) => `To ${head}: ${list}.`, left: m => `${m} min`, listed: at => `${at} (timetable)`, noBus: 'No buses in the next hour and a half.', openBus: 'Tap to see the next buses.',
     dock: { idle: ['back in service', 'out of service'], bikes: ['no bikes left', 'bikes available'], docks: ['no free docks', 'docks available'] },
-    has: (b, d) => `${b} ${b === 1 ? 'bike' : 'bikes'} and ${d} free ${d === 1 ? 'dock' : 'docks'}.`, idle: 'You can’t take or return bikes there.'
+    has: (b, d) => `${b} ${b === 1 ? 'bike' : 'bikes'} and ${d} free ${d === 1 ? 'dock' : 'docks'}.`, idle: 'You can’t take or return bikes there.',
+    check: (name, at) => `Gira ${name} at ${at}`, works: 'In service', broken: 'Out of service', noDock: 'No data from Gira right now.'
   }
 };
 const lineNames = (t, ls) => t.line(and(ls.map(l => t.names[l]), t.and), ls.length > 1);
@@ -130,16 +133,25 @@ export function dockChanges(was, docks, ids) {
   }
   return [news, next];
 }
+const wish = ({ what, on }) => what === 'idle' || on ? what : 'no' + what; // as in TELL
 export function dockMessages(news, gira, lang) {
   const t = SAY[lang];
-  return news.filter(n => gira.stations.includes(n.id) && gira.tell.includes(n.what)).map(({ id, what, on, now }) => ({
+  return news.filter(n => gira.stations.includes(n.id) && gira.tell.includes(wish(n))).map(({ id, what, on, now }) => ({
     title: `Gira ${now[5]}: ${t.dock[what][on]}`, body: what === 'idle' && on ? t.idle : t.has(now[0], now[1]), tag: `gira-${id}-${what}`, url: `#s=dock:${id}`
   }));
 }
 
+// what is wrong at these stations now, for somebody whose hours have just begun
+export const dockTroubles = (docks, ids) => ids.flatMap(id => { const now = docks[id]; return !now ? [] : now[4] ? [{ id, what: 'idle', on: 1, now }] : [['bikes', 0], ['docks', 1]].filter(([, i]) => !now[i]).map(([what]) => ({ id, what, on: 0, now })); });
+// how a station is at the time somebody chose. docks: as readDocks gives them, or null
+export function checkMessage(check, docks, lang = 'pt') {
+  const t = SAY[lang], now = docks?.[check.station];
+  return { title: t.check(now?.[5] || check.name || check.station, clock(check.at)), body: !now ? t.noDock : now[4] ? `${t.broken}. ${t.idle}` : `${t.works}: ${t.has(now[0], now[1])}`, tag: `check-${check.station}`, url: `#s=dock:${check.station}` };
+}
+
 // the notices that were not there before: [new ones, what to compare with next time]
+const key = n => n[3] + n[0];
 export function noticeNews(was, list) {
-  const key = n => n[3] + n[0];
   return [was ? list.filter(n => !was.includes(key(n))) : [], list.map(key)];
 }
 // lines: the ones this person wants, or none for all of them
@@ -159,6 +171,17 @@ export function rideMessage(ride, ms, stops, lang = 'pt') {
   }
   return { title: t.ride(ride.line, ride.name), body: [...by].map(([head, list]) => t.to(head, list.join(', '))).join(' ') || (stops ? t.noBus : t.openBus), tag: `ride-${ride.from}-${ride.line}`, url: `#s=station:${ride.from}` };
 }
+
+// The hours somebody wants to be told in: { from, to, days }, or null for always. to before from goes past midnight, the same twice is the whole day.
+// Returns the day they began if they are on now, else ''
+export function openDay(hours, ms) {
+  const today = lisbon(ms), { from, to, days } = hours;
+  if (from < to) return today.min >= from && today.min < to && days.includes(today.wd) ? today.date : '';
+  if (today.min >= from) return days.includes(today.wd) ? today.date : '';
+  const before = lisbon(ms - 86400000);
+  return today.min < to && days.includes(before.wd) ? before.date : '';
+}
+const awake = (p, way, ms) => !p.hours?.[way] || !!openDay(p.hours[way], ms);
 
 // the day this reminder belongs to if it is due now, else ''. days: '12345', where 0 is Sunday
 export function dueDay(trip, ms) {
@@ -185,7 +208,7 @@ export function tripMessage(trip, ms, { trains, lines } = {}, lang = 'pt') {
 }
 
 // ---------- who asked for what ----------
-const LINE = /^\d{4}$/; // of Carris Metropolitana
+const LINE = /^\d{4}$/, DOCK = /^\d{1,4}$/; // of Carris Metropolitana, and of Gira
 // a request as we keep it, or null when it isn't one
 export function read(body, site) {
   const { endpoint, keys } = body?.sub ?? {};
@@ -198,12 +221,22 @@ export function read(body, site) {
   // the same for a bus of Carris Metropolitana at a metro station, always on time
   const rides = list(body.rides).slice(0, TRIPS).map(t => ({ ...when(t), line: String(t?.line), before: 0 }));
   if (rides.some(t => !fine(t) || !LINE.test(t.line))) return null;
-  const gira = { stations: picks(body.gira?.stations, /^\d{1,4}$/), tell: TELL.filter(w => list(body.gira?.tell).includes(w)) };
-  return { endpoint, p256dh: keys.p256dh, auth: keys.auth, site, lang: body.lang === 'en' ? 'en' : 'pt', lines: LINES.filter(l => list(body.lines).includes(l)), trips, rides, gira, buses: body.buses ? { lines: picks(body.buses.lines, LINE) } : null };
+  // how a Gira station is, at a set time
+  const checks = list(body.checks).slice(0, TRIPS).map(t => ({ ...when(t), from: undefined, station: String(t?.station), before: 0 }));
+  if (checks.some(t => !fine({ ...t, from: ORDER.A[0] }) || !DOCK.test(t.station))) return null;
+  const hours = {};
+  for (const w of WAYS) {
+    const h = body.hours?.[w]; if (!h) { hours[w] = null; continue; }
+    const { days, at: from } = when({ days: h.days, at: h.from }), to = h.to;
+    if (![from, to].every(m => Number.isInteger(m) && m >= 0 && m <= 1439) || !days) return null;
+    hours[w] = { from, to, days };
+  }
+  const gira = { stations: picks(body.gira?.stations, DOCK), tell: TELL.filter(w => list(body.gira?.tell).includes(w)) };
+  return { endpoint, p256dh: keys.p256dh, auth: keys.auth, site, lang: body.lang === 'en' ? 'en' : 'pt', lines: LINES.filter(l => list(body.lines).includes(l)), good: body.good !== false, hours, trips, rides, checks, gira, buses: body.buses ? { lines: picks(body.buses.lines, LINE) } : null };
 }
-const same = (a, b) => ['from', 'to', 'line', 'days', 'at', 'before'].every(k => a[k] === b[k]);
-// people kept from before there were buses and Gira have none of the three
-const trails = p => [...p.trips, ...(p.rides ?? [])], follows = p => p.gira?.tell.length ? p.gira.stations : [];
+const same = (a, b) => ['from', 'to', 'line', 'station', 'days', 'at', 'before'].every(k => a[k] === b[k]);
+// people kept from before there were buses, Gira and hours have none of them
+const trails = p => [...p.trips, ...(p.rides ?? []), ...(p.checks ?? [])], follows = p => p.gira?.tell.length ? p.gira.stations : [];
 const nothing = p => !p.lines.length && !trails(p).length && !p.buses && !follows(p).length;
 
 export class Push {
@@ -219,9 +252,16 @@ export class Push {
     return this.people ??= new Map(all);
   }
   async any() { return (await this.load()).size > 0; }
-  async wantsLines() { return [...(await this.load()).values()].some(p => p.lines.length); }
-  async wantsBuses() { return [...(await this.load()).values()].some(p => p.buses); }
-  async stations() { return [...new Set([...(await this.load()).values()].flatMap(follows))]; } // of Gira, the ones somebody follows
+  async wantsLines(ms = Date.now()) { return [...(await this.load()).values()].some(p => p.lines.length && awake(p, 'metro', ms)); }
+  async wantsBuses(ms = Date.now()) { return [...(await this.load()).values()].some(p => p.buses && awake(p, 'buses', ms)); }
+  async stations(ms = Date.now()) { return [...new Set([...(await this.load()).values()].filter(p => awake(p, 'gira', ms)).flatMap(follows))]; } // of Gira, the ones somebody follows at this hour
+  // Somebody's hours have just begun: once for each time they do. It is written down first, so a crash can't repeat it
+  async begins(id, p, way, ms) {
+    const day = p.hours?.[way] && openDay(p.hours[way], ms);
+    if (!day || p.begun?.[way] === day) return false;
+    p.begun = { ...p.begun, [way]: day }; await this.storage.put(id, p);
+    return true;
+  }
 
   // made once, and kept: a browser that signed up with one key only takes messages signed with it
   async vapid() {
@@ -254,6 +294,9 @@ export class Push {
       if (!sent) return 502;
     }
     for (const t of trails(p)) t.last = (old ? trails(old) : []).find(x => same(x, t))?.last ?? '';
+    // hours that are on already when they are chosen don't begin now
+    p.begun = {}; for (const w of WAYS) if (p.hours[w]) p.begun[w] = JSON.stringify(old?.hours?.[w]) === JSON.stringify(p.hours[w]) ? old.begun?.[w] : openDay(p.hours[w], Date.now());
+    if (p.buses && old?.held) p.held = old.held;
     people.set(id, p); await this.storage.put(id, p);
     return 200;
   }
@@ -284,7 +327,15 @@ export class Push {
     const wrote = this.wroteAt ?? 0;
     this.was = next; this.wasAt = ms;
     if (moved || ms - wrote > STALE / 3) { this.wroteAt = ms; await this.storage.put('lines', { was: next, at: ms }); }
-    if (news.length) await this.sendAll([...people.values()].flatMap(p => lineMessages(news, p.lines, p.lang).map(m => [p, m, 1800])));
+    const out = [];
+    for (const [id, p] of people) {
+      if (!p.lines.length || !awake(p, 'metro', ms)) continue;
+      const own = p.good === false ? news.filter(n => n.kind) : [...news];
+      // trains that stopped or run late before these hours began. Other notices can last for weeks
+      if (await this.begins(id, p, 'metro', ms)) for (const l of LINES) if (['halted', 'delays'].includes(next[l].kind) && !next[l].calm && !news.some(n => n.line === l)) own.push({ line: l, kind: next[l].kind, text: lines[l] });
+      out.push(...lineMessages(own, p.lines, p.lang).map(m => [p, m, 1800]));
+    }
+    await this.sendAll(out);
   }
 
   // new answers about the stations and the notices. What was known is kept, so that a restart repeats nothing; when it is too old, this is a first look
@@ -294,13 +345,27 @@ export class Push {
     return news;
   }
   async tellDocks(docks, ms = Date.now()) {
-    const people = [...(await this.load()).values()], ids = await this.stations();
+    const people = await this.load(), ids = await this.stations(ms);
     const news = await this.compare('gira', STALE, ms, was => dockChanges(was, docks, ids));
-    if (news.length) await this.sendAll(people.filter(p => p.gira).flatMap(p => dockMessages(news, p.gira, p.lang).map(m => [p, m, 900])));
+    const out = [];
+    for (const [id, p] of people) {
+      if (!follows(p).length || !awake(p, 'gira', ms)) continue;
+      const late = await this.begins(id, p, 'gira', ms) ? dockTroubles(docks, follows(p)).filter(x => !news.some(n => n.id === x.id && n.what === x.what)) : [];
+      out.push(...dockMessages([...news, ...late], p.gira, p.lang).map(m => [p, m, 900]));
+    }
+    await this.sendAll(out);
   }
   async tellNotices(list, ms = Date.now()) {
-    const people = [...(await this.load()).values()], news = await this.compare('notices', 36 * 3600000, ms, was => noticeNews(was, list));
-    if (news.length) await this.sendAll(people.filter(p => p.buses).flatMap(p => noticeMessages(news, p.buses.lines, p.lang).map(m => [p, m, 14400])));
+    const people = await this.load(), news = await this.compare('notices', 8 * 86400000, ms, was => noticeNews(was, list));
+    const out = [];
+    for (const [id, p] of people) {
+      if (!p.buses) continue;
+      const had = p.held ?? [], on = awake(p, 'buses', ms);
+      if (on && (news.length || had.length)) out.push(...noticeMessages(list.filter(n => news.includes(n) || had.includes(key(n))), p.buses.lines, p.lang).map(m => [p, m, 14400]));
+      const held = on ? [] : [...had, ...news.map(key)].slice(-50); // outside their hours: kept for when they begin
+      if (held.length !== had.length) { p.held = held; await this.storage.put(id, p); }
+    }
+    await this.sendAll(out);
   }
 
   // trips and buses to remind of now; each once a day
@@ -313,6 +378,12 @@ export class Push {
     await this.told(due);
     const stops = Object.fromEntries(await Promise.all([...new Set(due.map(([, , t]) => t.from))].map(async id => [id, await ask(id).catch(() => null)])));
     await this.sendAll(due.map(([, p, t]) => [p, rideMessage(t, ms, stops[t.from], p.lang), 900]));
+  }
+  // docks: null when Gira didn't answer: then we ask again, and only say so when it is getting late
+  async tellChecks(due, docks, ms = Date.now()) {
+    if (!docks) due = due.filter(([, , t]) => (lisbon(ms).min - t.at + 1440) % 1440 >= LATE - 3);
+    await this.told(due);
+    await this.sendAll(due.map(([, p, t]) => [p, checkMessage(t, docks, p.lang), 900]));
   }
   async tellTrips(due, data, ms = Date.now()) {
     await this.told(due);

@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Lisbon metro live, every train in 3D · Transportes</title>
-<meta name="description" content="Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.">
+<title>Transportes · Lisbon live, on a 3D map</title>
+<meta name="description" content="Metro, buses, trams and bikes on a 3D map of Lisbon, live, with the next arrivals and service alerts. Tap one to ride along.">
 <link rel="canonical" href="https://metropolitano.pt/">
 <link rel="alternate" hreflang="en" href="https://metropolitano.pt/">
 <link rel="alternate" hreflang="pt" href="https://metropolitano.pt/pt">
@@ -17,16 +17,16 @@
 <meta property="og:locale" content="en_GB">
 <meta property="og:locale:alternate" content="pt_PT">
 <meta property="og:site_name" content="Transportes">
-<meta property="og:title" content="Watch the Lisbon metro move, live">
-<meta property="og:description" content="Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.">
+<meta property="og:title" content="Watch Lisbon move, live">
+<meta property="og:description" content="Metro, buses, trams and bikes on a 3D map of Lisbon, live, with the next arrivals and service alerts. Tap one to ride along.">
 <meta property="og:url" content="https://metropolitano.pt/">
 <meta property="og:image" content="https://metropolitano.pt/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The map of Lisbon at night with a yellow metro train in 3D, and a phone showing its next stops">
+<meta property="og:image:alt" content="Lisbon by the river on a 3D map, with a metro train, trams, buses and Gira bike stations">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Transportes","alternateName":"metropolitano.pt","url":"https://metropolitano.pt/","inLanguage":["pt-PT","en"]},{"@type":"WebApplication","name":"Transportes","description":"Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.","url":"https://metropolitano.pt/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metropolitano.pt/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Transportes","alternateName":"metropolitano.pt","url":"https://metropolitano.pt/","inLanguage":["pt-PT","en"]},{"@type":"WebApplication","name":"Transportes","description":"Metro, buses, trams and bikes on a 3D map of Lisbon, live, with the next arrivals and service alerts. Tap one to ride along.","url":"https://metropolitano.pt/","applicationCategory":"TravelApplication","operatingSystem":"Any","inLanguage":["pt-PT","en"],"isAccessibleForFree":true,"image":"https://metropolitano.pt/share.jpg","author":{"@type":"Person","name":"José Maria Martins"}}]}</script>
 <link rel="icon" href="icon.png" type="image/png" sizes="192x192">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -37,10 +37,11 @@
 <link href="vendor/maplibre-gl-4.7.1.css" rel="stylesheet">
 <link href="app.css" rel="stylesheet">
 <link href="around.css" rel="stylesheet">
+<link href="news.css" rel="stylesheet">
 </head>
 <body>
 <script src="boot.js"></script>
-<div id="map" aria-label="3D map of the Lisbon metro"></div>
+<div id="map" aria-label="3D map of Lisbon’s public transport"></div>
 
 <div class="mist" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="bar" id="bar" role="toolbar">
@@ -70,7 +71,7 @@
     </label>
     <p class="run"><span class="dot off"></span><span id="total"></span><span class="src"></span></p>
   </header>
-  <div class="body" id="body"><p id="intro">Every train on a 3D map, live, with the next arrivals and the delays on your line. Tap one to ride along.</p><p><a id="other" href="/pt" hreflang="pt" lang="pt">Português</a></p><p><a href="/llms.txt">Live train times as data</a></p></div>
+  <div class="body" id="body"><p id="intro">Metro, buses, trams and bikes on a 3D map of Lisbon, live, with the next arrivals and service alerts. Tap one to ride along.</p><p><a id="other" href="/pt" hreflang="pt" lang="pt">Português</a></p><p><a href="/llms.txt">Live train times as data</a></p></div>
 </aside>
 
 <script defer src="vendor/maplibre-gl-4.7.1.js"></script>
@@ -81,15 +82,18 @@
 <script defer src="alerts.js"></script>
 <script defer src="routes.js"></script>
 <script defer src="notify.js"></script>
+<script defer src="install.js"></script>
 <script defer src="scene.js"></script>
 <script defer src="music.js"></script>
 <script defer src="tour.js"></script>
+<script defer src="spans.js"></script>
 <script defer src="mapstyle.js"></script>
 <script defer src="sheet.js"></script>
 <script defer src="feel.js"></script>
 <script defer src="docks.js"></script>
 <script defer src="buses.js"></script>
 <script defer src="around.js"></script>
+<script defer src="news.js"></script>
 <script defer src="app.js"></script>
 <!-- counts visits, without cookies; "spa" off so moving the map is not counted -->
 <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "17887f7bca32487ea94cb7810b66b2d9", "spa": false}'></script>
