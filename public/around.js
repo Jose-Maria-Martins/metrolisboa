@@ -463,8 +463,8 @@ window.Around = (() => {
           const [line] = wayOf(k, b), kind = kindOf(k, line); if (!open && !kindShows(k, kind)) continue;
           const up = aloft(at, dir), seen = up ? 1 : a0; if (far && !up) continue;
           const shape = kind === 'tram' || kind === 'lift' ? 'tram' : 'bus', [len, wide, tall] = solid.SIZE[shape], alpha = seen * (dimmed && !open ? 0.35 : 1) * (b.go.born ? Math.min(1, Math.max(0, clock - b.go.born) / 500) : 1);
-          // on the right of the street, so two that meet don't go through each other
-          const off = shape === 'tram' ? 0 : 1.6 * s, [cx, cy] = TL.toXY(at), x = cx + dir[1] * off, y = cy - dir[0] * off, h = len / 2 * s, top = q => ground(q) + (up ? lift(q, dir) : 0), zf = top([x + dir[0] * h, y + dir[1] * h]), zb = top([x - dir[0] * h, y - dir[1] * h]), zm = (zf + zb) / 2;
+          // right on its line, both ways: two that meet go through each other for a moment
+          const [x, y] = TL.toXY(at), h = len / 2 * s, top = q => ground(q) + (up ? lift(q, dir) : 0), zf = top([x + dir[0] * h, y + dir[1] * h]), zb = top([x - dir[0] * h, y - dir[1] * h]), zm = (zf + zb) / 2;
           paints[kind] ||= [rgb(look(kind === 'cm' ? 'cm-body' : kind === 'bus' ? 'bus-body' : kind)), rgb(look('top')), rgb(look(kind === 'cm' ? 'cm-edge' : kind))];
           if (open) solid.flat(3, x, y, ...dir, h * 1.25, h * 1.25, paints[kind][2], 0.5 * alpha, zm);
           if (night) solid.flat(2, x, y, ...dir, h + 4 * s, 5.5 * s, BEAM, 0.3 * alpha, zm);
@@ -473,7 +473,7 @@ window.Around = (() => {
           solid.body(shape, x, y, ...dir, paints[kind][0], alpha, zf, zb, paints[kind][1]);
           const p = solid.screen(x, y, zm + tall / 2 * s), o = solid.screen(x + dir[0] * h, y + dir[1] * h, zm + tall / 2 * s);
           const says = line && (open || shows(k, 'numbers')) && (!far || z > NUMBERS);
-          const box = says ? signAt(`ar:${kind}:${line}`, [cx, cy, zm], [x, y, zm + (tall + 1.3) * s], up ? 1 : rise(z, SOLID), alpha / seen, open, 17) : null;
+          const box = says ? signAt(`ar:${kind}:${line}`, [x, y, zm], [x, y, zm + (tall + 1.3) * s], up ? 1 : rise(z, SOLID), alpha / seen, open, 17) : null;
           if (p) drawnNow.push({ k, id, x: p[0], y: p[1], r: Math.max(12, o ? Math.hypot(o[0] - p[0], o[1] - p[1]) : 0), box });
         }
       }
