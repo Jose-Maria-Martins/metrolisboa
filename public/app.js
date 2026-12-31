@@ -1410,7 +1410,7 @@ function renderLine(fresh) {
 }
 
 const KEYS = ['N', 'F', '/', 'Esc', 'W A S D', 'Q E', 'Shift', '+ −', `? | ${/Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'} K`]; // labels in TXT, same order; | stands for "or"
-const FORK = 'https://github.com/Rodaviva29/metrolisboa';
+const FORK = 'https://github.com/Rodaviva29/Transportes';
 const PEOPLE = [['José Maria Martins', 'Jose-Maria-Martins'], ['João Chung', 'Rodaviva29']]; // name and GitHub user; the picture is people/<user>.jpg
 const newsBtn = () => `<button class="ibtn" data-news aria-label="${tr.news.row}" title="${tr.news.row}">${ICON.news}</button>`;
 function viewAbout() {
