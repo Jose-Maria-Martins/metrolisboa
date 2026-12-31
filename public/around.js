@@ -107,7 +107,7 @@ window.Around = (() => {
   // the stops still to come: [stop, seconds]. An estimate: from where it was `age` seconds ago, at the speed of the timetable
   const ahead = (r, seen, age, m) => { const from = secondsAt(r, seen); return r.stops.filter(s => s[1] > m + 4).map(s => [s, Math.max(0, s[2] - from - age)]); };
 
-  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, rails, lift, openRide, openDock, openNet, drop, texts, giraLive }) {
+  function create({ map, el, body, t, esc, icons, now, ymd, hhmm, mins, metres, narrow, calm, panel, render, lit, ground, minutes, stations, badge, rails, lift, openRide, openDock, openNet, openRoute, goTo, fit, drop, texts, giraLive }) {
     // giraLive: does the server know the free bikes? Without them Gira is EMEL's open list of stations, and nobody is asked for more
     const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
     const on = new Set(ALL); // all of them, until the visitor chooses
@@ -116,7 +116,16 @@ window.Around = (() => {
     try { for (const k of JSON.parse(store('around-off')) || []) { const [a, b] = String(k).split('.'); if (PARTS[a]?.includes(b)) cut.add(k); } } catch {}
     const shows = (k, part) => on.has(k) && !cut.has(k + '.' + part);
     const moving = k => k !== 'gira' && (shows(k, 'bus') || (k === 'carris' && shows(k, 'tram'))); // does it have any vehicle to show?
+    let route = null; // the route whose page is open: { key, k, line, head: where it goes, due: the map still has to go there }
+    const other = (k, b) => route && mine?.b !== b && (k !== route.k || wayOf(k, b)[0] !== route.line); // while it is, only its own buses are on the map
     const kindShows = (k, kind) => shows(k, kind === 'tram' || kind === 'lift' ? 'tram' : 'bus');
+
+    // what somebody looks for and opens shows, for this visit, even when it was taken off the map
+    function wake(k, part) {
+      const had = on.has(k) && !cut.has(k + '.' + part); if (had) return;
+      on.add(k); cut.delete(k + '.' + part); delete heard[k]; tries = 0;
+      paint(); connect();
+    }
 
     // ---------- files, each asked for once and again later if it fails ----------
     const files = {};
@@ -217,7 +226,7 @@ window.Around = (() => {
     // ---------- where each one is, second by second ----------
     const roads = new Map();
     let clock = performance.now(); // the time things are drawn at, the same for the camera
-    const wayFile = k => on.has(k) && (map.getZoom() > STOPS || mine?.k === k) ? file('ways-' + k).data : files['ways-' + k]?.data;
+    const wayFile = k => on.has(k) && (map.getZoom() > STOPS || mine?.k === k || route?.k === k) ? file('ways-' + k).data : files['ways-' + k]?.data;
     function roadOf(k, way) {
       const id = k + way; if (roads.has(id)) return roads.get(id);
       const all = wayFile(k); if (!all) return null;
@@ -255,13 +264,15 @@ window.Around = (() => {
     const ramp = (z, v, up) => s => ['interpolate', ['linear'], ['zoom'], z, 0, z + up, v * s];
     const size = (...s) => ['interpolate', ['linear'], ['zoom'], ...s];
     const wayOf = (k, b) => files.map?.data?.[k].ways[b.way] || [k === 'cm' ? b.way.split('_')[0] : '', ''];
+    // the numbers of the route that is open show from much farther away, over its line
+    const signsFrom = k => k === 'gira' ? STOPS - 0.6 : route?.k === k ? 8 : NUMBERS, overlap = k => route?.k === k ? true : ['step', ['zoom'], false, k === 'gira' ? 16 : 15, true];
     // [id, source, layer, how much it is seen]
     const LAYERS = {
       lanes: () => ({ type: 'line', source: 'ar-lanes', minzoom: LANES, filter: ['==', ['get', 'shared'], false], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': size(LANES, 1, 15, 2, 17, 4, 20, 12) }, seen: ['line', ramp(LANES, 0.9, 0.8)] }),
       quiet: () => ({ type: 'line', source: 'ar-lanes', minzoom: BIKES, filter: ['==', ['get', 'shared'], true], layout: { 'line-join': 'round' }, paint: { 'line-width': size(BIKES, 0.8, 15, 1.4, 17, 2.6, 20, 7), 'line-dasharray': [2, 1.6] }, seen: ['line', ramp(BIKES, 0.75, 0.8)] }),
       stops: k => ({ type: 'circle', source: 'ar-stops-' + k, minzoom: STOPS, paint: { 'circle-radius': size(STOPS, 1.8, 18, 3.6), 'circle-stroke-width': 1.2 }, seen: ['circle', ramp(STOPS, 0.9, 0.5)] }),
       dots: k => ({ type: 'circle', source: 'ar-' + k, minzoom: DOTS, paint: { 'circle-radius': size(DOTS, 1.6, NUMBERS, 3, 18, 3.6), 'circle-stroke-width': 1 }, seen: ['circle', ramp(DOTS, 0.8, 0.8)] }),
-      signs: k => ({ type: 'symbol', source: 'ar-' + k, minzoom: k === 'gira' ? STOPS - 0.6 : NUMBERS, layout: { 'icon-image': ['get', 'img'], 'icon-size': ['case', ['==', ['get', 'open'], true], 1.4, 1], 'icon-allow-overlap': ['step', ['zoom'], false, k === 'gira' ? 16 : 15, true], 'icon-padding': 1, 'symbol-sort-key': ['get', 'sort'] }, paint: {}, seen: ['icon', ramp(k === 'gira' ? STOPS - 0.6 : NUMBERS, 1, 0.4)] })
+      signs: k => ({ type: 'symbol', source: 'ar-' + k, minzoom: signsFrom(k), layout: { 'icon-image': ['get', 'img'], 'icon-size': ['case', ['==', ['get', 'open'], true], 1.4, 1], 'icon-allow-overlap': overlap(k), 'icon-padding': 1, 'symbol-sort-key': ['get', 'sort'] }, paint: {}, seen: ['icon', ramp(signsFrom(k), 1, 0.4)] })
     };
     const PART = { stops: 'stops', signs: 'numbers', lanes: 'lanes', quiet: 'quiet' }, partOf = (part, k) => k === 'gira' && (part === 'dots' || part === 'signs') ? 'docks' : PART[part]; // the switch of each layer
     const partsOf = k => k === 'gira' ? ['lanes', 'quiet', 'dots', 'signs'] : ['stops', 'dots', 'signs'], idOf = (part, k) => `ar-${part}-${k}`;
@@ -277,14 +288,14 @@ window.Around = (() => {
       const src = map.getSource('ar-' + k); if (!src) return;
       if (k === 'gira') return standing = (file('gira'), racks()).filter(([id]) => seen(id) || id === dock), src.setData(points(standing.map(([id, , lon, lat]) => [[lon, lat], { id, kind: bikes[id]?.[4] ? 'idle' : 'gira', img: plateFor(bikes[id]?.[4] ? 'ar:gira:-' : bikes[id] ? 'ar:gira:' + bikes[id][0] : 'ar:gira'), open: id === dock, sort: 0 }])));
       const [w, so, e, n] = map.getBounds().toArray().flat(), dx = (e - w) * 0.3, dy = (n - so) * 0.3; // only what is in sight, and a little more
-      src.setData(points([...fleet[k]].flatMap(([id, b]) => { const { at, dir } = spotOf(k, b); if (at[0] < w - dx || at[0] > e + dx || at[1] < so - dy || at[1] > n + dy || aloft(at, dir)) return []; const [line] = wayOf(k, b), kind = kindOf(k, line); return kindShows(k, kind) || mine?.b === b ? [[at, { id, kind, open: mine?.b === b, sort: mine?.b === b ? -1 : kind === 'tram' ? 0 : 1, ...(line ? { img: plateFor(`ar:${kind}:${line}`) } : {}) }]] : []; })));
+      src.setData(points([...fleet[k]].flatMap(([id, b]) => { if (other(k, b)) return []; const { at, dir } = spotOf(k, b); if (at[0] < w - dx || at[0] > e + dx || at[1] < so - dy || at[1] > n + dy || aloft(at, dir)) return []; const [line] = wayOf(k, b), kind = kindOf(k, line); return kindShows(k, kind) || mine?.b === b ? [[at, { id, kind, open: mine?.b === b, sort: mine?.b === b ? -1 : kind === 'tram' ? 0 : 1, ...(line ? { img: plateFor(`ar:${kind}:${line}`) } : {}) }]] : []; })));
     }
     // from afar they are dots and numbers: moved often enough for each step to be about a pixel, and less often where that is hard work,
     // one source at a time so no picture waits for both
     let moved = 0, whose = 0, pace = 16, beat = 0; // pace: how long the screen takes from one picture to the next
     function creep() {
       const z = map.getZoom(), up = BUS.filter(k => on.has(k) && fleet[k].size);
-      if (!up.length || z < DOTS || hushed || document.hidden || calm() || (solid.works && z > SOLID + 0.6)) return;
+      if (!up.length || z < (route ? 8 : DOTS) || hushed || document.hidden || calm() || (solid.works && z > SOLID + 0.6)) return;
       if (clock - moved < Math.min(1000, Math.max(z < 13.7 ? 330 : z < NUMBERS ? 170 : 100, pace * 12)) / up.length) return;
       moved = clock; draw(up[whose++ % up.length]);
     }
@@ -299,7 +310,7 @@ window.Around = (() => {
     function fade(k) {
       for (const part of partsOf(k)) {
         const id = idOf(part, k); if (!map.getLayer(id)) continue;
-        const [kind, f] = LAYERS[part](k).seen, v = f(much(k, partOf(part, k)));
+        const [kind, f] = LAYERS[part](k).seen, v = f(much(k, part === 'signs' && route?.k === k ? null : partOf(part, k)));
         const at = solidAt(k, part); if (at) v.push(at - 0.2, v.at(-1), at + (part === 'signs' ? -0.199 : 0.15), 0); // there the vehicles themselves take over, and at once their signs, or there would be two of each (see rise)
         map.setPaintProperty(id, kind + '-opacity', v); if (kind === 'circle') map.setPaintProperty(id, 'circle-stroke-opacity', v);
       }
@@ -459,7 +470,8 @@ window.Around = (() => {
         if (!on.has(k)) continue;
         wayFile(k);
         for (const [id, b] of fleet[k]) {
-          const open = mine?.b === b; if (!open && (b.to[0] < w - 0.02 || b.to[0] > e + 0.02 || b.to[1] < so - 0.016 || b.to[1] > n + 0.016)) continue;
+          const open = mine?.b === b; if (other(k, b)) continue;
+          if (!open && (b.to[0] < w - 0.02 || b.to[0] > e + 0.02 || b.to[1] < so - 0.016 || b.to[1] > n + 0.016)) continue;
           const { at, dir } = spotOf(k, b); if (at[0] < w || at[0] > e || at[1] < so || at[1] > n) continue;
           const [line] = wayOf(k, b), kind = kindOf(k, line); if (!open && !kindShows(k, kind)) continue;
           const up = aloft(at, dir), seen = up ? 1 : a0; if (far && !up) continue;
@@ -487,7 +499,15 @@ window.Around = (() => {
     let mine = null, past = null, dock = null; // mine: { key, k, id, b }, and b stays after the bus is gone; past: the one before
     const keyOf = (k, id) => `B:${k}:${id}`;
     // what the app opens: 'B:carris:2766' or nothing. Says it on every redraw
-    function pick(key, station) {
+    function pick(key, station, line) {
+      if ((mine?.key || null) !== key || dock !== station || (route?.key || null) !== line) shut(); // the card of a stop belongs to what was there before
+      if ((route?.key || null) !== (line || null)) {
+        const [k, no] = (line || '').split(':');
+        route = line && fleet[k] ? { key: line, k, line: no, head: null, due: true } : null;
+        for (const b of BUS) if (has(b)) { map.setLayerZoomRange(idOf('signs', b), signsFrom(b), solidAt(b, 'signs') ? solidAt(b, 'signs') + 1 : 24); map.setLayoutProperty(idOf('signs', b), 'icon-allow-overlap', overlap(b)); fade(b); draw(b); }
+        way(true);
+      }
+      if (route?.due && laidOut()) { const r = roadOf(route.k, laidOut()); if (r) { route.due = false; way(true); fit(r.pts); } }
       if (dock !== station) { dock = station; draw('gira'); }
       if ((mine?.key || null) === key) return;
       const had = mine?.k; past = mine || past; mine = null;
@@ -508,9 +528,9 @@ window.Around = (() => {
     const north = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI; // the map measures a line in its own projection
     function way(fresh) {
       if (ready !== true || !map.getLayer('ar-solid')) return;
-      const r = mine && roadOf(mine.k, mine.b.way);
+      const it = mine ? { k: mine.k, way: mine.b.way } : route && { k: route.k, way: laidOut() }, r = it?.way && roadOf(it.k, it.way);
       if (!r) { if (laid) { laid = null; for (const id of ['ar-way', 'ar-way-stops']) map.getSource(id)?.setData(points([])); } return; }
-      const m = mine.b.go?.r ? spot(mine.b, clock).m : null;
+      const m = mine?.b.go?.r ? spot(mine.b, clock).m : null;
       if (!fresh && laid === r && Math.abs((m ?? -1) - wayAt) < 0.05) return;
       if (!fresh && map.terrain && performance.now() < wayDue) return; // there each change draws the ground again
       wayDue = performance.now() + 250; wayAt = m ?? -1;
@@ -519,7 +539,7 @@ window.Around = (() => {
         map.addLayer({ id: 'ar-way-line', source: 'ar-way', type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': size(11, 2.5, 15, 5, 17, 9, 19, 22) } }, 'ar-solid');
         map.addLayer({ id: 'ar-way-stops', source: 'ar-way-stops', type: 'circle', minzoom: 13, paint: { 'circle-radius': size(13, 1.5, 16, 3.5, 19, 7), 'circle-stroke-width': size(13, 1, 17, 2.2), 'circle-opacity': ['case', ['get', 'past'], 0.4, 1], 'circle-stroke-opacity': ['case', ['get', 'past'], 0.3, 1] } }, 'ar-solid');
       }
-      const kind = kindOf(mine.k, wayOf(mine.k, mine.b)[0]), c = look(kind === 'cm' ? 'cm-edge' : kind), n = m === null ? 0 : r.stops.filter(s => s[1] < m).length;
+      const kind = kindOf(it.k, files.map?.data?.[it.k].ways[it.way]?.[0] || ''), c = look(kind === 'cm' ? 'cm-edge' : kind), n = m === null ? 0 : r.stops.filter(s => s[1] < m).length;
       if (laid !== r) {
         if (!r.far) { r.far = [0]; r.pts.forEach((p, i) => { if (i) r.far.push(r.far[i - 1] + Math.hypot(p[0] - r.pts[i - 1][0], north(p[1]) - north(r.pts[i - 1][1]))); }); }
         map.getSource('ar-way').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: r.pts } });
@@ -571,6 +591,53 @@ window.Around = (() => {
     function rideCard() {
       const w = t(), tr = texts(), x = mine && trip(); if (!x) return '';
       return `<div class="top"><button class="who" data-ride aria-label="${tr.openRide}">${x.line ? sign(x.k, x.line) : ''}<span><span class="to"><b>${esc(x.head ? tr.to(x.head) : t().names[x.k])}</b></span><span>${x.from && x.next.length ? w.seen(x.age) : status(x)}</span></span></button><button class="btn" data-stop aria-label="${tr.stopFollow}">${tr.stop}</button></div>${bar(x, true)}`;
+    }
+
+    // ---------- what the search finds, and the page of a route ----------
+    const lists = new Map(); // by network: { of: the list it was made from, routes, places }
+    function listOf(k) {
+      const d = files.map?.data?.[k]; if (!d) return null;
+      if (lists.get(k)?.of !== d) lists.set(k, { of: d, routes: Find.routes(d.ways), places: Find.places(d.stops) });
+      return lists.get(k);
+    }
+    const FEW = 5, MOST = 40; // rows of each kind before "more", and at all
+    // everything but the metro that answers to what was typed, a group for each kind; '' when there is nothing. `metro`: did the metro have something?
+    function search(typed, metro) {
+      const w = t(), all = file('map'), docks = file('gira'), group = (key, title, rows) => rows.length ? `<div class="way"><h3>${title}</h3>${rows.slice(0, FEW).join('')}${tail('find:' + key, rows.slice(FEW, MOST).join(''), Math.min(rows.length, MOST) - FEW)}</div>` : '';
+      const nets = (typed ? Find.findNets(w.called, typed) : NETS.filter(k => on.has(k))).map(k => `<button class="go" data-ar-net="${k}">${glyph(k)}<span class="grow">${w.names[k]}<small>${w.what[k]}</small></span></button>`);
+      if (!typed) return nets.length ? `<div class="ar found"><div class="way"><h3>${w.others}</h3>${nets.join('')}</div></div>` : '';
+      const routes = BUS.flatMap(k => Find.findRoutes(listOf(k)?.routes || [], typed).map(r => [k, r])).sort((a, b) => a[1].line.length - b[1].line.length)
+        .map(([k, { line, heads }]) => `<button class="go" data-ar-route="${esc(k + ':' + line)}">${sign(k, line)}<span class="grow">${esc(endsOf(heads))}<small>${w.names[k]}</small></span></button>`);
+      const stops = Find.findPlaces(BUS.flatMap(k => (listOf(k)?.places || []).map(p => ({ ...p, k }))), typed).slice(0, MOST)
+        .map(p => `<button class="go" data-ar-stop="${esc(p.k + ':' + p.stop[0])}">${glyph(p.k)}<span class="grow">${esc(p.name)}<small>${esc(p.lines.join(', '))}</small></span></button>`);
+      const racked = Find.findDocks(racks(), typed).map(s => `<button class="go" data-ar-dock="${esc(s[0])}">${bikeOf(bikes[s[0]]?.[4])}<span class="grow">${esc(s[1])}<small>${free(s[0]) || w.giraNo(esc(s[0]))}</small></span></button>`);
+      const html = group('nets', w.others, nets) + group('routes', w.routes, routes) + group('stops', w.stopsHead, stops) + group('docks', w.docksHead, racked);
+      const late = [all, docks].some(f => !f.data && !f.bad), bad = [all, docks].some(f => !f.data && f.bad);
+      return html || late || bad ? `<div class="ar found">${html}${late ? `<p class="note">${w.seeking}</p>` : bad ? `<p class="note">${w.notAll}</p>` : ''}</div>` : '';
+    }
+    const endsOf = heads => heads.slice(0, 2).map(h => h[0]).join(' – ');
+    const routeNow = () => route && listOf(route.k)?.routes.find(r => r.line === route.line);
+    // the way that is drawn: of the ones that go there, the one with the most stops
+    function laidOut() {
+      const r = routeNow(), ways = r && (r.heads.find(h => h[0] === route.head) || r.heads[0])[1]; if (!ways) return null;
+      if (!wayFile(route.k)) return null;
+      return ways.reduce((a, b) => (roadOf(route.k, b)?.stops.length || 0) > (roadOf(route.k, a)?.stops.length || 0) ? b : a);
+    }
+    function viewRoute(key, { back, whole }) {
+      const w = t(), [k, line] = key.split(':'), kind = kindOf(k, line), r = (file('map'), routeNow());
+      if (!r) return `<div class="vh ar-vh" data-grip>${back}<h2 class="grow">${esc(line)}</h2></div><p class="note" data-peek>${files.map?.data ? w.noRoute : files.map?.bad ? w.none : w.seeking}</p>`;
+      const id = laidOut(), road = id && roadOf(k, id), head = (r.heads.find(h => h[0] === route.head) || r.heads[0])[0], name = id => files.map.data[k].stops.find(s => sameStop(s[0], id));
+      const out = [...fleet[k]].filter(([, b]) => wayOf(k, b)[0] === line).map(([id, b]) => {
+        const rd = roadOf(k, b.way), at = rd && spotOf(k, b), next = at && at.m !== null ? ahead(rd, Math.max(b.m ?? 0, at.m), Math.max(0, secs() - b.t), at.m)[0] : null;
+        return { id, to: wayOf(k, b)[1], says: next ? texts().nextIs(esc(name(next[0][0])?.[1] || '')) : w.seen(Math.max(0, secs() - b.t)), wait: next ? `<span class="in">${mins(next[1])}</span>` : '' };
+      }).sort((a, b) => (b.to === head) - (a.to === head) || (a.id < b.id ? -1 : 1));
+      const rows = out.map(x => `<button class="go" data-ar-ride="${esc(keyOf(k, x.id))}"><span class="grow">${esc(texts().to(x.to))}<small>${x.says}</small></span>${x.wait}</button>`);
+      const stops = road ? road.stops.map(s => [s[0], name(s[0])]).filter(s => s[1]) : [];
+      return `<div class="vh ar-vh" data-grip>${back}${sign(k, line)}<div class="grow"><h2>${w.names[k]}</h2><p>${esc(endsOf(r.heads))}</p></div>${whole}</div>
+        <div class="sec" data-peek><span>${heard[k] === false ? w.none : heard[k] ? `<b>${out.length}</b> ${w.onRoute(out.length)}` : w.wait}</span><span>${stops.length ? w.stopCount(stops.length + (road.more || 0)) : ''}</span></div>
+        <div class="ar">${rows.length ? `<div class="way"><h3>${w.live}</h3>${rows.slice(0, 3).join('')}${tail('route:' + key, rows.slice(3).join(''), rows.length - 3)}</div>` : ''}
+        <div class="way"><h3>${w.stopsHead}</h3>${r.heads.length > 1 ? `<div class="ar-heads" role="group" aria-label="${w.heads}">${r.heads.map(h => `<button data-ar-head="${esc(h[0])}" aria-pressed="${h[0] === head}">${esc(texts().to(h[0]))}</button>`).join('')}</div>` : ''}
+        ${stops.length ? `<ol class="next ar-stops${road.more ? ' cut' : ''}" style="${tint(kind)}">${stops.map(([id, s]) => `<li><button data-ar-stop="${esc(k + ':' + s[0])}"><span class="grow">${esc(s[1])}</span></button></li>`).join('')}</ol>${road.more ? `<p class="fine">${w.beyond(road.more)}</p>` : ''}` : `<p class="note">${files['ways-' + k]?.data ? w.noStops : files['ways-' + k]?.bad ? w.none : w.loading}</p>`}</div></div>`;
     }
 
     // ---------- the page of a Gira station ----------
@@ -745,17 +812,27 @@ window.Around = (() => {
     }
 
     body.addEventListener('click', e => {
-      const b = e.target.closest('[data-around],[data-ar-part],[data-ar-dock],[data-ar-ride],[data-ar-more]'); if (!b) return;
+      const b = e.target.closest('[data-around],[data-ar-part],[data-ar-dock],[data-ar-ride],[data-ar-more],[data-ar-net],[data-ar-route],[data-ar-stop],[data-ar-head],[data-ar-fit]'); if (!b) return;
       if (b.dataset.around) toggle(b.dataset.around); else if (b.dataset.arPart) togglePart(b.dataset.arPart);
       else if (b.dataset.arRide) openRide(b.dataset.arRide, true);
-      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) comeTo(s); }
+      else if (b.dataset.arDock) { const s = racks().find(x => x[0] === b.dataset.arDock); if (s) { wake('gira', 'docks'); comeTo(s); } }
+      else if (b.dataset.arNet) { wake(b.dataset.arNet, 'bus'); openNet(b.dataset.arNet); }
+      else if (b.dataset.arRoute) openRoute(b.dataset.arRoute);
+      else if (b.dataset.arHead) { route.head = b.dataset.arHead; route.due = true; render(); }
+      else if ('arFit' in b.dataset) { route.due = true; render(); }
+      else if (b.dataset.arStop) {
+        const [k, id] = b.dataset.arStop.split(':'), s = files.map?.data?.[k]?.stops.find(s => s[0] === id); if (!s) return;
+        wake(k, 'stops'); goTo({ lon: s[2], lat: s[3] }); open({ k, kind: 'stop', id });
+      }
       else { more = more === b.dataset.arMore ? null : b.dataset.arMore; render(); }
     });
     document.fonts?.load('600 10.5px Inter').catch(() => {}).then(() => { ready = 'fonts'; if (map.getLayer('track')) { ready = true; paint(); } });
     connect();
 
     return {
-      near,
+      near, search, viewRoute,
+      // before the page of a route opens: false when there is no such network
+      wakeFor(key) { const [k, line] = key.split(':'); if (!fleet[k] || !line) return false; wake(k, kindOf(k, line) === 'bus' || k === 'cm' ? 'bus' : 'tram'); return true; },
       // the switches, for Map and settings
       switches: () => `${ALL.map(k => `<button class="sw mode" role="switch" data-around="${k}" aria-checked="${on.has(k)}"><span class="ar-key ${k}" aria-hidden="true"></span><span class="grow">${t().names[k]}<small>${on.has(k) && (k === 'gira' ? files.gira?.bad && !files.gira.data : heard[k] === false) ? t().none : t().what[k]}</small></span><i></i></button>${on.has(k) ? PARTS[k].filter(p => p !== 'idle' || giraLive).map(p => `<button class="sw sub part" role="switch" data-ar-part="${k}.${p}" aria-checked="${shows(k, p) && !(p === 'idle' && !shows(k, 'docks'))}"${p === 'idle' && !shows(k, 'docks') ? ' disabled' : ''}><span class="grow">${t().parts[p]}</span><i></i></button>`).join('') : ''}`).join('')}`,
       credits: () => { const d = file('gira').data?.date; return t().credits(d ? new Intl.DateTimeFormat(t().locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '', giraLive); },
@@ -797,7 +874,7 @@ window.Around = (() => {
       unfold(key) { if (key && notes()?.findIndex(n => noteKey(n) === key) >= NOTES) more = 'notices'; },
       has: k => on.has(k), any: () => on.size > 0,
       partial: () => [...cut].some(id => on.has(id.split('.')[0])),
-      step(T) { clock = T; creep(); if (mine) way(); },
+      step(T) { clock = T; creep(); if (mine || route) way(); },
       // on every picture of the screen, also those where nothing is drawn again
       beat(T) { pace += (Math.min(T - beat, 200) - pace) * 0.05; beat = T; }
     };

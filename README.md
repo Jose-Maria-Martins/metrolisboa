@@ -59,7 +59,7 @@ I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for
 
 Made and maintained by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
 
-With contributions from [João Chung](https://github.com/Rodaviva29), who maintains [a fork](https://github.com/Rodaviva29/metrolisboa) and helps to keep this version up to date. Say hi on [chung.pt](https://chung.pt).
+With contributions from [João Chung](https://github.com/Rodaviva29), who maintains [a fork](https://github.com/Rodaviva29/Transportes) and helps to keep this version up to date. Say hi on [chung.pt](https://chung.pt).
 
 ## Help out
 
@@ -76,6 +76,10 @@ Saw something in the wrong place? [Open an issue](https://github.com/Jose-Maria-
 - **Map:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 
 This is a personal project, not affiliated with Metropolitano de Lisboa, Carris, Carris Metropolitana, Gira, EMEL or subwaze.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE). You can use, change and share this code. If you share a changed version, or run one as a site for others, you have to offer them its source under the same license. The data, the map and the names above keep their own terms.
 
 ## Repo activity
 

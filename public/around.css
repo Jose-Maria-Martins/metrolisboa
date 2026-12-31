@@ -157,3 +157,16 @@
 :is(a,button).calm>svg{flex:none;width:16px;height:16px;color:var(--mute)}
 button.calm>.chev{width:12px;height:12px}
 .ar-notices a.calm{border-top:0}
+
+/* ---------- what the search finds, and the page of a route ---------- */
+.found .go{min-height:52px}
+.found .go .grow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.found .go .grow{min-width:0}
+.found .ar-glyph{width:39px;height:20px}
+.found .ar-no.gira{min-width:39px}
+.found:first-child .way:first-child{margin-top:0;padding-top:0;border-top:0}
+.ar-heads{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.ar-heads button{max-width:100%;padding:6px 11px;border-radius:15px;background:var(--raised);font-size:var(--t2);line-height:18px;color:var(--soft);text-align:left;transition:background-color .2s,color .2s}
+.ar-heads button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+@media(hover:hover){.ar-heads button:not([aria-pressed=true]):hover{background:var(--press)}}
+.ar-stops .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
