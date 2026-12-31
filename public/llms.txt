@@ -1,6 +1,6 @@
 # Metropolitano
 
-> A live 3D map of every Lisbon metro train, in the browser. Free, no account, nothing to install. In Portuguese and English.
+> A live 3D map of Lisbon’s metro, buses, trams and shared bikes, in the browser. Free, no account, nothing to install. In Portuguese and English.
 
 Open it: https://metropolitano.pt/ (in Portuguese: https://metropolitano.pt/pt)
 

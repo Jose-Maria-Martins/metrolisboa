@@ -7,7 +7,7 @@ const LINES = {
   C: 'CS BC RO MM IN AN AR AM AE RM AL CG TE',
   D: 'SS SA AM OL BV CH OS CR OR MO EN AP',
 };
-const ORDER = Object.fromEntries(Object.entries(LINES).map(([l, s]) => [l, s.split(' ')]));
+export const ORDER = Object.fromEntries(Object.entries(LINES).map(([l, s]) => [l, s.split(' ')]));
 // Metro's destination codes (infoDestinos) -> station ids
 const DEST = {
   33: 'RB', 34: 'AS', 35: 'PO', 36: 'CM', 37: 'LA', 38: 'SS', 39: 'AV', 40: 'BC', 41: 'TP', 42: 'SP', 43: 'OD', 44: 'LU',
@@ -19,6 +19,12 @@ const wall = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourC
 function lisbonOffset(ms) {
   const p = Object.fromEntries(wall.formatToParts(ms).map(x => [x.type, +x.value]));
   return Math.round(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000 - ms / 1000);
+}
+
+// the day and minute it is in Lisbon: { date: '2026-12-31', wd: '4' (0 is Sunday), min: minutes since midnight }
+export function lisbon(ms) {
+  const d = new Date(ms + lisbonOffset(ms) * 1000);
+  return { date: d.toISOString().slice(0, 10), wd: String(d.getUTCDay()), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
 }
 
 // rows: tempoEspera "resposta"; memory: Map kept between polls, so we know the stop each train last left
@@ -56,9 +62,6 @@ export function readTrains(rows, ms, memory) {
   return [...by.values()];
 }
 
-// when the metro is closed, Metro sends a sentence ("Circulação encerrada") where the list should be
-export const isClosed = r => typeof r === 'string' && /encerrad/i.test(r);
-
 // for the log: per line, how many platforms name a train and when the newest of them was updated (Lisbon time)
 export function lastHeard(rows) {
   const out = {};
@@ -68,6 +71,11 @@ export function lastHeard(rows) {
   }
   return out;
 }
+
+// when the metro is closed Metro answers with this sentence where a list should be
+export const isClosed = r => typeof r === 'string' && /^\s*(circula[cç][aã]o|servi[cç]o) encerrad[ao]/i.test(r);
+// the lines while it is closed: a notice stays, and the others say so in the words Metro uses for a closed line
+export const closedLines = lines => Object.fromEntries(['A', 'B', 'C', 'D'].map(l => [l, lines?.[l] || 'Serviço encerrado']));
 
 // estadoLinha "resposta" -> { A: '' when normal, otherwise Metro's message }
 export function readStatus(r) {
