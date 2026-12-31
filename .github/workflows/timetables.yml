@@ -1,0 +1,135 @@
+# Every Monday: makes the timetables of Carris and of the metro again and opens a pull request with them, or commits them itself when the
+# repository variable TIMETABLES is `push`. See docs/development.md
+name: Timetables
+on:
+  schedule:
+    - cron: '23 4 * * 1' # UTC
+  workflow_dispatch:
+  push: # a branch that changes this: everything but publishing
+    branches-ignore: [main]
+    paths: [.github/workflows/timetables.yml, tools/around.mjs, tools/around-check.mjs, tools/metro.mjs]
+permissions:
+  contents: read
+concurrency:
+  group: timetables-${{ github.ref }}
+
+# only the default branch publishes, and only in the original repository or where TIMETABLES is set: the condition is in "publish" and in "issue"
+jobs:
+  around:
+    name: Carris, Carris Metropolitana and Gira
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node tools/around.mjs
+      - run: node tools/around-check.mjs
+      - run: node --test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: around
+          path: |
+            public/around
+            src/stops.js
+          if-no-files-found: error
+          retention-days: 14
+
+  metro:
+    name: Metro
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.look.outputs.changed }}
+      problem: ${{ steps.look.outputs.problem }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node tools/metro.mjs metro.md
+      - run: node --test
+      - id: look
+        run: |
+          if ! git diff --quiet public/data.js; then echo changed=true >> "$GITHUB_OUTPUT"; fi
+          if [ -f metro.md ]; then echo problem=true >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: metro
+          path: |
+            public/data.js
+            metro.md
+          retention-days: 14
+
+  # Apart from the rest, so that only this one can write to the repository. One of the two may fail: the other is still published
+  publish:
+    name: Publish
+    needs: [around, metro]
+    if: >-
+      !cancelled() && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
+      && (needs.around.result == 'success' || (needs.metro.result == 'success' && needs.metro.outputs.changed == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BASE: ${{ github.ref_name }}
+      BRANCH: timetables/update # made again from BASE each time: don't work on it
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.ref_name }}' }
+      - if: needs.around.result == 'success'
+        run: rm -r public/around src/stops.js
+      - if: needs.around.result == 'success'
+        uses: actions/download-artifact@v8
+        with: { name: around }
+      - if: needs.metro.result == 'success' && needs.metro.outputs.changed == 'true'
+        uses: actions/download-artifact@v8
+        with: { name: metro }
+      - name: Commit only the timetables
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          save() { # save <what> <up to> <files...>
+            what=$1 to=$2; shift 2
+            git add -A "$@"
+            if git diff --cached --quiet; then echo "Nothing new: $what"; else git commit -q -m "Update the timetable of $what, up to $to"; fi
+          }
+          day="replace(/(....)(..)(..)/, '\$1-\$2-\$3')"
+          save Carris "$(node -p "JSON.parse(require('fs').readFileSync('public/around/CG.json', 'utf8')).to.$day")" public/around src/stops.js
+          save 'the metro' "$(node -p "const w = {}; new Function('window', require('fs').readFileSync('public/data.js', 'utf8'))(w); w.METRO.feed.end.$day")" public/data.js
+          echo "NEW=$(git rev-list --count "origin/$BASE..HEAD")" >> "$GITHUB_ENV"
+      - name: Put them live
+        if: env.NEW != '0' && vars.TIMETABLES == 'push'
+        run: git push origin "HEAD:$BASE"
+      - name: Open a pull request, or bring the open one up to date
+        if: env.NEW != '0' && vars.TIMETABLES != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Update the timetables
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          { git log --reverse --format='- %s' "origin/$BASE..HEAD"; printf '\nMade by [the weekly task](%s), which ran the checks and the tests before this.\n' "$RUN"; } > body.md
+          open=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh pr edit "$open" --body-file body.md; else gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file body.md; fi
+
+  issue:
+    name: Ask for a hand
+    needs: metro
+    if: needs.metro.outputs.problem == 'true' && (github.repository == 'Jose-Maria-Martins/metrolisboa' || vars.TIMETABLES != '') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: metro }
+      - name: Open an issue, unless there is one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The timetable of the metro needs a hand
+        run: |
+          open=$(gh issue list --state open --limit 500 --json title --jq 'map(select(.title == env.TITLE)) | length')
+          if [ "$open" = 0 ]; then gh issue create --title "$TITLE" --body-file metro.md; else echo 'There is one already'; fi
