@@ -920,7 +920,7 @@ function viewAbout() {
     ${expired ? `<p>${tr.expired}</p>` : ''}
     <p>${tr.privacyText}</p>
     <p class="muted">${tr.dataText(link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://openfreemap.org', 'OpenFreeMap'), link('https://openmaptiles.org/', 'OpenMapTiles'))}</p>
-    <p class="muted">${tr.madeBy(link('https://portfolio.jose-maria-martins.workers.dev/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
+    <p class="muted">${tr.madeBy(link('https://josemariamartins.com/', 'José Maria Martins'))} ${link('https://github.com/Jose-Maria-Martins/metrolisboa', tr.source)}</p>
     <div class="langs">${[['en', 'English'], ['pt', 'Português']].map(([k, name]) => `<button data-lang="${k}" lang="${TXT[k].code}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div>
     <div class="keys"><h3>${tr.keysHead}</h3>${KEYS.map((k, i) => `<div><span>${k.split(' ').map(x => `<kbd class="k">${esc(x)}</kbd>`).join('')}</span>${tr.keys[i]}</div>`).join('')}</div></div></div>`;
 }
