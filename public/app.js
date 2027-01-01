@@ -25,6 +25,7 @@ const TXT = {
     noGeo: 'Location isn’t available in this browser.', geoFail: 'Location seems to be off. Turn it on in your browser and try again.',
     srcTt: ['Timetable positions, not live GPS', 'Timetable'], srcLive: ['Live arrivals from Metro de Lisboa', 'Live'], srcOld: s => [`Live, ${s} s old`, `${s} s old`],
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisbon`,
+    introHead: 'Lisbon metro live', intro: ['This 3D map shows the Lisbon metro trains running now on the Blue, Yellow, Green and Red lines. Tap any of the 50 stations to see when the next trains arrive, or tap a train to follow it.', 'The times come from Metro and update about every 10 seconds. The map is free, opens in your browser and needs no account. It is an independent project, not run by Metropolitano de Lisboa.'],
     about: 'About', tag: 'Every Lisbon metro train, live.',
     howText: 'Metro publishes when the next trains reach each platform. The map uses those times to work out where each train is. Between two stations, that is an estimate. If live data is missing, it uses the timetable.',
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
@@ -49,6 +50,7 @@ const TXT = {
     noGeo: 'A localização não está disponível neste navegador.', geoFail: 'A localização parece estar desligada. Liga-a no navegador e tenta outra vez.',
     srcTt: ['Posições pelo horário, sem GPS', 'Horário'], srcLive: ['Chegadas em direto do Metro de Lisboa', 'Em direto'], srcOld: s => [`Em direto, há ${s} s`, `há ${s} s`],
     days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], date: (w, d, m) => `· ${w}, ${d} ${m} · Lisboa`,
+    introHead: 'Metro de Lisboa em tempo real', intro: ['Este mapa 3D mostra os comboios do metro de Lisboa que estão a circular nas linhas Azul, Amarela, Verde e Vermelha. Toca numa das 50 estações para veres quanto falta para o próximo metro, ou num comboio para o seguires.', 'Os tempos vêm do Metro e atualizam a cada 10 segundos, mais ou menos. O mapa é grátis, abre no navegador e não precisa de conta. É um projeto independente, sem ligação ao Metropolitano de Lisboa.'],
     about: 'Sobre', tag: 'Todos os comboios do metro de Lisboa, em direto.',
     howText: 'O Metro publica quando os próximos comboios chegam a cada cais. Com esses tempos, o mapa calcula onde está cada comboio. Entre duas estações, é uma estimativa. Se faltarem dados em direto, usa o horário.',
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
@@ -759,6 +761,8 @@ function viewHome() {
     LINE_IDS.map(l => `<button class="row line-row" data-line="${l}">${badge(l)}
       <span class="grow"><span class="name">${esc(M.lines[l].name)}</span>${alertOf(l) ? '<span class="dot sm old al"></span>' : ''}<br><span class="muted">${esc(ends[l][0])} – ${esc(ends[l][1])}</span></span>
       <span class="muted trains">${tr.trains(per[l])}${ttNote(l)}</span>${chev}</button>` + (alertOf(l) ? `<div class="alert" lang="pt">${esc(alertOf(l))}</div>` : '')).join('') +
+    // also what search engines read, since the map takes the place of the text in index.html
+    `<div class="sec"><h3>${tr.introHead}</h3></div>` + tr.intro.map(x => `<p class="muted intro">${x}</p>`).join('') +
     '</div>';
 }
 
