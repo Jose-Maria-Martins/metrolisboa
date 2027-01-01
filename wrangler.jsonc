@@ -3,7 +3,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
-  "preview_urls": false,
+  "preview_urls": true,
   // our own log lines only, nothing about visitors
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // what this site shows, see docs/development.md. In .dev.vars they can be changed for this computer only

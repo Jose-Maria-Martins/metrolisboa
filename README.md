@@ -56,7 +56,7 @@ Your location stays on your device. There are no cookies and no accounts. Cloudf
 
 I saw [subwaze](https://subwaze.io) do this for New York and wanted the same for Lisbon. Anyone who takes the metro here knows the timetable only tells you part of the story, so I built it on Metro’s live times.
 
-Made and maintained by [José Maria Martins](https://portfolio.jose-maria-martins.workers.dev/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
+Made and maintained by [José Maria Martins](https://josemariamartins.com/). Say hi on [X](https://x.com/JoseMartiiins) or [LinkedIn](https://www.linkedin.com/in/josemsfmartins/).
 
 With contributions from [João Chung](https://github.com/Rodaviva29), who maintains [a fork](https://github.com/Rodaviva29/Transportes) and helps to keep this version up to date. Say hi on [chung.pt](https://chung.pt).
 
