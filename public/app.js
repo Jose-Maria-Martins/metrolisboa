@@ -73,7 +73,7 @@ const TXT = {
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
     privacyHead: 'Privacy', privacyText: 'Your location never leaves your device. No cookies, no accounts. Cloudflare counts visits.',
     dataHead: 'Data', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Heights: ${dem}. Not affiliated with Metropolitano de Lisboa.`,
-    people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code',
+    madeBy: (a, b) => `Made by ${a} and ${b}.`, people: 'Contributors', profile: n => `${n} on GitHub`, source: 'Source code',
     keysHead: 'Shortcuts', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move (or the arrows)', 'Turn', 'Faster', 'Zoom', 'Shortcuts'], or: 'or'
   },
   pt: {
@@ -136,7 +136,7 @@ const TXT = {
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
     privacyHead: 'Privacidade', privacyText: 'A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. A Cloudflare conta as visitas.',
     dataHead: 'Dados', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Altitudes: ${dem}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
-    people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte',
+    madeBy: (a, b) => `Feito por ${a} e ${b}.`, people: 'Contribuidores', profile: n => `${n} no GitHub`, source: 'Código-fonte',
     keysHead: 'Atalhos', keys: ['Perto de mim', 'Seguir o comboio selecionado', 'Procurar', 'Voltar', 'Mover (ou as setas)', 'Rodar', 'Mais depressa', 'Zoom', 'Atalhos'], or: 'ou'
   }
 };
@@ -1418,6 +1418,7 @@ function viewAbout() {
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   return `<div class="about"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.about}</h2>${newsBtn()}</div>
     <p class="tag">${tr.tag}</p><p class="lead">${tr.lead}</p>
+    <p class="fine">${tr.madeBy(link('https://josemariamartins.com/', 'José Maria Martins'), link('https://chung.pt', 'João Chung'))}</p>
     ${expired ? `<p class="tell">${tr.expired}</p>` : ''}
     <h3>${tr.howHead}</h3><p>${tr.howText}</p>
     <h3>${tr.privacyHead}</h3><p>${tr.privacyText}</p>
