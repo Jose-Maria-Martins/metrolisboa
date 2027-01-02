@@ -47,7 +47,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - Explore is `public/tour.js`; `app.js` gives it the trains and the captions. While `tour.on` it owns the camera, and the panel, the bar and the map are `inert`.
 - The music (`public/music.js`) is made in the browser and never starts without a click. Listen to it after changing a tune: the tests can't.
 - Icons move and phones buzz through `public/feel.js`, which listens to every click on the page. An icon is found by `data-i` (its key in `ICON`, or written in `index.html`) and its movement is in `MOVES`; it uses `translate`, `rotate` and `scale`, never `transform`, which the page needs. iPhones have no vibration for pages: a hidden switch gives the tick, so try it on a real one.
-- `public/boot.js` sets `data-theme` on `<html>` before the first paint; `dress()` in `app.js` changes it afterwards.
+- `public/boot.js` sets `data-theme` on `<html>` before the first paint; `dress()` in `app.js` changes it afterwards. Automatic is dark while the sun is down in Lisbon, whatever the phone says: `down()` in `boot.js` is the same sum as `sun()` in `scene.js`.
 - Station markers have `subpixelPositioning`, and `sharpen()` in `app.js` puts them on whole pixels once the map has stopped. Without it they shake on every ride, because `jumpTo` ends a movement on each frame.
 - Where lines cross, the one in `OVER` (`public/bridges.js`) is lifted: anything placed on a track adds `rise(line, m)` to the height of the ground.
 - On the terrain map everything drawn by `public/trains.js` needs the height of the ground (`ground()` in `app.js`), or it sinks into the hills.

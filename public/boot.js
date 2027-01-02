@@ -2,10 +2,16 @@
 (function () {
   var pt = location.pathname === '/pt' || /^pt/i.test(navigator.language), step = 'page', done = false, running = false, before = null, note;
   try { before = localStorage.getItem('boot'); } catch (e) {}
+  // has the sun set over Lisbon? The same sum as sun() in scene.js, which isn't here yet
+  function down(d) {
+    var R = Math.PI / 180, day = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, h = (d.getUTCHours() + d.getUTCMinutes() / 60 - 9.15 / 15 - 12) * 15 * R;
+    var dec = -23.44 * R * Math.cos(2 * Math.PI / 365 * (day + 10)), lat = 38.74 * R;
+    return Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(h) < 0;
+  }
   // light or dark, before anything is painted; app.js takes over from here
   var theme = null;
   try { theme = localStorage.getItem('theme'); } catch (e) {}
-  if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (theme !== 'light' && theme !== 'dark') theme = down(new Date()) ? 'dark' : 'light';
   try { if (/^(night|dusk)$/.test(localStorage.getItem('scene'))) theme = 'dark'; } catch (e) {}
   document.documentElement.setAttribute('data-theme', theme);
   // our own files only, and not /api/config, which only the Worker has: ad blockers stop the visit counter, and the map works without it

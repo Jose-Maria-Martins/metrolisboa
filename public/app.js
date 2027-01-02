@@ -493,12 +493,12 @@ boot('panel');
 // ---------- light or dark, flat or terrain ----------
 const kept = (k, all) => { try { const v = localStorage.getItem(k); return all.includes(v) ? v : all[0]; } catch { return all[0]; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const THEMES = ['auto', 'light', 'dark'], MAPS = ['standard', 'terrain'], SYS = matchMedia('(prefers-color-scheme: dark)');
+const THEMES = ['auto', 'light', 'dark'], MAPS = ['standard', 'terrain'];
 let themePick = kept('theme', THEMES), mapType = kept('map', MAPS);
 let byClock = kept('times', ['left', 'at']) === 'at'; // arrivals as the time of day, not as the minutes left
 let scenePick = kept('scene', Scene.ALL), scene = Scene.now(scenePick);
-// sunset and night are dark by nature; the other scenes come in both
-const theme = () => Scene.dark(scene) ? 'dark' : themePick !== 'auto' ? themePick : SYS.matches ? 'dark' : 'light';
+// sunset and night are dark by nature; the other scenes come in both. Automatic is dark while the sun is down in Lisbon
+const theme = () => Scene.dark(scene) ? 'dark' : themePick !== 'auto' ? themePick : Scene.sun() < 0 ? 'dark' : 'light';
 const lit = () => scene !== 'plain' && theme() === 'dark'; // windows and trains lit
 // what the visitor took off the map: kinds of things and lines. What they open shows all the same
 const SHOWS = ['trains', 'stations', 'names', 'tracks', 'colours']; // of the metro; colours belongs to tracks. 'metro' is all of it
@@ -567,9 +567,8 @@ function soften(change) {
   };
   requestAnimationFrame(wait);
 }
-SYS.addEventListener?.('change', () => soften(dress));
 function setScene(k) { scenePick = k; keep('scene', k); scene = Scene.now(k); soften(() => { dress(); render(); }); }
-setInterval(() => { const s = Scene.now(scenePick); if (s !== scene) { scene = s; soften(dress); } }, 60000); // the sun goes down while you watch
+setInterval(() => { const s = Scene.now(scenePick); if (s !== scene || theme() !== document.documentElement.dataset.theme) { scene = s; soften(dress); } }, 60000); // the sun goes down while you watch
 
 // ---------- map ----------
 const mapEl = document.getElementById('map');
