@@ -109,8 +109,8 @@ html:not(.ready) :is(.panel,.bar,.ride,.toast){visibility:hidden}
 /* dark or light glass. On ::before, so the panel's own children can still be fixed to the screen */
 :is(.panel,.bar,.ride,.toast)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid var(--edge);background:var(--glass);box-shadow:var(--lift)}
 /* written out: Safari 18 on macOS 14 drops the blur when its value comes from a variable (WebKit bug 297620) */
-:is(.panel,.bar,.ride,.toast)::before,.tune>:is(button,.tunes),.hype section{-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
-:where([data-theme=dark]) :is(.panel,.bar,.ride,.toast)::before,:where([data-theme=dark]) :is(.tune>:is(button,.tunes),.hype section){-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.5);backdrop-filter:blur(20px) saturate(1.5) brightness(1.5)}
+:is(.panel,.bar,.ride,.toast)::before,.hype section{-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+:where([data-theme=dark]) :is(.panel,.bar,.ride,.toast)::before,:where([data-theme=dark]) .hype section{-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.5);backdrop-filter:blur(20px) saturate(1.5) brightness(1.5)}
 .bar{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:42px;padding:0 6px;border-radius:14px;font-size:12.5px;white-space:nowrap}
 .bar button{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border-radius:15px;flex:none}
 .near{padding:0 12px 0 10px;background:var(--ink);color:var(--surface);font-weight:500}
@@ -133,33 +133,13 @@ svg[data-i]{overflow:visible}
 .lead-in:active{transform:scale(.985)}
 .picks button:active{transform:scale(.95)}
 .cards button:active img{transform:scale(.965)}
-.tunes button:active{transform:scale(.98)}
 /* the knob of a switch stretches under the finger */
 .sw:active i::after{width:19px}
 .sw[aria-checked=true]:active i::after{margin-left:-4px}
 .credit{position:fixed;right:16px;bottom:22px;padding:4px 8px;border-radius:6px;font-size:11px;color:var(--mute);background:var(--surface)}
 
-.with-music .credit{right:62px}
-
-/* the music button, and the tunes to pick from above it */
-.tune{position:absolute;z-index:2;right:16px;bottom:16px}
-html:not(.ready) :is(.tune,.hype){visibility:hidden}
-:is(.tune,.hype)[hidden]{display:none!important}
-.tune>button,.tunes{color:var(--ink);background:var(--glass);box-shadow:0 0 0 1px var(--edge),var(--lift)}
-.tune>button{display:grid;place-items:center;width:36px;height:36px;border-radius:18px;transition:transform .16s var(--ease)}
-.tune>button:active{transform:scale(.94)}
-.tune>button svg{width:18px;height:18px}
-.tunes{position:absolute;right:0;bottom:44px;width:218px;padding:5px;border-radius:14px;opacity:0;visibility:hidden;transform:translateY(6px) scale(.97);transform-origin:calc(100% - 18px) 100%;transition:opacity .16s,transform .25s var(--ease),visibility .16s}
-.tunes button+button{margin-top:3px} /* the one under the mouse doesn't touch the chosen one */
-.open .tunes{opacity:1;visibility:visible;transform:none}
-.tunes button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:7px 10px 7px 8px;border-radius:9px;text-align:left;transition:background-color .16s,transform .2s var(--ease)}
-.tunes button>svg{flex:none;width:18px;height:18px;color:var(--mute)}
-.tunes b,.tunes small{display:block;line-height:1.35}
-.tunes b{font-size:12.5px;font-weight:500}
-.tunes small{font-size:11.5px;color:var(--mute)}
-.tunes [aria-pressed=true]{background:var(--raised)}
-.tunes [aria-pressed=true]>svg{color:var(--ink)}
-@media(hover:hover){.tunes button:hover{background:var(--raised)}}
+html:not(.ready) .hype{visibility:hidden}
+.hype[hidden]{display:none!important}
 /* the logo in a corner: at the bottom left on computers, at the top left on phones. The card is always there, cut down to the logo:
    opening it lets it grow, and the logo goes along to its place at the top (hype.js). It is made like the panel: glass, edge, width */
 .hype{--logo:36px;--wide:288px;--box:38px;display:none;position:absolute;z-index:4;left:16px;bottom:16px}
@@ -232,8 +212,8 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .tools button[hidden]{display:none}
 .tools .exit{padding:0 13px;font-weight:500;background:rgba(255,255,255,.14)}
 @media(hover:hover){.tools button:hover{background:rgba(255,255,255,.2)}}
-:is(.panel,.bar,.ride,.tune,.hype){transition:opacity .4s}
-.touring :is(.panel,.bar,.ride,.tune,.hype,.toast){opacity:0;pointer-events:none}
+:is(.panel,.bar,.ride,.hype){transition:opacity .4s}
+.touring :is(.panel,.bar,.ride,.hype,.toast){opacity:0;pointer-events:none}
 .touring :is(.st,.tb>span,.me,.me-ring){display:none}
 
 /* ---------- panel ---------- */
@@ -754,11 +734,10 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .bar .compass{background:var(--raised);transition:transform .16s var(--ease),background-color .16s,opacity .2s,visibility .3s,height .3s var(--ease),margin .3s var(--ease)}
   .bar .compass svg{width:22px;height:22px;flex:none}
   .bar .compass.north{height:0;margin-top:-6px;opacity:0;visibility:hidden}
-  .tune{display:none}
   .tour .says{left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom))}
   .tools{right:14px;bottom:calc(26px + env(safe-area-inset-bottom))}
   .tools button{min-width:44px;height:44px}
-  .credit,.with-music .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
+  .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
   .credit{transition:opacity .2s,visibility .2s}
   .isfull .credit{opacity:0;visibility:hidden}
 }

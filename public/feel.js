@@ -39,7 +39,6 @@ window.Feel = (() => {
     flame: [['', { scale: ['1 1', '.9 1.2', '1.08 .92', '1 1'] }, 480]],
     star: [['', { rotate: ['0deg', '-14deg', '10deg', '0deg'], scale: [1, .72, 1.28, 1] }, 520]],
     tour: [['path', { rotate: ['0deg', '400deg', '360deg'] }, 900]],
-    note: [['', { rotate: ['0deg', '-16deg', '12deg', '-6deg', '0deg'] }, 620]],
     sound: [['', { scale: [.8, 1.1, 1] }, 320]],
     mute: [['', { translate: ['0', '-2px', '2px', '-1px', '0'] }, 320]],
     calm: [['', { translate: ['0', '-2.5px', '2.5px', '0'] }, 800]],
@@ -64,7 +63,7 @@ window.Feel = (() => {
     return !!icon;
   }
 
-  const PICK = '.sw,.seg button,.cards button,.picks button,.tunes button', PRESS = 'button,a[href]';
+  const PICK = '.sw,.seg button,.cards button,.picks button', PRESS = 'button,a[href]';
   document.addEventListener('click', e => {
     const b = !busy && e.target.closest?.(PRESS);
     if (!b || b.disabled) return;

@@ -119,7 +119,7 @@ Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/conf
 | :-- | :-- | :-- |
 | `SITE_NAME` | `Metropolitano` | The name on the page and in the tab. Link previews, the installed app and search engines read theirs from `index.html`, `manifest.webmanifest` and `llms.txt`, which don’t change. |
 | `HYPE` | off | `true` shows the logo where people say they like the project, and turns `/api/hype` on. |
-| `MUSIC` | off | `true` adds the music to the settings, the corner of the map and Explore. |
+| `MUSIC` | off | `true` adds the music to Map and settings and to Explore. |
 | `GIRA_KEY` | open data | A secret, see [free bikes](#free-bikes). |
 
 ## Refresh the timetable
