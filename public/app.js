@@ -640,6 +640,13 @@ const spans = Spans.create({
 // not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
 map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
 map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
+// opens without internet next time, see sw.js
+map.once('load', async () => {
+  const sw = navigator.serviceWorker; if (!sw) return;
+  const first = !sw.controller;
+  try { await sw.register('/sw.js'); } catch { return; }
+  if (first) (await sw.ready).active.postMessage([location.origin + location.pathname, ...performance.getEntriesByType('resource').map(e => e.name)]);
+});
 function start() {
   const layers = map.getStyle().layers;
   const firstSym = layers.find(l => l.type === 'symbol')?.id;
