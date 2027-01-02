@@ -27,6 +27,15 @@ test('ignores stale platforms, "--" waits, unknown trains and duplicates', () =>
   ], MS, new Map());
   assert.equal(r.length, 1); assert.equal(r[0].s.length, 1);
 });
+test('a broken row costs only itself', () => {
+  const rows = [null, undefined, 'x', 7, {}, { comboio: '29C' }, row('RM', '54', '20261221200000', '29C', 10)];
+  assert.deepEqual(readTrains(rows, MS, new Map()).map(t => t.id), ['29C']);
+  assert.deepEqual(lastHeard(rows).C, { platforms: 2, newest: '20261221200000' });
+});
+test('an answer with thousands of trains is cut short', () => {
+  const mem = new Map(), rows = Array.from({ length: 5000 }, (_, i) => row('RM', '54', '20261221200000', i + 'C', 10));
+  assert.equal(readTrains(rows, MS, mem).length, 200); assert.equal(mem.size, 200);
+});
 test('summer time is handled', () => {
   const ms = Date.UTC(2026, 6, 1, 12, 0, 0);
   assert.equal(readTrains([row('RM', '54', '20260701130000', '29C', 10)], ms, new Map())[0].s[0][1], ms / 1000 + 10);

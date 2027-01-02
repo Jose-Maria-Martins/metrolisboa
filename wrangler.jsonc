@@ -6,7 +6,9 @@
   "preview_urls": true,
   // our own log lines only, nothing about visitors
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // what this site shows, see docs/development.md. In .dev.vars they can be changed for this computer only
+  "vars": { "SITE_NAME": "Metropolitano", "HYPE": "false", "MUSIC": "true" },
   "assets": { "directory": "./public" },
-  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live"] }]
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }, { "name": "AROUND", "class_name": "Around" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live"] }, { "tag": "v2", "new_sqlite_classes": ["Around"] }]
 }
