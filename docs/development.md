@@ -76,7 +76,7 @@ It downloads about 200 MB, takes under a minute and writes `public/around/` and 
 - `public/docks.js`: the 3D pieces of a Gira station, drawn by `public/buses.js`. Tested by `test/docks.test.mjs`.
 - `public/news.js`, `public/news.css` and `public/news/`: the window with what is new in this version. Tested by `test/news.test.mjs`.
 - `public/me.js`: the blue dot of where you are, and the circle of how sure the browser is.
-- `public/sw.js`: keeps a copy of the site on the device, so it opens without internet, on the timetable. The network always goes first. Tested by `test/sw.test.mjs`.
+- `public/sw.js`: keeps a copy of the site on the device, so it opens without internet, on the timetable. The network goes first, and a page that is slow to answer opens from the copy, with all its files. Tested by `test/sw.test.mjs`.
 - `public/app.js`: map, train positions, ride camera, panels, the card of the train being followed and all the text in both languages.
 - `public/app.css`: the look of the page, light and dark.
 - `public/sheet.js`: the bottom sheet on phones: its four stops, dragging and flicks.

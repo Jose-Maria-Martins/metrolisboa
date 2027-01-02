@@ -9,7 +9,7 @@ function browser(net) {
   const cache = { match: async u => kept.get(at(u))?.clone(), put: async (u, r) => { kept.set(at(u), r); }, add: async u => { const r = await net(at(u)); if (!r.ok) throw new Error(); kept.set(at(u), r); } };
   vm.runInNewContext(readFileSync('public/sw.js', 'utf8').replace('WAIT = 3000', 'WAIT = 30'), { addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, clients: { claim() {} }, caches: { open: async () => cache }, fetch: r => net(at(r)), location: new URL('https://x.pt/sw.js'), URL, Promise, setTimeout });
   const run = async (k, e) => { let said; const jobs = []; on[k]({ ...e, waitUntil: p => jobs.push(p), respondWith: p => { said = p; } }); const r = await said; await Promise.all(jobs); return r; };
-  return { kept, install: () => run('install', {}), tell: data => run('message', { data }), get: (path, mode = 'no-cors', method = 'GET') => run('fetch', { request: { url: at(path), mode, method } }) };
+  return { kept, install: () => run('install', {}), tell: data => run('message', { data }), get: (path, mode = 'no-cors', method = 'GET', page = 'tab') => run('fetch', { request: { url: at(path), mode, method }, ...(mode === 'navigate' ? { clientId: '', resultingClientId: page } : { clientId: page }) }) };
 }
 const down = () => Promise.reject(new TypeError('no network'));
 
@@ -26,12 +26,23 @@ test('without internet every page opens, also one never visited', async () => {
   assert.equal(await (await b.get('/other', 'navigate')).text(), 'https://x.pt/');
   await assert.rejects(b.get('/never.js'));
 });
-test('a network that never answers loses to the copy', async () => {
-  let net = async () => new Response('copy'); const b = browser(u => net(u));
-  await b.get('/app.js'); let end; net = () => new Promise(r => { end = r; });
-  const e = b.get('/app.js'); await new Promise(r => setTimeout(r, 60)); end(new Response('late'));
-  assert.equal(await (await e).text(), 'copy');
-  assert.equal(await b.kept.get('https://x.pt/app.js').text(), 'late');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+test('a slow page opens from the copy with its own files, and the new ones are there next time', async () => {
+  let net = async () => new Response('old'); const b = browser(u => net(u));
+  await b.get('/', 'navigate'); await b.get('/app.js');
+  let end; net = u => u.endsWith('/') ? new Promise(r => { end = r; }) : Promise.resolve(new Response('new'));
+  const page = b.get('/', 'navigate', 'GET', 'slow'); await wait(60);
+  assert.equal(await (await b.get('/app.js', 'no-cors', 'GET', 'slow')).text(), 'old');
+  assert.equal(await (await b.get('/added.js', 'no-cors', 'GET', 'slow')).text(), 'new');
+  end(new Response('new')); assert.equal(await (await page).text(), 'old');
+  net = down;
+  for (const [u, m] of [['/', 'navigate'], ['/app.js']]) assert.equal(await (await b.get(u, m, 'GET', 'next')).text(), 'new');
+});
+test('a slow file of a new page is waited for', async () => {
+  let net = async () => new Response('old'); const b = browser(u => net(u));
+  await b.get('/app.js'); net = async u => { if (u.endsWith('.js')) await wait(60); return new Response('new'); };
+  await b.get('/', 'navigate');
+  assert.equal(await (await b.get('/app.js')).text(), 'new');
 });
 test('live data, errors and the map tiles are left alone', async () => {
   const b = browser(async u => new Response('', { status: u.endsWith('/gone.js') ? 404 : 200 }));
