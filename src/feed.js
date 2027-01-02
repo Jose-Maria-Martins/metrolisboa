@@ -14,6 +14,7 @@ const DEST = {
   45: 'CG', 46: 'CP', 48: 'RA', 50: 'TE', 51: 'AL', 52: 'AM', 53: 'MM', 54: 'CS', 56: 'BV', 57: 'CH', 59: 'MO', 60: 'AP'
 };
 const STALE = 120; // seconds: platforms that stopped updating are ignored
+const MOST = 200; // trains in one answer, far more than Metro has: a broken one can't fill the memory
 
 const wall = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 function lisbonOffset(ms) {
@@ -32,6 +33,7 @@ export function lisbon(ms) {
 export function readTrains(rows, ms, memory) {
   const now = ms / 1000, off = lisbonOffset(ms), by = new Map();
   for (const r of rows) {
+    if (!r) continue;
     const h = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(r.hora), dest = DEST[r.destino];
     if (!h || !dest) continue;
     const at = Date.UTC(h[1], h[2] - 1, h[3], h[4], h[5], h[6]) / 1000 - off;
@@ -42,6 +44,7 @@ export function readTrains(rows, ms, memory) {
       const o = ORDER[line], i = o.indexOf(r.stop_id), j = o.indexOf(dest);
       if (i < 0 || j < 0) continue;
       const dir = Math.sign(j - i) || (i === 0 ? -1 : 1); // a train arriving at its terminus is still heading outwards
+      if (!by.has(id) && by.size >= MOST) continue;
       if (!by.has(id)) by.set(id, { id, line, s: [], p: null });
       by.get(id).s.push([r.stop_id, Math.round(at + sec), dir, dest]);
     }
@@ -66,7 +69,7 @@ export function readTrains(rows, ms, memory) {
 export function lastHeard(rows) {
   const out = {};
   for (const r of rows) {
-    const l = /^\d+([ABCD])$/.exec(r.comboio)?.[1];
+    const l = /^\d+([ABCD])$/.exec(r?.comboio)?.[1];
     if (l) out[l] = { platforms: (out[l]?.platforms ?? 0) + 1, newest: r.hora > (out[l]?.newest ?? '') ? r.hora : out[l].newest };
   }
   return out;
