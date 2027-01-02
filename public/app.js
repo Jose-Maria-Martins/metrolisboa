@@ -15,7 +15,6 @@ const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
 const TXT = {
   en: {
     code: 'en', dec: '.', title: `Lisbon metro live map: every train in 3D | ${CONFIG.name}`,
-    introHead: 'Lisbon metro live', intro: ['This 3D map shows the Lisbon metro trains running now on the Blue, Yellow, Green and Red lines. Tap any of the 50 stations to see when the next trains arrive, or tap a train to follow it.', 'The times come from Metro and update about every 10 seconds. The map is free, opens in your browser and needs no account. It is an independent project, not run by Metropolitano de Lisboa.'],
     map: '3D map of Lisbon’s public transport', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station, route or stop', search: 'Search stations, routes and stops', closeSearch: 'Close search',
     north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station',
     near: 'Near me', here: 'My location', nearHead: 'Location button shows', nears: ['My location', 'Nearest station'], geoFar: 'You’re outside the area of this map.', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
@@ -79,7 +78,6 @@ const TXT = {
   },
   pt: {
     code: 'pt-PT', dec: ',', title: `Metro de Lisboa em tempo real: mapa 3D dos comboios | ${CONFIG.name}`,
-    introHead: 'Metro de Lisboa em tempo real', intro: ['Este mapa 3D mostra os comboios do metro de Lisboa que estão a circular nas linhas Azul, Amarela, Verde e Vermelha. Toca numa das 50 estações para veres quanto falta para o próximo metro, ou num comboio para o seguires.', 'Os tempos vêm do Metro e atualizam a cada 10 segundos, mais ou menos. O mapa é grátis, abre no navegador e não precisa de conta. É um projeto independente, sem ligação ao Metropolitano de Lisboa.'],
     map: 'Mapa 3D dos transportes de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação, linha ou paragem', search: 'Procurar estações, linhas e paragens', closeSearch: 'Fechar a pesquisa',
     north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa e créditos', nearest: 'Estação mais próxima',
     near: 'Perto de mim', here: 'Onde estou', nearHead: 'O botão de localização mostra', nears: ['Onde estou', 'Estação mais próxima'], geoFar: 'Estás fora da área deste mapa.', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
@@ -1185,8 +1183,7 @@ function viewHome() {
     ${around.tiles()}
     ${off.has('metro') && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
     ${saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
-    <div class="more"><button data-news>${tr.news.row}</button><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div>
-    <h3>${tr.introHead}</h3>${tr.intro.map(x => `<p class="muted intro">${x}</p>`).join('')}</div>`; // what search engines read too: the map takes the place of the text in index.html
+    <div class="more"><button data-news>${tr.news.row}</button><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
 }
 function viewLines() {
   const per = Object.fromEntries(LINE_IDS.map(l => [l, live.filter(t => t.p.line === l).length]));

@@ -323,7 +323,6 @@ svg.metro{flex:none;width:13px;height:16px}.pick svg.metro{margin-left:3px}.vh s
 .more{display:flex;align-items:center;justify-content:center;gap:4px;min-height:var(--tap);margin-bottom:-4px;color:var(--mute)}
 .more button{padding:6px 10px;border-radius:7px}
 @media(hover:hover){.more button:hover{background:var(--raised);color:var(--ink)}}
-.intro{margin:6px 0 0}
 @media(hover:none) and (pointer:coarse){.keyb{display:none}} /* nothing to press there */
 h3+.row,h3+.line{border-top:0}
 /* a line with its trains moving along it */
