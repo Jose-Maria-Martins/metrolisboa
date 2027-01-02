@@ -70,7 +70,7 @@ export function lastHeard(rows) {
   const out = {};
   for (const r of rows) {
     const l = /^\d+([ABCD])$/.exec(r?.comboio)?.[1];
-    if (l) out[l] = { platforms: (out[l]?.platforms ?? 0) + 1, newest: r.hora > (out[l]?.newest ?? '') ? r.hora : out[l].newest };
+    if (l) out[l] = { platforms: (out[l]?.platforms ?? 0) + 1, newest: r.hora > (out[l]?.newest ?? '') ? r.hora : out[l]?.newest ?? '' };
   }
   return out;
 }
