@@ -223,11 +223,9 @@ h3 .bars{height:9px;margin-left:5px;color:var(--ink)}
 .tour .says.on{opacity:1;transform:none}
 .tour .says .bdg{width:22px;height:22px}
 .tour .says span:last-child{margin-left:2px}
-.tour>small{position:absolute;right:28px;bottom:10px;font-size:10.5px;opacity:.6;text-shadow:0 0 3px rgba(0,0,0,.7)}
 .tools{position:absolute;right:24px;bottom:30px;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(16,18,23,.72);box-shadow:0 0 0 1px rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity .4s,visibility .4s,transform .5s var(--ease)}
 /* the buttons come up as Explore starts, and sink away on Exit */
 .tour.out .tools{opacity:0;transform:translateY(12px) scale(.96);pointer-events:none}
-.tour>small{transition:opacity .4s}
 .tour.out>small{opacity:0}
 .idle .tools:not(:focus-within:has(:focus-visible)){opacity:0;visibility:hidden}
 .tools button{display:grid;place-items:center;min-width:36px;height:36px;border-radius:10px;color:#fff}
@@ -759,7 +757,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .tune{display:none}
   .tour .says{left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom))}
   .tools{right:14px;bottom:calc(26px + env(safe-area-inset-bottom))}
-  .tour>small{left:18px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom))}
   .tools button{min-width:44px;height:44px}
   .credit,.with-music .credit{position:absolute;z-index:1;left:12px;right:auto;top:-30px;bottom:auto}
   .credit{transition:opacity .2s,visibility .2s}

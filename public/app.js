@@ -640,6 +640,11 @@ const spans = Spans.create({
 // not on 'load': that one waits for every last tile, so a single slow one left the map without tracks or trains
 map.once('style.load', () => { try { start(); boot('trains'); } catch (e) { setTimeout(() => { throw e; }); } }); // thrown again, or MapLibre keeps it from boot.js
 map.once('load', () => boot('done')); // from here on an error no longer means it didn't start
+// the map's credit shows for 5 seconds, which its licence asks for, and from then on it is in About
+map.once('load', () => setTimeout(() => {
+  const el = document.getElementById('credit');
+  el.animate({ opacity: 0 }, 400).onfinish = () => { el.hidden = true; };
+}, 5000));
 // opens without internet next time, see sw.js
 map.once('load', async () => {
   const sw = navigator.serviceWorker; if (!sw) return;
